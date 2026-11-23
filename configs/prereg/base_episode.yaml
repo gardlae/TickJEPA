@@ -1,0 +1,35 @@
+# PREREG v1 (L-13, frozen 2026-11-18): the base episode config of every frozen grid (latmpc.runtime.loop.run_from_config)
+# Frozen: do not edit. Any change is a dated, critic-checked amendment in configs/PREREG.md (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG.md.
+# devpoint-v0's controller (configs/orin/live_exact.yaml at U = 10, exact substep 0.025 s, 10 s episodes),
+# with the calibrated 2 m/s references (no `kernels:` key, L-47) and the hover first-plan warm start (L-37).
+name: prereg_v1
+seed: 0
+T_s: 10.0
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5           # 20 Hz replanning
+deadline_s: 0.01          # DESIGN §1: m is measured against the 10 ms tick deadline
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.025       # exact/nominal model substep, as devpoint-v0 and its traces
+warm_start: hover         # L-37 / TASKS: first plan from hover thrust, not a_ref
+device: cpu
+device_name: unset        # every grid sets it
+device_mode: ""
+model: {kind: exact}
+mppi:
+  S: 256
+  U: 10
+  lam: 100.0              # [assume] as devpoint-v0 (cost_norm off, lam in raw cost units, L-08b)
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 128
+  use_cuda_graphs: false
+  cost_norm: false
+policy: {kind: fixed, S: 256, U: 10}
+clock: {mode: LIVE}
+sim_cpus: null
+ctrl_cpus: null
+notes: "prereg=v1"

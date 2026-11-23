@@ -1,0 +1,27 @@
+# PREREG v1 amendment A6 (D-065, frozen 2026-11-22 (Pacific) with amendment A6, configs/PREREG.md section 10): sealed-prediction pilot, laptop GPU LIVE (unit rtx5070)
+# A copy of the frozen grid pilot_pi5.yaml's axes (jepa_p2 with CUDA graphs as pilot_orin_gpu.yaml, exact; fixed64/128/256/512 + anytime1024; gp0-gp1; seeds 0-2; contention none) on the laptop's RTX 5070 Laptop GPU, at the Nov 21 fixed-clock device point's placement (traces/rtx5070/default-perf/run_info.txt: performance governor, plant on P-cores 4-5, controller on P-cores 0-3).
+# Frozen once A6 is posted: then do not edit; any change is a further amendment (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG.md (section 10, A6).
+name: pilot_laptop_gpu
+base: configs/prereg/base_episode.yaml
+set: {}
+axes:
+  device:
+    - {id: rtx5070, set: {device: "cuda", device_name: "rtx5070", device_mode: "default-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: gp0, set: {ref_seed: 0}}
+    - {id: gp1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

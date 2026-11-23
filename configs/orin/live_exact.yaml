@@ -1,0 +1,35 @@
+# L-10c: LIVE closed loop on the Orin, exact simulator model on CUDA, Fixed(S, U).
+# Run: python3 -m latmpc.runtime.loop --config configs/orin/live_exact.yaml --manifest manifest.csv \
+#        --set policy.S=256 --set mppi.S=256 --set device_mode=<nvpmodel name>
+# (run_live_check.sh does this over the S grid: S in {128, 256, 512}.)
+# Every value marked [assume] is a builder choice; VERIFY on the device.
+name: orin_live_exact
+seed: 0
+T_s: 10.0               # [assume] about 10 s episodes
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5         # 20 Hz replanning
+deadline_s: 0.01        # DESIGN §1: 100 Hz loop
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.01      # [assume] ExactQuadModel substep, CUDA: 5 RK4 substeps per 50 ms step
+device: cuda            # planner torch device
+device_name: orin-nano  # manifest label
+device_mode: ""         # set with --set device_mode=<name>; empty is recorded as missing
+model: {kind: exact}
+mppi:
+  S: 256                # overridden over {128, 256, 512}
+  U: 10
+  lam: 100.0            # [assume] as episode_smoke; D-021 (default lam, sigma) is open
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 128
+  use_cuda_graphs: false   # [assume] off for the first run; CUDA graphs are untested
+  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+policy: {kind: fixed, S: 256, U: 10}
+clock: {mode: LIVE}
+# [assume] 6 cores on the Orin Nano: plant on 4-5, controller on 0-3 (the plant gets its own cores
+# so the 1 ms integrator is not preempted by the planner's CPU threads). VERIFY with the doctor.
+sim_cpus: [4, 5]
+ctrl_cpus: [0, 1, 2, 3]

@@ -1,0 +1,34 @@
+# L-10c: the same controller as live_exact.yaml, but REPLAY of an Orin timing trace, run on the
+# laptop / the 5080 (clock invariant: REPLAY is bit-reproducible). Copy the trace from the Orin
+# (committed under traces/orin-nano/<mode>/), then:
+#   python3 -m latmpc.runtime.loop --config configs/orin/replay_from_orin.yaml \
+#       --set clock.trace=traces/orin-nano/<mode>/timing_plan_torch-cuda_fp32_S256_U10_<stamp>.csv --manifest <csv>
+# Use a `what=plan` trace (a whole MPPI call is what a tick pays), not a `rollout` trace.
+name: orin_replay
+seed: 0
+T_s: 10.0
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5
+deadline_s: 0.01
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.01
+device: cpu              # laptop; use cuda on the 5080
+device_name: replay-of-orin-nano
+device_mode: ""
+model: {kind: exact}
+mppi:
+  S: 256
+  U: 10
+  lam: 100.0
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 128
+  use_cuda_graphs: false
+  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+policy: {kind: fixed, S: 256, U: 10}
+clock:
+  mode: REPLAY
+  trace: traces/orin-nano/REPLACE_ME.csv     # REQUIRED: set with --set clock.trace=...

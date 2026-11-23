@@ -1,0 +1,31 @@
+# P-04 ablation on the 5080: P4 = the P2 prober with zero latents into the residual (dv, K), refitted on a FROZEN
+# full-recipe JEPA (g1gpu-jepa_p2-s<seed>.pt), stage 2 only. train_g1_gpu_p2.yaml field for field plus
+# zero_latent_residual, as train_g1_cpu_p4.yaml is to the preview config. The g1gpu counterpart of L-42's g1long refits:
+#   python3 -m latmpc.train --config configs/train_g1_gpu_p4.yaml --data runs/data/data_5k.h5 --model jepa \
+#       --jepa-from weights/ckpt/g1gpu-jepa_p2-s<seed>.pt --seed <seed> --ckpt weights/ckpt/g1gpu-jepa_p4-s<seed>.pt
+# Named jepa_p4 in the manifest. Checkpoints g1gpu-*, so the G1 gate filters (g1long-) never pick them up.
+name: g1gpu_p4
+seed: 0               # overridden by --seed (enters the config hash)
+model: jepa           # overridden by --model
+H: 10                 # DESIGN §3.2
+U: 20                 # DESIGN §3.2 (training horizon)
+batch: 2048           # DESIGN §3.3
+steps: 20000          # DESIGN §3.3
+peak_lr: 0.005        # DESIGN §3.3
+final_lr: 0.0001      # DESIGN §3.3 (cosine end)
+warmup: 4000          # DESIGN §3.3 (linear 0 -> peak)
+total: 20000          # DESIGN §3.3 (cosine reaches final_lr here)
+weight_decay: 1.0e-05 # DESIGN §3.3
+clip: 0.5             # DESIGN §3.3
+prober_steps: 5000    # [assume] DESIGN gives no stage-2 length; the prober is a small MLP on frozen latents, 1/4 of stage 1
+prober_lr: 0.002      # [assume] fit_prober default (L-06a); constant lr, no schedule
+pred_hidden: 32       # [assume] 5,772 params vs JEPA 5,656 (parameter-matched, same as train_smoke)
+lam_phys: 1.0         # [assume] weight of the kinematic penalty; only used by pred_phys
+lam_sig: 0.02         # DESIGN §3.3
+n_proj: 256           # DESIGN §5.2
+device: cuda          # GPU run; SIGReg projections come from a CPU generator seeded with --seed, then moved to cuda
+prober_opts:         # L-23 P2 (latmpc.models.prober), as train_g1_cpu_long_p2.yaml
+  thrust_gain: true
+  drag: true
+  motor_lag: true
+  zero_latent_residual: true

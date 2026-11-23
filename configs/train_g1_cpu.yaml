@@ -1,0 +1,28 @@
+# PREVIEW, NOT THE G1 RECIPE (L-07a). A reduced schedule that fits a 4-core CPU: batch 512, 3000 steps, warm-up
+# 600 (= 4000/20000 of the schedule, as in the full recipe). Results from it are a preview of the G1 comparison
+# and must be labelled as such; they do not replace the GPU config's rows.
+# Time estimate (from the measured 0.5 s/step for JEPA at batch 512; prober and GRU steps UNMEASURED, taken as
+# <= 0.5 s): JEPA 3000 x 0.5 = 25 min + prober 1500 x 0.5 <= 12.5 min = about 38 min < 45 min; pred / pred_phys
+# 3000 steps <= 25 min. Run one process at a time (4 cores).
+#   python3 -m latmpc.train --config configs/train_g1_cpu.yaml --data runs/data/data_5k.h5 \
+#       --model jepa|pred|pred_phys --seed 0|1|2 --ckpt runs/train/g1cpu-<model>-s<seed>.pt
+name: g1cpu
+seed: 0               # overridden by --seed
+model: jepa           # overridden by --model
+H: 10                 # DESIGN §3.2
+U: 20                 # DESIGN §3.2
+batch: 512            # [assume] CPU preview (DESIGN 2048)
+steps: 3000           # [assume] CPU preview (DESIGN 20k)
+peak_lr: 0.005        # DESIGN §3.3
+final_lr: 0.0001      # DESIGN §3.3
+warmup: 600           # [assume] scaled: 4000 * 3000 / 20000
+total: 3000           # [assume] scaled cosine end
+weight_decay: 1.0e-05 # DESIGN §3.3
+clip: 0.5             # DESIGN §3.3
+prober_steps: 1500    # [assume] half of stage 1, bounded by the 45 min budget
+prober_lr: 0.002      # [assume] fit_prober default
+pred_hidden: 32       # [assume] as train_smoke
+lam_phys: 1.0         # [assume]
+lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (DESIGN v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
+n_proj: 256           # DESIGN §5.2
+device: cpu

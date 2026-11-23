@@ -1,0 +1,38 @@
+# L-41: synthetic-injector clocks (Q-019). This is configs/episode_smoke.yaml with Q-019's shared
+# `--set`s applied (device_name=synthetic-injector, T_s=5.0); only `name` differs. Per (Lambda, m)
+# point and clock, still on the command line (Q-019's four points: seed k = 1..4 with
+# (lam, m) = (0.5, 0.0), (1.0, 0.05), (2.0, 0.2), (3.0, 0.4) and clock.synth.seed = k):
+#   python3 -m latmpc.runtime.loop --config configs/cloud/synth_clocks.yaml --manifest manifest.csv \
+#       --log-dir results/episodes/synthetic/<MODE> --set seed=<k> --set clock.mode=<MODE> \
+#       --set clock.synth.lam=<lam> --set clock.synth.m=<m> --set clock.synth.seed=<k>
+# Give each clock mode its own --log-dir: the log is <name>_<seed>.csv (Q-019's three modes shared one).
+# The label is `synthetic-injector`, never a device. Under CONSTANT and QUANTILE every call is
+# charged one value (trace mean / p95), so their miss rate is 0 or 1 by construction; see
+# runner/README.md, "Why Q-019's QUANTILE rows miss every deadline".
+# Reference: CALIBRATED_KERNELS by default (L-47); Q-019's rows flew DEFAULT_KERNELS
+# (`--set kernels=default` reproduces them).
+name: synth_clocks
+seed: 0
+T_s: 5.0                  # Q-019
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5
+deadline_s: 0.01
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.025
+device_name: synthetic-injector
+mppi:
+  S: 64
+  U: 10
+  lam: 100.0
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 32
+  use_cuda_graphs: false
+  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+policy: {kind: fixed, S: 64, U: 10}
+clock:
+  mode: REPLAY            # REPLAY | CONSTANT | QUANTILE
+  synth: {n: 200, lam: 2.0, m: 0.2, mean_run: 4.0, seed: 1}   # episode_smoke's point; Q-019 sets lam, m, seed

@@ -1,0 +1,47 @@
+# L-41: the controller of configs/cloud/live_exact.yaml (Q-018's cells) under a trace clock, charged
+# a committed cloud-x86 `what=plan` trace instead of this host's wall time. Bit-reproducible under
+# REPLAY (DESIGN §3.5 clock invariant; L-21 criterion 5), so it runs on any host.
+# Per cell (see runner/README.md, "Cloud x86 device point (L-41)"):
+#   python3 -m latmpc.runtime.loop --config configs/cloud/replay_x86.yaml --manifest manifest.csv \
+#       --log-dir results/replay/q018/<MODE>/S<S>/seed<s> --set clock.mode=<REPLAY|CONSTANT|QUANTILE> \
+#       --set clock.trace=<trace> --set mppi.S=<S> --set policy.S=<S> --set seed=<s> --set notes=trace_S=<trace S>
+# Traces: the devpoint-v0 exact-model plan traces (Q-027, timed at exact_dt_sim=0.025 = this
+# config's model_dt_sim, U = 10, S in {64, 128, 256, 512}). NOT results/timing/cloud-x86/ (Q-017):
+# those exact-model traces were timed at ExactQuadModel's default 0.005 s substep, five times the
+# work of a 0.025 s LIVE call (p50 58 ms vs 13 ms at S = 128).
+# A one-cell trace has no cost model, so a Fixed budget whose S differs from the trace's is charged
+# the trace as is (latmpc/runtime/clock.py, _TraceClock.budget_latency); say so in `notes`.
+# Every devpoint exact trace has its minimum above the 10 ms deadline, so all three clocks (REPLAY
+# included) give miss rate 1.0 here; compare against LIVE on RMSE and stale_frac.
+# device_name follows the REPLAY convention (replay_from_orin.yaml, Q-028..Q-031): the row is a
+# replay of the device, not a measurement on it. Reference: CALIBRATED_KERNELS by default (L-47);
+# `--set kernels=default` pairs a row with Q-018's LIVE rows, which flew DEFAULT_KERNELS.
+name: cloud_replay_x86
+seed: 0
+T_s: 5.0
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5
+deadline_s: 0.01
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.025
+device: cpu
+device_name: replay-of-cloud-x86
+device_mode: omp1        # the mode the trace was recorded in
+model: {kind: exact}
+mppi:
+  S: 128
+  U: 10
+  lam: 100.0
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 64
+  use_cuda_graphs: false
+  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+policy: {kind: fixed, S: 128, U: 10}
+clock:
+  mode: REPLAY             # REPLAY | CONSTANT | QUANTILE (q: 0.95 default)
+  trace: results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261114-091805.csv
+notes: trace_S=128        # the S of the trace charged; a row sets it per cell (one word: no ";" in runner rows)

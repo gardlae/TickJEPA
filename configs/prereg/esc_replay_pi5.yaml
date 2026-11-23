@@ -1,0 +1,47 @@
+# PREREG v1 amendment A4 (L-27): REPLAY / CONSTANT / QUANTILE of pi5's A4 what=plan traces (U = 10), contention none
+# Written by tools/esc_replay_grids.py from the trace folders below (deterministic). Frozen before any REPLAY
+# episode by a dated line of A4 (config hash and sha256); then do not edit (any change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# The policy axis carries (model, S, contention, trace): a trace belongs to one unit, model, S and contention, so
+# it cannot be a product of axes, and contention is set there (no contention axis). The model axis is one label
+# entry (load_grid needs a model axis).
+# Traces (sha256):
+#   jepa_p2.S64.none: traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261121-165237.csv 18e05e51ae12de01aa68caec6bc9811ba6a2f8177e50db38245cfb6536540f35
+#   jepa_p2.S128.none: traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261121-165237.csv 81cf5bd8969bbb018fdb5ac80284f542ed44ff204d1791f19b5f32935162696d
+#   jepa_p2.S256.none: traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261121-165237.csv a2ccabf81d5e74860db4baacefbabe2b83f50a66e75f26d8c53e3a073fb75008
+#   jepa_p2.S512.none: traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261121-165237.csv 02b2cc88b920ea6d0d32b35dc9283248179709ee05e0fc2a93c005b0108cddcd
+#   exact.S64.none: traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261121-165353.csv f1a93423b0afdb9e90a206bc6b4239242220f776b02d3815e0c402525a4bf026
+#   exact.S128.none: traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261121-165353.csv f7acf5024f230ce03766063136d4741e62ea335e23ba4fcaf50377a9b038931b
+#   exact.S256.none: traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261121-165353.csv 12f5bf7933780cff8246fba8e54edcf6b48d04f7b8302b3e18f72637a4eadd01
+#   exact.S512.none: traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261121-165353.csv ee9ee467ee07678395409fdff3871bc370e701f8968a4ecb84cf33710daa6a8e
+name: esc_replay_pi5
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 7.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: pi5, set: {device_name: "replay-of-pi5", device_mode: "default-perf"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261121-165237.csv"}}
+    - {id: jepa_p2.S128.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261121-165237.csv"}}
+    - {id: jepa_p2.S256.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261121-165237.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/pi5/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261121-165237.csv"}}
+    - {id: exact.S64.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261121-165353.csv"}}
+    - {id: exact.S128.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261121-165353.csv"}}
+    - {id: exact.S256.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261121-165353.csv"}}
+    - {id: exact.S512.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/pi5/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261121-165353.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

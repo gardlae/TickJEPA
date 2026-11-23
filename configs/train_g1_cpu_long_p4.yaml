@@ -1,0 +1,35 @@
+# L-42 (D-036 a ablation): the P4 prober (P2 with zero latents into the residual, train_g1_cpu_p4.yaml) refitted
+# on L-07L's long-recipe P2 JEPAs. It is train_g1_cpu_long_p2.yaml field for field plus
+# prober_opts.zero_latent_residual: true; tests/test_l42_ablations.py pins that.
+# Intended use is a STAGE-2-ONLY refit on the frozen JEPA of each g1long P2 checkpoint (stage 1 is skipped, so
+# steps/warmup/total are unused there; prober_steps 5000 as the long recipe's stage 2):
+#   python3 -m latmpc.train --config configs/train_g1_cpu_long_p4.yaml --data runs/data/data_5k.h5 \
+#       --model jepa --jepa-from weights/ckpt/g1long-jepa_p2-s<s>.pt --seed <s> \
+#       --ckpt weights/ckpt/g1long-jepa_p4-s<s>.pt
+# --model is always jepa (prober_opts). The manifest row is model jepa_p4, with jepa_from=<P2 run id> in its notes
+# and in the config hash. name stays g1long so the paper/gate checkpoint filters (g1long-) keep these rows.
+name: g1long
+seed: 0               # overridden by --seed
+model: jepa           # overridden by --model; must stay jepa (prober_opts)
+H: 10                 # DESIGN §3.2
+U: 20                 # DESIGN §3.2
+batch: 512            # [assume, D-031] CPU (DESIGN 2048)
+steps: 10000          # [assume, D-031] stage 1 (DESIGN 20k)
+peak_lr: 0.005        # DESIGN §3.3
+final_lr: 0.0001      # DESIGN §3.3
+warmup: 2000          # [assume] scaled: 4000 * 10000 / 20000
+total: 10000          # [assume] scaled cosine end
+weight_decay: 1.0e-05 # DESIGN §3.3
+clip: 0.5             # DESIGN §3.3
+prober_steps: 5000    # [assume, D-031] half of stage 1, as train_g1_cpu_long.yaml
+prober_lr: 0.002      # [assume] fit_prober default
+pred_hidden: 32       # [assume] as train_g1_cpu_long.yaml
+lam_phys: 1.0         # [assume]
+lam_sig: 0.08         # [assume] D-035: lam_sig * batch kept at the G1 recipe's 0.02 * 2048
+n_proj: 256           # DESIGN §5.2
+device: cpu
+prober_opts:         # L-23 P4 (latmpc.models.prober), as train_g1_cpu_p4.yaml: P2 + zero_latent_residual
+  thrust_gain: true
+  drag: true
+  motor_lag: true
+  zero_latent_residual: true

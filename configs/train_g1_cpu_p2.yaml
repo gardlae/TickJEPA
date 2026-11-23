@@ -1,0 +1,31 @@
+# L-23 P2: history-informed thrust gain + body drag + motor lag (D-036 PENDING: a reversible deviation from SkyJEPA Eq. 14-15, off in every other config).
+# The L-07p preview config (train_g1_cpu.yaml) plus a prober_opts block. Stage-2 settings equal the preview's
+# (1500 steps, lr 2e-3, clip 0.5, batch 512). Intended use is the stage-2-only refit on a FROZEN L-07p JEPA:
+#   python3 -m latmpc.train --config configs/train_g1_cpu_p2.yaml --data runs/data/data_5k.h5 \
+#       --jepa-from runs/train/g1cpu-jepa-s<seed>.pt --seed <seed> --ckpt runs/train/g1cpu-p2-s<seed>.pt
+# (about 15-20 min of CPU per seed). Without --jepa-from it would retrain stage 1 too. The result is named
+# jepa_p2 in the manifest and in latmpc.eval, apart from the published-prober "jepa" rows.
+name: g1cpu_p2
+seed: 0               # overridden by --seed
+model: jepa           # overridden by --model
+H: 10                 # DESIGN §3.2
+U: 20                 # DESIGN §3.2
+batch: 512            # [assume] CPU preview (DESIGN 2048)
+steps: 3000           # [assume] CPU preview (DESIGN 20k)
+peak_lr: 0.005        # DESIGN §3.3
+final_lr: 0.0001      # DESIGN §3.3
+warmup: 600           # [assume] scaled: 4000 * 3000 / 20000
+total: 3000           # [assume] scaled cosine end
+weight_decay: 1.0e-05 # DESIGN §3.3
+clip: 0.5             # DESIGN §3.3
+prober_steps: 1500    # [assume] half of stage 1, bounded by the 45 min budget
+prober_lr: 0.002      # [assume] fit_prober default
+pred_hidden: 32       # [assume] as train_smoke
+lam_phys: 1.0         # [assume]
+lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (DESIGN v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
+n_proj: 256           # DESIGN §5.2
+device: cpu
+prober_opts:         # L-23 (latmpc.models.prober); the default is empty
+  thrust_gain: true
+  drag: true
+  motor_lag: true

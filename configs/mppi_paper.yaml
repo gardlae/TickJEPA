@@ -1,0 +1,18 @@
+# SkyJEPA Table II, literal values (L-08b). Kept as a named baseline; the tuned
+# values are in configs/mppi_tuned.yaml (D-025 a: Sigma's units are unknown).
+# dt 0.05 s, T = 15, S = 512, lam = 1e-4, Sigma, Q, R as printed.
+# D-021: sigma and R per channel (T, tau_x, tau_y, tau_z), wrench space [assume N, N m].
+# cost_norm off: lam is in raw cost units, as in the paper.
+mppi:
+  S: 512
+  U: 15
+  lam: 1.0e-4
+  sigma: [0.60, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.10]
+  noise_space: wrench
+  cost_norm: false
+  sigma_scale: 1.0
+  chunk: 64
+  use_cuda_graphs: false
+policy: {kind: fixed, S: 512, U: 15}

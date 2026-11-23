@@ -1,0 +1,40 @@
+# PREREG v1 (L-13, frozen 2026-11-18): cloud REPLAY / CONSTANT / QUANTILE of rtx5080's committed what=plan traces (U = 10)
+# Frozen: do not edit. Any change is a dated, critic-checked amendment in configs/PREREG.md (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG.md.
+name: replay_rtx5080
+base: configs/prereg/base_episode.yaml
+# The policy axis carries (model, S, trace): a trace belongs to one unit, model and S, so it cannot
+# be a product of axes. The model axis is one label entry (load_grid needs a model axis).
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  clock: {mode: REPLAY}
+axes:
+  device:
+    - {id: rtx5080, set: {device_name: "replay-of-rtx5080", device_mode: "default"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S128, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S256, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S512, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261114-082821.csv"}}
+    - {id: exact.S64, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261114-030853.csv"}}
+    - {id: exact.S128, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261114-030853.csv"}}
+    - {id: exact.S256, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261114-030853.csv"}}
+    - {id: exact.S512, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261114-030853.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: gp0, set: {ref_seed: 0}}
+    - {id: gp1, set: {ref_seed: 1}}
+    - {id: gp2, set: {ref_seed: 2}}
+    - {id: gp3, set: {ref_seed: 3}}
+    - {id: gp4, set: {ref_seed: 4}}
+  seed: [0, 1, 2, 3, 4, 5]

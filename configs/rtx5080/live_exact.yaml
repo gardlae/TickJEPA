@@ -1,0 +1,35 @@
+# P-04 (D-019): LIVE closed loop on the lab desktop's RTX 5080, exact simulator model on CUDA, Fixed(S, U).
+# The Orin config (configs/orin/live_exact.yaml) field for field, except the labels and the CPU pinning.
+# Exploratory device point recorded before the PREREG freeze (L-13): not a pilot or sweep row.
+# Run by run_5080_device.sh, which sets S, seed, policy, contention and the log dir per episode.
+name: rtx5080_live_exact
+seed: 0
+T_s: 10.0
+ref_seed: 0
+miss_policy: shift
+replan_ticks: 5         # 20 Hz replanning
+deadline_s: 0.01        # DESIGN §1: 100 Hz loop
+H: 10
+dt_sim: 0.001
+model_dt_sim: 0.01      # as the Orin config: 5 RK4 substeps per 50 ms model step
+device: cuda
+device_name: rtx5080
+device_mode: ""         # the 5080 has no power modes here; run_5080_device.sh records clocks in its log
+contention: ""          # no neighbour: empty, as in every existing episode row (ranking pairs on it)
+model: {kind: exact}
+mppi:
+  S: 256
+  U: 10
+  lam: 100.0
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 128
+  use_cuda_graphs: false
+  cost_norm: false
+policy: {kind: fixed, S: 256, U: 10}
+clock: {mode: LIVE}
+# Intel Core Ultra 7 265: CPUs 0-7 are P-cores (6.6 GHz max), 8-19 E-cores. Plant on two P-cores of its
+# own, controller on four others; the stress neighbour's CPU workers go on E-cores (run_5080_device.sh).
+sim_cpus: [4, 5]
+ctrl_cpus: [0, 1, 2, 3]

@@ -1,0 +1,47 @@
+# PREREG v1 amendment A4 (L-27): REPLAY / CONSTANT / QUANTILE of cloud-x86's A4 what=plan traces (U = 10), contention none
+# Written by tools/esc_replay_grids.py from the trace folders below (deterministic). Frozen before any REPLAY
+# episode by a dated line of A4 (config hash and sha256); then do not edit (any change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# The policy axis carries (model, S, contention, trace): a trace belongs to one unit, model, S and contention, so
+# it cannot be a product of axes, and contention is set there (no contention axis). The model axis is one label
+# entry (load_grid needs a model axis).
+# Traces (sha256):
+#   jepa_p2.S64.none: results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261114-091735.csv 14f5b99cfc0042e7bc822861ac747db179a08111d0c1ce36f3c98010564255d0
+#   jepa_p2.S128.none: results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261114-091735.csv 78d4f5a59f5888c8eb7b27cf0307800bf8d98559a77a8f56a13bd5b2edfd5c76
+#   jepa_p2.S256.none: results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261114-091735.csv 73b63cd89ce1394f290cb7afe005ef60a2eeb3674f7cdb39d6e75c866d6edfd3
+#   jepa_p2.S512.none: results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261114-091735.csv f8076312f6f41c80688ab41ea588b1eaf83b3619c091bc517b997900698ffeb1
+#   exact.S64.none: results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261114-091805.csv 2ee3cc753bde6784a9e44ad44d9bdd294b3b936b806eabc6adb47d98d5a644f8
+#   exact.S128.none: results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261114-091805.csv 71fb5c1c6f999b450443c1614b53f916f63f91cbbaf70e4d3ab7ce3a78d8562c
+#   exact.S256.none: results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261114-091805.csv 06eb5541b090c1c016a243f2eb4c609156b4dc334092cd243ac01ee8daf17400
+#   exact.S512.none: results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261114-091805.csv 983e61b6014156715c332616428bb9b4ecc070a1b3979d74b12d50ac7a012cd8
+name: esc_replay_cloud_x86
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 7.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: cloud-x86, set: {device_name: "replay-of-cloud-x86", device_mode: "ctrl1"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261114-091735.csv"}}
+    - {id: jepa_p2.S128.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261114-091735.csv"}}
+    - {id: jepa_p2.S256.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261114-091735.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261114-091735.csv"}}
+    - {id: exact.S64.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261114-091805.csv"}}
+    - {id: exact.S128.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261114-091805.csv"}}
+    - {id: exact.S256.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261114-091805.csv"}}
+    - {id: exact.S512.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "results/devpoint/cloud-x86/omp1/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261114-091805.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

@@ -1,0 +1,33 @@
+# PREREG v1 (L-13, frozen 2026-11-18): synthetic-injector cells (Q-019's four (Lambda, m) points); never a device, never in LODO
+# Frozen: do not edit. Any change is a dated, critic-checked amendment in configs/PREREG.md (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG.md.
+name: sweep_synth
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+axes:
+  device:
+    - {id: synthetic-injector, set: {device_name: "synthetic-injector", device_mode: ""}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+  clock:
+    - {id: syn1, set: {clock: {"mode": "REPLAY", "synth": {"n": 200, "lam": 0.5, "m": 0.0, "mean_run": 4.0, "seed": 1}}}}
+    - {id: syn2, set: {clock: {"mode": "REPLAY", "synth": {"n": 200, "lam": 1.0, "m": 0.05, "mean_run": 4.0, "seed": 2}}}}
+    - {id: syn3, set: {clock: {"mode": "REPLAY", "synth": {"n": 200, "lam": 2.0, "m": 0.2, "mean_run": 4.0, "seed": 3}}}}
+    - {id: syn4, set: {clock: {"mode": "REPLAY", "synth": {"n": 200, "lam": 3.0, "m": 0.4, "mean_run": 4.0, "seed": 4}}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: gp0, set: {ref_seed: 0}}
+    - {id: gp1, set: {ref_seed: 1}}
+    - {id: gp2, set: {ref_seed: 2}}
+    - {id: gp3, set: {ref_seed: 3}}
+    - {id: gp4, set: {ref_seed: 4}}
+  seed: [0, 1, 2]

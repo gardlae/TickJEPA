@@ -1,0 +1,29 @@
+# L-09 smoke episode (DESIGN §3.5): 2 s closed loop, REPLAY of a synthetic bursty trace, CPU.
+# Run: cd experiments/latent-mpc && python3 -m latmpc.runtime.loop --config configs/episode_smoke.yaml
+# Add `--manifest <csv>` to append one `episode` row (use manifest.csv only for a real run).
+# Every value marked [assume] is a builder choice (see latmpc/runtime/{clock,loop,inject}.py docstrings).
+name: episode_smoke
+seed: 0
+T_s: 2.0
+ref_seed: 0
+miss_policy: shift        # shift | hold
+replan_ticks: 5           # 20 Hz replanning (multiple of 5 ticks)
+deadline_s: 0.01          # DESIGN §1: 100 Hz loop
+H: 10
+dt_sim: 0.001             # plant, DESIGN §1
+model_dt_sim: 0.025       # [assume] ExactQuadModel substep, as a cheap smoke model
+device_name: cpu
+mppi:
+  S: 64
+  U: 10
+  lam: 100.0              # [assume] as the L-08 tests / data_smoke; D-021 (default lam, sigma) is open
+  sigma: [0.6, 0.15, 0.15, 0.05]
+  Q: [400, 40, 20, 20]
+  R: [0.01, 0.05, 0.05, 0.1]
+  chunk: 32
+  use_cuda_graphs: false
+  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+policy: {kind: fixed, S: 64, U: 10}      # or {kind: anytime, U: 10, S_max: 64}
+clock:
+  mode: REPLAY            # LIVE | REPLAY | CONSTANT | QUANTILE
+  synth: {n: 200, lam: 2.0, m: 0.2, mean_run: 4.0, seed: 1}   # [assume] bursty trace; or `trace: path/to.csv`

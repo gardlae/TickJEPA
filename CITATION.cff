@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. An accompanying paper is in preparation; its preprint identifier will be added here when it exists."
+type: software
+title: "TickJEPA: a deadline harness for learned-model MPC on edge devices"
+version: 0.3.0.dev0
+license: Apache-2.0
+authors:
+  - family-names: Laeskogen
+    given-names: Gard
+    affiliation: "NTNU (work done while a visiting student at UC Berkeley)"
+keywords:
+  - model predictive control
+  - MPPI
+  - learned dynamics
+  - JEPA
+  - edge computing
+  - latency
+  - quadrotor
+preferred-citation:
+  type: unpublished
+  title: "TickJEPA: Does Deadline Behaviour Predict Learned-Model Control Accuracy Across Compute Devices?"
+  authors:
+    - family-names: Laeskogen
+      given-names: Gard
+      affiliation: "NTNU (work done while a visiting student at UC Berkeley)"
+  year: 2026
+  notes: "Paper in preparation (draft 2, 23 November 2026). No preprint identifier yet."

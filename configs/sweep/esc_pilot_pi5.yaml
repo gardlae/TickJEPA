@@ -1,0 +1,27 @@
+# PREREG v1 amendment A4 (L-27, DRAFT 2026-11-22, not frozen): escalation pilot, Pi 5 LIVE (G3 escalate, D-059 a)
+# A copy of the frozen grid pilot_pi5.yaml with: the figure-eight reference (lemniscate, 7 m/s peak, 6 s lap, 1.5 s ramp from rest; refs lem0-lem1); contention none only (a CPU-only unit: no 30 Hz perception neighbour fits its CPU, A4).
+# Frozen once A4 is posted: then do not edit; any change is a further amendment (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG-A4-draft.md.
+name: esc_pilot_pi5
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 7.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: pi5, set: {device: "cpu", device_name: "pi5", device_mode: "default-perf", sim_cpus: [3], ctrl_cpus: [0, 1, 2]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

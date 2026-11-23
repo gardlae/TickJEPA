@@ -1,0 +1,71 @@
+# PREREG v1 amendment A4 (L-27): REPLAY / CONSTANT / QUANTILE of orin-nano's A4 what=plan traces (U = 10), contention none and vit30
+# Written by tools/esc_replay_grids.py from the trace folders below (deterministic). Frozen before any REPLAY
+# episode by a dated line of A4 (config hash and sha256); then do not edit (any change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# The policy axis carries (model, S, contention, trace): a trace belongs to one unit, model, S and contention, so
+# it cannot be a product of axes, and contention is set there (no contention axis). The model axis is one label
+# entry (load_grid needs a model axis).
+# Traces (sha256):
+#   jepa_p2.S64.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261122-152807.csv acb495e05e7578b2757041cb9ed8ddce663f1ba35532fe637361bc41905adec1
+#   jepa_p2.S128.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261122-152807.csv 426e921b76069351dfd639a11a8aa57c35efd7b06f94dc800cc1e4cbf146658f
+#   jepa_p2.S256.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261122-152807.csv 7e24b8b10e32af2dfef9cb8bd34a18d76b08aaa300ee89e33ec3ce28be7d1ae9
+#   jepa_p2.S512.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152807.csv 0cad1621025ddeeaf3fb9a5ad60877d13908add68198a95742368bb0c0824f9a
+#   jepa_p2.S64.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261122-152839.csv cc2d666099e6197381cfcf971e5307bb9174fb4dbc58747c96f9f51046391a84
+#     neighbour: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/neighbour/neighbour_vit30_20261122-152836_gpu.json c691fbf499744badc562d10c58f90bbeae134affcb7ba849838b63ea66c610e1
+#   jepa_p2.S128.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261122-152858.csv b64f78966455847759ff1604ebe3500b79d80bd4d753fd87e123302fb242a3b4
+#     neighbour: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/neighbour/neighbour_vit30_20261122-152836_gpu.json c691fbf499744badc562d10c58f90bbeae134affcb7ba849838b63ea66c610e1
+#   jepa_p2.S256.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261122-152917.csv fa5427d49d51b5d0044eb5a026e0c3c763ef78a6ea4fdd5f33b344da69be9049
+#     neighbour: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/neighbour/neighbour_vit30_20261122-152836_gpu.json c691fbf499744badc562d10c58f90bbeae134affcb7ba849838b63ea66c610e1
+#   jepa_p2.S512.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152939.csv 48ff50291b7f16e1f28259ed223591e031dd5a4bb068ea8a8641a03ae1e73a91
+#     neighbour: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/neighbour/neighbour_vit30_20261122-152836_gpu.json c691fbf499744badc562d10c58f90bbeae134affcb7ba849838b63ea66c610e1
+#   exact.S64.none: traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261122-153010.csv 2b64b187ba910e9603c936fede01efdb450cc528cbb97b13fe37333c09c62700
+#   exact.S128.none: traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261122-153010.csv 37c151c375a036d1620db8bad12f49ad647063fad7a24c40ab104401bbf24c02
+#   exact.S256.none: traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261122-153010.csv 49002ce79fc5dddd544ba97c867966c437a3034262490b08d2466b5fc397fc9d
+#   exact.S512.none: traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261122-153010.csv 2ead8767a10850f7fd6c6fed941483f39d1bf0308ad7f8ab2207f6b26038fa61
+#   exact.S64.vit30: traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261122-153728.csv 5b05868c0d37f648c605cbffe7fcb9ce965a63a68ab9645af9493c052318d7cb
+#     neighbour: traces/orin-nano/15W-jc+vit30/timing/exact/neighbour/neighbour_vit30_20261122-153725_gpu.json a5ca0d7de6d104db2ee4283c407d21ce949f492b247a40a0424488ef403b2c59
+#   exact.S128.vit30: traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261122-153923.csv 68cd2f63dd9004703863f694c6380b8bed831e1fb23ddcf28b378465ae377027
+#     neighbour: traces/orin-nano/15W-jc+vit30/timing/exact/neighbour/neighbour_vit30_20261122-153725_gpu.json a5ca0d7de6d104db2ee4283c407d21ce949f492b247a40a0424488ef403b2c59
+#   exact.S256.vit30: traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261122-154120.csv 478767118ee15513b7571dc8c4159157e1ca10eb9253ca72ce874f3aeacc34dc
+#     neighbour: traces/orin-nano/15W-jc+vit30/timing/exact/neighbour/neighbour_vit30_20261122-153725_gpu.json a5ca0d7de6d104db2ee4283c407d21ce949f492b247a40a0424488ef403b2c59
+#   exact.S512.vit30: traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261122-154319.csv 8aa581e7d67df4b316b6150841473fafc1df59a20f1c92829568d3bf42ac9d5a
+#     neighbour: traces/orin-nano/15W-jc+vit30/timing/exact/neighbour/neighbour_vit30_20261122-153725_gpu.json a5ca0d7de6d104db2ee4283c407d21ce949f492b247a40a0424488ef403b2c59
+name: esc_replay_orin_nano
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 7.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: orin-nano, set: {device_name: "replay-of-orin-nano", device_mode: "15W-jc"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261122-152807.csv"}}
+    - {id: jepa_p2.S128.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261122-152807.csv"}}
+    - {id: jepa_p2.S256.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261122-152807.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152807.csv"}}
+    - {id: jepa_p2.S64.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261122-152839.csv"}}
+    - {id: jepa_p2.S128.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261122-152858.csv"}}
+    - {id: jepa_p2.S256.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261122-152917.csv"}}
+    - {id: jepa_p2.S512.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152939.csv"}}
+    - {id: exact.S64.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261122-153010.csv"}}
+    - {id: exact.S128.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261122-153010.csv"}}
+    - {id: exact.S256.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261122-153010.csv"}}
+    - {id: exact.S512.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/orin-nano/15W-jc/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261122-153010.csv"}}
+    - {id: exact.S64.vit30, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261122-153728.csv"}}
+    - {id: exact.S128.vit30, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261122-153923.csv"}}
+    - {id: exact.S256.vit30, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261122-154120.csv"}}
+    - {id: exact.S512.vit30, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+vit30/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261122-154319.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]
