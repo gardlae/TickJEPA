@@ -487,6 +487,10 @@ def crash_probability(block: Mapping, rows: Sequence) -> tuple[np.ndarray, str]:
     return (np.asarray(var.predict(block, rows), float) >= LOG_CAP - 1e-12).astype(float), "implied"
 
 
+UNINFORMATIVE_MAX_CRASHES = 1     # A6: a unit with at most this many crashed rows ...
+UNINFORMATIVE_MAX_P = 0.05        # ... or whose largest predicted p is below this: a pass is "uninformative"
+
+
 def crash_score(p: Sequence[float], y: Sequence[float], base_rate: float) -> dict:
     """A6's crash-probability rule on one held-out unit: Brier skill against the constant ``base_rate`` (the
     training crash rate) must be > 0, and |observed crash fraction - mean p| <= 0.10. Pass = both."""
@@ -509,6 +513,14 @@ def crash_score(p: Sequence[float], y: Sequence[float], base_rate: float) -> dic
     else:
         out["skill_ok"] = bool(skill > 0)
     out["passes"] = bool(out["skill_ok"] and out["calibration_ok"])
+    # A6 (PREREG section 10, critic fix 1, declared before the data): with at most 1 crash, or a largest p below
+    # 0.05, a pass says nothing about the cliff (a constant p = 0 passes the same rule).
+    out["max_p"] = float(p.max())
+    out["uninformative"] = bool(out["n_crashed"] <= UNINFORMATIVE_MAX_CRASHES or out["max_p"] < UNINFORMATIVE_MAX_P)
+    if out["passes"] and out["uninformative"]:
+        out["note"] = "few crashes predicted and observed: uninformative about the cliff"
+    out["reading"] = ("crash prediction fails" if not out["passes"] else
+                      out["note"] if out["uninformative"] else "crash prediction holds")
     return out
 
 

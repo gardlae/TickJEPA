@@ -75,8 +75,8 @@ def _run(ov, td, cfg=BASE, neighbour=None):
 
 def v1_grid_files():
     from latmpc.analysis.sealed_any import A6_GRID_JOBS      # A6 grids are not v1 grids
-    return sorted(p for p in FROZEN.glob("*.yaml") if p.name != "base_episode.yaml" and not p.name.startswith("esc_")
-                  and p.stem not in A6_GRID_JOBS)
+    return sorted(p for p in FROZEN.glob("*.yaml") if p.name != "base_episode.yaml"
+                  and not p.name.startswith(("esc_", "esc2_")) and p.stem not in A6_GRID_JOBS)   # A4, A5, A6 files
 
 
 # --------------------------------------------------------------------------- off by default
@@ -1021,6 +1021,177 @@ class TestEscReplayGenerator(unittest.TestCase):
             if missing:
                 self.skipTest(f"traces not in this checkout: {missing[:2]}")
             self.assertEqual(self._main("--unit", unit, "--mode", mode, *dirs, "--out", str(out), "--check"), 0, unit)
+
+
+# --------------------------------------------------------------------------- A5 (in-between track)
+
+MID = tuple("esc2_" + n[len("esc_"):] for n in ESC + ESC_REPLAY)
+
+
+def _esc2_gen():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("esc2_grids", LM / "tools" / "esc2_grids.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestEsc2Grids(unittest.TestCase):
+    """A5: each esc2_ grid is its frozen esc_ grid with only the A5 header, the name and the speed changed."""
+
+    @classmethod
+    def setUpClass(cls):
+        from latmpc.sweep import load_grid
+        from tests.test_prereg_configs import hash_table
+        cls.gen = _esc2_gen()
+        cls.table = hash_table()
+        cls.grids = {n: load_grid(FROZEN / f"{n}.yaml") for n in MID}
+
+    def test_generator_regenerates_the_frozen_files(self):
+        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml")), sorted(MID))
+        self.assertEqual(tuple(self.gen.esc2_name(n) for n in self.gen.ESC_NAMES), MID)
+        with open(os.devnull, "w") as dn, mock.patch("sys.stdout", dn):
+            self.assertEqual(self.gen.main(["--check"]), 0)
+
+    def test_only_name_and_speed_differ_from_a4(self):
+        v = float(self.gen.ESC2_SPEED)
+        self.assertTrue(0.0 < v < 7.0)
+        for esc in self.gen.ESC_NAMES:
+            a = (FROZEN / f"{esc}.yaml").read_text().split("\n")
+            b = (FROZEN / f"{self.gen.esc2_name(esc)}.yaml").read_text().split("\n")
+            head = [i for i, l in enumerate(b) if not l.startswith("#")][0]   # A5 header: comments, then a blank
+            body = b[head + 1:]
+            with self.subTest(grid=esc):
+                self.assertTrue(all(l.startswith("# ") for l in b[:head]) and b[head] == "")
+                self.assertEqual(len(body), len(a))
+                diff = [(x, y) for x, y in zip(a, body) if x != y]
+                self.assertEqual(len(diff), 2, diff)
+                self.assertEqual(diff[0], (f"name: {esc}", f"name: {self.gen.esc2_name(esc)}"))
+                self.assertEqual(diff[1][1], diff[1][0].replace("speed: 7.0,", f"speed: {v:.1f},"))
+                ga, gb = yaml.safe_load("\n".join(a)), yaml.safe_load("\n".join(body))
+                ref = gb["set"].pop("reference")
+                self.assertEqual(ref, dict(ga["set"].pop("reference"), speed=v))
+                gb["name"] = ga["name"]
+                self.assertEqual(gb, ga)
+
+    def test_listed_in_prereg_and_prereg_py(self):
+        from latmpc.analysis import prereg as P
+        from latmpc.config import config_hash
+        self.assertEqual(P.ESC2_GRIDS, {self.table[f"{n}.yaml"][0]: n for n in MID})
+        self.assertEqual(P.ESC2_GRID_JOBS, {"esc2_" + n[len("esc_"):]: j for n, j in P.ESC_GRID_JOBS.items()})
+        self.assertFalse(set(P.ESC2_GRIDS) & (set(P.GRIDS) | set(P.ESC_GRIDS)))
+        for n, g in self.grids.items():
+            ch, sha, nj = self.table[f"{n}.yaml"]
+            p = FROZEN / f"{n}.yaml"
+            with self.subTest(grid=n):
+                self.assertEqual(config_hash(yaml.safe_load(p.read_text())), ch)
+                self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), sha)
+                self.assertEqual(len(g.jobs), nj)
+                self.assertEqual(nj, P.ESC2_GRID_JOBS[n])
+
+    def test_no_key_shared_with_a4_or_v1(self):
+        from latmpc.sweep import load_grid
+        old = set()
+        for p in list(v1_grid_files()) + [FROZEN / f"{n}.yaml" for n in ESC + ESC_REPLAY]:
+            old |= {j.key for j in load_grid(p).jobs}
+        for n, g in self.grids.items():
+            with self.subTest(grid=n):
+                self.assertFalse({j.key for j in g.jobs} & old)
+
+    def test_thrust_bounds_hold_on_the_in_between_track(self):
+        """A4's ramp-rule plants (nominal x lem0-lem9, Table I draws 0-19 x lem0-lem4) stay inside [a_min, a_max]
+        for a_ref and a_cmd at A5's speed (at 7 m/s: nominal lem9, draws 0, 3, 11, 13, 18 leave them)."""
+        from latmpc.plan.tune import draw_plant
+        from latmpc.sim import load_nominal
+        from latmpc.sim.refgen import lemniscate_reference
+        nom, v = load_nominal(), float(self.gen.ESC2_SPEED)
+        plants = [(nom, range(10))] + [(draw_plant(d, nom), range(5)) for d in range(20)]
+        for p, seeds in plants:
+            for s in seeds:
+                r = lemniscate_reference(s, 1301, params=p, dt=0.01, speed=v)
+                for w in ("a_ref", "a_cmd"):
+                    a = getattr(r, w)
+                    self.assertFalse(((a.min(1) < p.a_min) | (a.max(1) > p.a_max)).any(), (w, s))
+
+    def test_sweep_copies_are_byte_identical(self):
+        for n in ("esc2_pilot_orin_gpu", "esc2_pilot_orin_cpu", "esc2_pilot_l3_orin_gpu", "esc2_pilot_pi5"):
+            with self.subTest(grid=n):
+                self.assertEqual((LM / "configs" / "sweep" / f"{n}.yaml").read_bytes(), (FROZEN / f"{n}.yaml").read_bytes())
+
+
+class TestPreregEsc2(unittest.TestCase):
+    @staticmethod
+    def _to_esc2(rows):
+        from latmpc.analysis import prereg as P
+        v1 = {n: h for h, n in P.GRIDS.items()}
+        mid = {n: h for h, n in P.ESC2_GRIDS.items()}
+        out = []
+        for r in rows:
+            r = dict(r)
+            g = P.grid_of(r)
+            r["notes"] = r["notes"].replace(f"sweep_grid={v1[g]}", f"sweep_grid={mid['esc2_' + g]}")
+            r["run_id"] = r["run_id"] + "-esc2"
+            out.append(r)
+        return out
+
+    def test_stage_maps_and_never_mixes(self):
+        from latmpc.analysis import prereg as P
+        from tests.test_prereg_scoring import l1_rows
+        self.assertEqual(P.stage_grids(P.ESC2, P.L1_GRIDS), tuple("esc2_" + g[4:] for g in P.ESC_L1_GRIDS))
+        self.assertEqual(P.stage_grids(P.ESC2, P.L3_GRIDS), tuple("esc2_" + g[4:] for g in P.ESC_L3_GRIDS))
+        self.assertEqual(P.ESC2_REPLAY_GRIDS, tuple("esc2_" + g[4:] for g in P.ESC_REPLAY_GRIDS))
+        v1 = l1_rows()
+        mid = self._to_esc2(v1)
+        esc = TestPreregEscalation._to_esc(v1)
+        for stage in ("pilot", "sweep", P.ESCALATION):
+            self.assertEqual(len(P.confirmatory(mid, P.stage_grids(stage, P.L1_GRIDS))[0]), 0, stage)
+        self.assertEqual(len(P.confirmatory(v1 + esc, P.stage_grids(P.ESC2, P.L1_GRIDS))[0]), 0)
+        self.assertEqual(len(P.confirmatory(mid, P.stage_grids(P.ESC2, P.L1_GRIDS))[0]), len(v1))
+
+    def test_same_rules_as_a4(self):
+        from latmpc.analysis import prereg as P
+        from tests.test_prereg_scoring import l1_rows, l3_rows, l4_rows
+        for name, fn, rows in (("L1", P.score_l1, l1_rows()), ("L3", P.score_l3, l3_rows()),
+                               ("L4", P.score_l4, l4_rows())):
+            kw = {"n_boot": 200} if name != "L4" else {}
+            a = fn(TestPreregEscalation._to_esc(rows), P.ESCALATION, **kw)
+            b = fn(self._to_esc2(rows), P.ESC2, **kw)
+            with self.subTest(bet=name):
+                strip = lambda d: json.dumps(d, sort_keys=True, default=str).replace("-esc2", "")
+                self.assertEqual(strip(a), strip(b))
+
+    def test_g3_rule_and_l2_units(self):
+        from latmpc.analysis import prereg as P
+        g = P.g3_outcome({b: {"verdict": P.KILL} for b in ("L1", "L2", "L3")},
+                         {"grids": {k: {"rows": 0, "jobs": 5} for k in P.ESC2_G3_INPUTS}}, stage=P.ESC2)
+        self.assertEqual(g["rule_outcome"], P.ESC2_NO_BET)
+        self.assertEqual(len(g["short_grids"]), len(P.ESC2_G3_INPUTS))
+        g = P.g3_outcome({"L2": {"verdict": P.OFF}}, stage=P.ESC2)
+        self.assertEqual(g["rule_outcome"], "go wide (L-15)")
+        self.assertTrue(P.score_l2([], P.ESC2)["verdict"].startswith("not run"))
+        # A5: L2's units are those with A4 traces; A4's own unit set is unchanged
+        self.assertEqual(set(P.ESC2_L2_UNITS), {"orin-nano", "cloud-x86", "pi5"})
+        self.assertIn("orin-nano-cpu", P.ESC_L2_UNITS)
+
+    def test_cli_esc2(self):
+        from latmpc.analysis import prereg as P
+        from latmpc.manifest import COLUMNS
+        from tests.test_prereg_scoring import l1_rows
+        with tempfile.TemporaryDirectory() as d:
+            man = Path(d) / "manifest.csv"
+            with open(man, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=COLUMNS)
+                w.writeheader()
+                w.writerows(self._to_esc2(l1_rows()) + TestPreregEscalation._to_esc(l1_rows()))
+            with open(os.devnull, "w") as dn, mock.patch("sys.stdout", dn):
+                self.assertEqual(P.main(["--manifest", str(man), "--esc2", "--out", d, "--n-boot", "100",
+                                         "--no-cost-model"]), 0)
+            rep = json.loads((Path(d) / "g3_esc2.json").read_text())
+            self.assertEqual(rep["stage"], "esc2")
+            self.assertEqual(rep["coverage"]["grids"]["esc2_pilot_pi5"]["jobs"], 60)
+            self.assertNotIn("esc_pilot_pi5", rep["coverage"]["grids"])
+            self.assertTrue((Path(d) / "g3_esc2.md").read_text().startswith("# G3 on the in-between track"))
+            self.assertFalse((Path(d) / "g3_escalation.json").exists())
 
 
 if __name__ == "__main__":

@@ -455,3 +455,16 @@ class TestSlowPlantRule(unittest.TestCase):
         kept, slow = A.split_slow_plant([mk(0, 1.0), mk(1, 1.049), mk(2, 1.2), mk(3, 0.6), {"run_id": "r4", "notes": ""}])
         self.assertEqual([r["run_id"] for r in kept], ["r0", "r1", "r3", "r4"])
         self.assertEqual(slow, [{"run_id": "r2", "wall_per_sim": 1.2}])
+
+
+class TestCrashUninformative(unittest.TestCase):
+    """A6 critic fix 1: a pass with <= 1 crash or max p < 0.05 reads "uninformative about the cliff"."""
+
+    def test_readings(self):
+        from latmpc.analysis.sealed_any import crash_score
+        one = crash_score([0.01] * 30, [1] + [0] * 29, 0.12)
+        self.assertTrue(one["passes"]); self.assertTrue(one["uninformative"])
+        self.assertEqual(one["reading"], "few crashes predicted and observed: uninformative about the cliff")
+        many = crash_score([0.4] * 29, [1] * 12 + [0] * 17, 0.12)
+        self.assertFalse(many["uninformative"])
+        self.assertEqual(many["reading"], "crash prediction holds" if many["passes"] else "crash prediction fails")

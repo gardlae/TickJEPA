@@ -3,6 +3,7 @@
     python3 -m latmpc.analysis.prereg --manifest manifest.csv --stage pilot   # G3: results/g3.{md,json}
     python3 -m latmpc.analysis.prereg --manifest manifest.csv --stage sweep   # results/prereg_scorecard.{md,json}
     python3 -m latmpc.analysis.prereg --manifest manifest.csv --escalation    # A4 pilot: results/g3_escalation.{md,json}
+    python3 -m latmpc.analysis.prereg --manifest manifest.csv --esc2      # A5 pilot: results/g3_esc2.{md,json}
 
 PREREG §3 names :func:`score_l1` ... :func:`score_l6`, :func:`lodo_paired`, :func:`share_at_cap`,
 :func:`cost_model_check` and :func:`scorecard`; §1 defines the confirmatory rows (:func:`confirmatory`), §6
@@ -28,6 +29,9 @@ keys gain the row's ``contention`` (L3's anytime pairs, L4's pairs, L2's configu
 ``contention=""``). L2 on the escalation stage needs REPLAY grids written from traces recorded later
 (``tools/esc_replay_grids.py``) and frozen before any REPLAY episode; until their hashes are in
 :data:`ESC_REPLAY_GRIDS`, L2 is reported as not run there.
+
+Amendment A5 (L-27, in-between track) scores A4's grids at a lower lemniscate speed the same way: ``stage="esc2"`` (CLI
+``--esc2``, ``results/g3_esc2.{md,json}``) maps each v1 pilot grid to its ``esc2_`` copy (:data:`ESC2_GRIDS`).
 
 Pure numpy and the standard library at import time; L6 imports :mod:`latmpc.sweep` (and so torch) only when
 precision rows exist. The CLI reads the manifest and never writes to it.
@@ -116,14 +120,41 @@ ESC_L3_GRIDS = ("esc_pilot_l3_orin_gpu", "esc_pilot_l3_cloud_live")
 ESC_REPLAY_GRIDS: tuple = ("esc_replay_pi5", "esc_replay_cloud_x86", "esc_replay_orin_nano")
 ESC_L2_LIVE_MODE = {"orin-nano": "15W-jc", "orin-nano-cpu": "15W-jc"}   # A4: the Orin flies at 15W-jc (mode 0)
 ESCALATION = "escalation"
-ALL_STAGES = STAGES + (ESCALATION,)
 _ESC_OF = {name[len("esc_"):]: name for name in ESC_GRID_JOBS}        # v1 pilot name -> its A4 copy
+
+# A5 (L-27, in-between track): A4's grids with only the lemniscate speed lowered, the speed chosen by a rule declared before
+# any calibration episode (configs/PREREG.md section 10, A5). Each esc2_ grid is its esc_ grid with only the name, the
+# speed and the header comment changed (tested); the stage runs A4's rules and readings on them.
+ESC2_GRIDS = {   # config hash -> grid name (A5 at 3.0 m/s, frozen 2026-11-22)
+    "1a678f39dd29": "esc2_pilot_orin_gpu",
+    "af5de963c957": "esc2_pilot_orin_cpu",
+    "a9e21d5e6d3a": "esc2_pilot_pi5",
+    "919fc20f8f86": "esc2_pilot_cloud_live",
+    "e6f40d9544bd": "esc2_pilot_l3_orin_gpu",
+    "3b4d8b3d65a2": "esc2_pilot_l3_cloud_live",
+    "25ab8c092422": "esc2_replay_pi5",
+    "ca218eab74c1": "esc2_replay_cloud_x86",
+    "97dc77bb2dde": "esc2_replay_orin_nano",
+}
+ESC2_GRID_JOBS = {"esc2_" + g[len("esc_"):]: n for g, n in ESC_GRID_JOBS.items()}
+ESC2_REPLAY_GRIDS = tuple("esc2_" + g[len("esc_"):] for g in ESC_REPLAY_GRIDS)
+ESC2 = "esc2"
+ESC_STAGES = (ESCALATION, ESC2)       # stages scored on A4-shaped grids: same tables, their own prefix
+ALL_STAGES = STAGES + ESC_STAGES
+_STAGE_PREFIX = {ESCALATION: "esc_", ESC2: "esc2_"}
+
+
+def _replay_grids_of(stage: str) -> tuple:
+    return {ESCALATION: ESC_REPLAY_GRIDS, ESC2: ESC2_REPLAY_GRIDS}.get(stage, REPLAY_GRIDS)
 
 LIVE_UNITS = ("orin-nano", "orin-nano-cpu", "pi5", "cloud-x86")           # PREREG §1
 BOARD = {"orin-nano": "orin", "orin-nano-cpu": "orin", "pi5": "pi5", "cloud-x86": "cloud",
          "rtx5080": "lenovo", "lenovo-cpu": "lenovo"}
 L2_UNITS = ("orin-nano", "orin-nano-cpu", "cloud-x86")                      # + pi5 by amendment
 ESC_L2_UNITS = L2_UNITS + ("pi5",)   # A4 (section 10): esc_replay_pi5 is frozen with A4, so the Pi is an L2 unit there
+# A5 (section 10), declared before any A5 row: L2's units are those with A4 traces; orin-nano-cpu has none (A4 recorded
+# none), so it is not an L2 unit on the in-between stage rather than a permanent gap.
+ESC2_L2_UNITS = tuple(u for u in ESC_L2_UNITS if u != "orin-nano-cpu")
 # [reading] The REPLAY traces of the Orin units are MAXN_SUPER-jc traces, so L2 matches them to the LIVE rows
 # of that mode only (the 15W-jc LIVE rows have no trace); the cloud's REPLAY mode label (omp1) differs from
 # its LIVE label (ctrl1) for the same configuration, so the cloud matches on the unit alone.
@@ -172,6 +203,12 @@ ESC_READINGS = [
     "A4: L2 matches the Orin units' REPLAY rows to their 15W-jc LIVE rows; L2 is not run until the escalation "
     "REPLAY grids are frozen from traces.",
 ]
+ESC2_READINGS = [
+    "A5 (in-between track): the readings above apply to the esc2_ copies of A4's grids, which differ from them only in the "
+    "lemniscate speed (and so in run keys and config hashes); the REPLAY grids replay A4's traces.",
+    "A5: L2's units are the units with A4 traces (orin-nano, cloud-x86, pi5); orin-nano-cpu has none and is not an "
+    "L2 unit on this stage (declared before any A5 row).",
+]
 
 
 def not_run(reason: str) -> str:
@@ -192,7 +229,7 @@ def notes_of(r: Mapping) -> dict:
 
 def grid_of(r: Mapping) -> str | None:
     h = notes_of(r).get("sweep_grid", "")
-    return GRIDS.get(h) or ESC_GRIDS.get(h)       # disjoint hashes; a stage only wants its own names
+    return GRIDS.get(h) or ESC_GRIDS.get(h) or ESC2_GRIDS.get(h)   # disjoint hashes; a stage wants its own names
 
 
 def read_manifest(path) -> list[dict]:
@@ -201,11 +238,12 @@ def read_manifest(path) -> list[dict]:
 
 
 def stage_grids(stage: str, grids: Sequence[str]) -> tuple:
-    """The grids of ``grids`` (v1 names) a stage scores: pilot grids, all, or (A4) the esc_ copies of the pilots."""
+    """The grids of ``grids`` (v1 names) a stage scores: pilot grids, all, or the esc_ (A4) or esc2_ (A5) copies of
+    the pilots."""
     if stage not in ALL_STAGES:
         raise ValueError(f"stage must be one of {ALL_STAGES}")
-    if stage == ESCALATION:
-        return tuple(_ESC_OF[g] for g in grids if g in _ESC_OF)
+    if stage in ESC_STAGES:
+        return tuple(_STAGE_PREFIX[stage] + g for g in grids if g in _ESC_OF)
     return tuple(g for g in grids if stage == "sweep" or g.startswith("pilot_"))
 
 
@@ -518,21 +556,23 @@ def score_l2(raw: Sequence[Mapping], stage: str = "sweep", trace_base=None) -> d
     configurations model x S (seed-and-ref means over keys present under both clocks), averaged over units;
     failure-aware RMSE only. Pooled rho is the sensitivity."""
     rep = {"bet": "L2", "m0": "M0.2"}
-    esc = stage == ESCALATION
+    esc = stage in ESC_STAGES
     live_mode = ESC_L2_LIVE_MODE if esc else L2_LIVE_MODE
-    units = ESC_L2_UNITS if esc else L2_UNITS   # A4: "the Pi enters L2 only on the escalation stage"
+    # A4: "the Pi enters L2 only on the escalation stage"; A5: the units with A4 traces (no orin-nano-cpu)
+    units = ESC2_L2_UNITS if stage == ESC2 else ESC_L2_UNITS if esc else L2_UNITS
+    replay_grids = _replay_grids_of(stage)
     live, _ = confirmatory(raw, stage_grids(stage, L1_GRIDS))
     live = [r for r in live if r.get("device") in units and r.get("clock") == "LIVE"
             and r.get("policy") == FIXED and not _is_a1(r)
             and (live_mode.get(r["device"]) in (None, r.get("device_mode")))]
     # The REPLAY grids are not split into pilot and sweep: at G3 the pilot LIVE keys select the matching
     # REPLAY rows (PREREG §3 "Pilot (G3) scoring", §8 pilot-phase cloud rows).
-    prox, _ = confirmatory(raw, ESC_REPLAY_GRIDS if esc else REPLAY_GRIDS)
+    prox, _ = confirmatory(raw, replay_grids)
     prox = [r for r in prox if _replay_unit(r.get("device", "")) in units and r.get("clock") in CLOCKS_L2]
     if not prox:
         rep["verdict"] = not_run(
             "no escalation REPLAY grid is frozen yet (A4: written from traces by tools/esc_replay_grids.py, frozen "
-            "before any REPLAY episode)" if esc and not ESC_REPLAY_GRIDS
+            "before any REPLAY episode)" if esc and not replay_grids
             else "no confirmatory REPLAY/CONSTANT/QUANTILE rows of a LIVE unit")
         rep["n_live"] = len(live)
         return rep
@@ -888,9 +928,9 @@ def coverage(raw: Sequence[Mapping], stage: str) -> dict:
     names = stage_grids(stage, tuple(GRID_JOBS))
     if stage == "pilot":
         names += tuple(g for g in REPLAY_GRIDS if g not in ("replay_rtx5080", "replay_lenovo_cpu"))
-    if stage == ESCALATION:
-        names += ESC_REPLAY_GRIDS
-    jobs = {**GRID_JOBS, **ESC_GRID_JOBS}
+    if stage in ESC_STAGES:
+        names += _replay_grids_of(stage)
+    jobs = {**GRID_JOBS, **ESC_GRID_JOBS, **ESC2_GRID_JOBS}
     rows, excl = confirmatory(raw, names)
     n: dict = {}
     for r in rows:
@@ -921,16 +961,23 @@ G3_INPUTS = ("pilot_orin_gpu", "pilot_orin_cpu", "pilot_pi5", "pilot_cloud_live"
 ESC_G3_INPUTS = ESC_L1_GRIDS + ESC_L3_GRIDS       # + ESC_REPLAY_GRIDS once frozen (L2 is not run until then)
 #: A4: the plan (README §4) names no branch after a failed escalation; the outcome says so instead of inventing one.
 ESC_NO_BET = "no bet off M0 after escalation: the plan names no further branch (a decision for the user)"
+ESC2_G3_INPUTS = tuple("esc2_" + g[len("esc_"):] for g in ESC_G3_INPUTS)
+#: A5: likewise on the in-between track.
+ESC2_NO_BET = "no bet off M0 on the in-between track either: the plan names no further branch (a decision for the user)"
 
 
-def g3_outcome(results: Mapping, coverage: Mapping | None = None, escalation: bool = False) -> dict:
+def g3_outcome(results: Mapping, coverage: Mapping | None = None, escalation: bool = False,
+               stage: str | None = None) -> dict:
     """G3 (WORKPLAN): passes if at least one of L1-L3 is clearly off M0 on the pilot rows. The outcome is
     ``complete`` only when every pilot input of L1-L3 (PREREG §8: the pilot grids and the pilot-phase REPLAY
-    grids) has all its rows and none of L1-L3 is not run or partial; otherwise it is provisional."""
+    grids) has all its rows and none of L1-L3 is not run or partial; otherwise it is provisional.
+    ``escalation=True`` is ``stage="escalation"`` (A4); ``stage="esc2"`` scores A5's inputs."""
+    stage = stage or (ESCALATION if escalation else "pilot")
     off = [b for b in ("L1", "L2", "L3") if b in results and results[b].get("verdict", "").startswith(OFF)]
     short = []
     grids = (coverage or {}).get("grids", {})
-    for g in (ESC_G3_INPUTS + ESC_REPLAY_GRIDS if escalation else G3_INPUTS):
+    inputs = {ESCALATION: ESC_G3_INPUTS + ESC_REPLAY_GRIDS, ESC2: ESC2_G3_INPUTS + ESC2_REPLAY_GRIDS}
+    for g in inputs.get(stage, G3_INPUTS):
         v = grids.get(g)
         if v is not None and v["rows"] < v["jobs"]:
             short.append(f"{g} {v['rows']}/{v['jobs']}")
@@ -939,7 +986,8 @@ def g3_outcome(results: Mapping, coverage: Mapping | None = None, escalation: bo
     gaps += [f"{b} partial ({results[b]['partial']})" for b in ("L1", "L2", "L3")
              if b in results and results[b].get("partial")]
     complete = not short and not gaps
-    rule = "go wide (L-15)" if off else (ESC_NO_BET if escalation else "escalate (L-27, plan §4)")
+    rule = "go wide (L-15)" if off else {ESCALATION: ESC_NO_BET, ESC2: ESC2_NO_BET}.get(
+        stage, "escalate (L-27, plan §4)")
     return {"passes": bool(off), "off_m0": off, "complete": complete, "short_grids": short, "gaps": gaps,
             "rule_outcome": rule,
             "recommendation": rule if complete else f"incomplete pilot: provisional rule outcome {rule}"}
@@ -956,14 +1004,15 @@ def score_all(raw: Sequence[Mapping], stage: str, n_boot: int = N_BOOT, seed: in
         res["L6"] = score_l6(raw, stage, n_boot=n_boot, seed=seed, trace_base=trace_base)
     except ImportError as e:   # latmpc.sweep needs torch
         res["L6"] = {"bet": "L6", "m0": "(arm)", "verdict": not_run(f"precision labels need latmpc.sweep: {e}")}
-    rep = {"stage": stage, "readings": READINGS + (ESC_READINGS if stage == ESCALATION else []), "results": res,
+    readings = READINGS + (ESC_READINGS if stage in ESC_STAGES else []) + (ESC2_READINGS if stage == ESC2 else [])
+    rep = {"stage": stage, "readings": readings, "results": res,
            "scorecard": scorecard(res),
            "coverage": coverage(raw, stage),
            "device_protocol": ("PREREG §5 clocks, governor and threads are recorded in the runs' status logs, "
                                "not in the rows; this scoring checks prereg=v1, the frozen grid hash and a "
                                "clean tree only")}
-    if stage in ("pilot", ESCALATION):
-        rep["g3"] = g3_outcome(res, rep["coverage"], escalation=stage == ESCALATION)
+    if stage in ("pilot",) + ESC_STAGES:
+        rep["g3"] = g3_outcome(res, rep["coverage"], stage=stage)
     if trace_dirs:
         rep["cost_model_check"] = cost_model_check(trace_dirs)
     return env._jsonable(rep)
@@ -1115,6 +1164,9 @@ def main(argv=None) -> int:
     ap.add_argument("--escalation", action="store_true",
                     help="A4 (L-27): score the escalation pilot grids (ESC_GRIDS) with the same rules; "
                          "writes g3_escalation.{md,json}; overrides --stage")
+    ap.add_argument("--esc2", action="store_true",
+                    help="A5 (L-27): score the in-between track's pilot grids (ESC2_GRIDS) with A4's rules; "
+                         "writes g3_esc2.{md,json}; overrides --stage and --escalation")
     ap.add_argument("--out", default=str(here / "results"))
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--no-cost-model", action="store_true")
@@ -1122,11 +1174,12 @@ def main(argv=None) -> int:
     raw = read_manifest(a.manifest)
     tdirs = None if a.no_cost_model else [here / "traces" / "orin-nano" / m for m in ("mode0_jc", "mode2_jc")]
     tdirs = [d for d in (tdirs or []) if d.exists()] or None
-    stage = ESCALATION if a.escalation else a.stage
+    stage = ESC2 if a.esc2 else ESCALATION if a.escalation else a.stage
     rep = score_all(raw, stage, n_boot=a.n_boot, trace_base=Path(a.manifest).resolve().parent, trace_dirs=tdirs)
-    name = {"pilot": "g3", "sweep": "prereg_scorecard", ESCALATION: "g3_escalation"}[stage]
+    name = {"pilot": "g3", "sweep": "prereg_scorecard", ESCALATION: "g3_escalation", ESC2: "g3_esc2"}[stage]
     title = {"pilot": "G3: PREREG v1 pilot scored against M0 (L-26)", "sweep": "PREREG v1 scorecard (sweep)",
-             ESCALATION: "G3 after escalation: PREREG amendment A4 pilot scored against M0 (L-27, L-26 rules)"}[stage]
+             ESCALATION: "G3 after escalation: PREREG amendment A4 pilot scored against M0 (L-27, L-26 rules)",
+             ESC2: "G3 on the in-between track: PREREG amendment A5 pilot scored against M0 (L-27, L-26 rules)"}[stage]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.json").write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n", encoding="utf-8")

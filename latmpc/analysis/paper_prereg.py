@@ -479,6 +479,10 @@ def _diag(rows, rid) -> dict:
             raise ValueError(f"{rid}: the diagnosis does not reproduce the official A3 scorer")
         if not math.isclose(v["a3_bias_official"], _a3(rows)["test"]["bias"], abs_tol=1e-9):
             raise ValueError(f"{rid}: the diagnosis was run on other rows than these")
+        esc = d["q3_q4"]["escalation"]["board:orin"]["base"]["bias"]       # and the escalation fold it quotes
+        off = _stage(rows, P.ESCALATION)["results"]["L1"]["lodo_board"]["results"]["orin"]["bias"]
+        if not math.isclose(esc, off, abs_tol=1e-9):
+            raise ValueError(f"{rid}: the diagnosis's escalation fold differs from the frozen scorer's")
         _CACHE[k] = d
     return _CACHE[k]
 
@@ -538,7 +542,7 @@ def diag_esc_orin_bias_capped(rows, rid):
 
 # --------------------------------------------------------------------------- draft 2: A6, the sealed laptop prediction
 
-A6_SEALS = sorted((PKG / "results" / "prereg").glob("a6_*_sealed.json"))
+A6_SEALS = sorted((PKG / "results" / "prereg").glob("a6_v1_*_sealed.json"))   # the v1 track; A5-track seals come later
 
 
 def _a6() -> list[dict]:
@@ -567,3 +571,42 @@ def diag_a3_bias_plant_time(rows, rid):
     """Exploratory: the Pi's held-out bias with the training rows moved to plant-time coordinates (D-064)."""
     v = _variant(_diag(rows, rid), "plant_time")
     return _ci_txt(v["bias"], v["ci"]), _a3(rows)["run_ids"]
+
+
+# --------------------------------------------------------------------------- A6 scored, v1 track (laptop GPU)
+
+def _a6_score(rows, rid, unit, variant):
+    """A6's committed score for one unit and variant (v1 track), accepted only while every scored run is in these rows."""
+    f = PKG / "results" / "prereg" / f"a6_v1_{unit}_{variant}_score.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f.name} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted(s.get("run_ids") or [])
+    have = {r.get("run_id") for r in rows}
+    if not ids or any(i not in have for i in ids):
+        raise ValueError(f"{rid}: the A6 score's runs are not all in these rows")
+    return s, ids
+
+
+def a6_gpu_bias_hurdle(rows, rid):
+    """A6, v1 track, laptop GPU: the primary (hurdle) predictor's paired log bias with its CI."""
+    s, ids = _a6_score(rows, rid, "rtx5070", "hurdle")
+    return _ci_txt(s["test"]["bias"], s["test"]["ci"]), ids
+
+
+def a6_gpu_bias_frozen(rows, rid):
+    """A6, v1 track, laptop GPU: A3's procedure (frozen) replicated, its paired log bias with its CI."""
+    s, ids = _a6_score(rows, rid, "rtx5070", "frozen")
+    return _ci_txt(s["test"]["bias"], s["test"]["ci"]), ids
+
+
+def a6_gpu_outside(rows, rid):
+    """A6, laptop GPU: scored rows outside the training range of the coordinates."""
+    s, ids = _a6_score(rows, rid, "rtx5070", "frozen")
+    return f"{s['n_outside_train_range']} of {s['n_test']}", ids
+
+
+def a6_gpu_crashes(rows, rid):
+    """A6, laptop GPU: crashed rows among the scored jepa_p2 rows (the crash rule's case of few crashes)."""
+    s, ids = _a6_score(rows, rid, "rtx5070", "hurdle")
+    return f"{s['crash']['n_crashed']} of {s['crash']['n']}", ids

@@ -66,7 +66,7 @@ class TestFrozenTable(unittest.TestCase):
         from latmpc.analysis.sealed_any import A6_GRID_JOBS
         from tests.test_prereg_configs import hash_table
         table = {Path(n).stem: (ch, n_jobs) for n, (ch, _, n_jobs) in hash_table().items()
-                 if not n.startswith("esc_")        # A4 drafts: tests/test_escalation.py against P.ESC_GRIDS
+                 if not n.startswith(("esc_", "esc2_"))   # A4, A5: tests/test_escalation.py (P.ESC_GRIDS, P.ESC2_GRIDS)
                  and Path(n).stem not in A6_GRID_JOBS}   # A6: tests/test_sealed_any.py against its A6_GRIDS
         self.assertEqual({n: ch for n, (ch, _) in table.items() if n != "base_episode"},
                          {n: h for h, n in P.GRIDS.items()})

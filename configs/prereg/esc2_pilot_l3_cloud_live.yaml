@@ -1,0 +1,32 @@
+# PREREG v1 amendment A5 (L-27, in-between track): esc_pilot_l3_cloud_live with the lemniscate at 3.0 m/s instead of 7.0 m/s.
+# Written by tools/esc2_grids.py from configs/prereg/esc_pilot_l3_cloud_live.yaml: that file verbatim below, with only its name and speed lines changed.
+# Frozen by A5 (configs/PREREG.md section 10) before any row; then do not edit (a change is a new file name). The A4 header below is A4's.
+
+# PREREG v1 amendment A4 (L-27, DRAFT 2026-11-22, not frozen): escalation pilot, bet L3's randomised-plant arm, cloud x86 LIVE (G3 escalate, D-059 a)
+# A copy of the frozen grid pilot_l3_cloud_live.yaml with: the figure-eight reference (lemniscate, 7 m/s peak, 6 s lap, 1.5 s ramp from rest; refs lem0-lem1); contention none only (a CPU-only unit: no 30 Hz perception neighbour fits its CPU, A4).
+# Frozen once A4 is posted: then do not edit; any change is a further amendment (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG-A4-draft.md.
+name: esc2_pilot_l3_cloud_live
+base: configs/prereg/base_episode.yaml
+set: {plant: {randomise: table1}, reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: cloud-x86, set: {device: "cpu", device_name: "cloud-x86", device_mode: "ctrl1", sim_cpus: [1], ctrl_cpus: [0]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+    - {id: nominal, set: {model: {"kind": "nominal"}, mppi.use_cuda_graphs: false}, row_model: nominal}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

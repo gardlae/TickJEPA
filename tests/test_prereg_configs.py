@@ -142,7 +142,8 @@ class TestPreregGrids(unittest.TestCase):
 
     def test_l3_grids(self):
         """A1 (L-13b): plant key, models, GP refs only (delay guard), device axis as the v1 pilot of the unit."""
-        l3 = {n: g for n, g in self.grids.items() if "_l3_" in n and not n.startswith("esc_")}   # A4: own test
+        l3 = {n: g for n, g in self.grids.items()
+              if "_l3_" in n and not n.startswith(("esc_", "esc2_"))}   # A4, A5: own tests (test_escalation.py)
         self.assertEqual(set(l3), {"pilot_l3_cloud_live.yaml", "sweep_l3_cloud_live.yaml",
                                    "pilot_l3_orin_gpu.yaml", "sweep_l3_orin_gpu.yaml"})
         for name in l3:
