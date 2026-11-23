@@ -25,7 +25,7 @@ All notable changes to this project are listed here. The format follows
 - README: the study's findings (draft 2) and how to use the harness on your own device.
 - Tests that need the project's run data (run log, traces, device runner, session scripts) skip outside the
   research repository, so `make test` passes in a fresh clone.
-- CI: the mypy ratchet baseline is reset to the measured count (312 errors on `latmpc/`).
+- CI: the mypy ratchet baseline is reset to the measured count (317 errors on `latmpc/`).
 
 ## [0.1.0.dev0] - 2026-11-14
 

@@ -1036,6 +1036,7 @@ def _esc2_gen():
     return mod
 
 
+@needs("tools/esc2_grids.py")
 class TestEsc2Grids(unittest.TestCase):
     """A5: each esc2_ grid is its frozen esc_ grid with only the A5 header, the name and the speed changed."""
 
