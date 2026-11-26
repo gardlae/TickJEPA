@@ -1,0 +1,28 @@
+# EXPLORATORY (2026-11-25 night, A7-R R6'): the zero-delay control of R6's cells. The exact model at U = 10, S 16384 / 32768 /
+# 65536, CONSTANT clock at Lambda 0 (traces/synthetic/const_lam0.csv), refs lem0-lem3 x seeds 0-2, on the 5080's GPU (as the
+# card replay). A crash here is the planner's, not the latency's. Notes as cliff_samples_const0_esc2.yaml (the scorer's control).
+name: cliff_samples_const0_esc2_exact_bigS
+base: configs/prereg/base_episode.yaml
+set:
+  device: cuda
+  device_name: sim-cpu
+  device_mode: cliff
+  sim_cpus: [4, 5]
+  ctrl_cpus: [0, 1, 2, 3]
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=esc2; cause=sample"
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+  clock: {mode: CONSTANT, trace: "traces/synthetic/const_lam0.csv"}
+axes:
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}}, row_model: exact}
+  policy:
+    - {id: fixed16384, set: {policy: {"kind": "fixed", "S": 16384, "U": 10}, mppi.S: 16384}}
+    - {id: fixed32768, set: {policy: {"kind": "fixed", "S": 32768, "U": 10}, mppi.S: 32768}}
+    - {id: fixed65536, set: {policy: {"kind": "fixed", "S": 65536, "U": 10}, mppi.S: 65536}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

@@ -1,0 +1,32 @@
+# PREREG amendment A7-R (robustness), run R10 (the user, 2026-11-25 evening: "Yes, plan the Pi row", "i will run it asap on the pi"): the
+# Raspberry Pi 5 as the SECOND PLATFORM on the replan-period cliff, unrelated to the Orin (an ARM CPU with no GPU, torch CPU, 3 control
+# cores), same model (jepa_p2) and track (esc2, lemniscate 3 m/s) as the Orin cliff flights. On this unit jepa_p2 ran at Lambda 4.5-4.8 at
+# S 512 (0/6 crashes, esc2 pilot a9e21d5e6d3a) and 7.5-7.8 at S 1024 (6/6, grid faa92b3f4697), so S 640 / 768 / 896 / 1024 straddle the
+# cliff at about Lambda 5.3 / 6.0 / 6.8 / 7.6 with no neighbour at all: the lateness comes from the board, not from a stress load.
+# Device line, model line, base and reference as esc2_pilot_pi5.yaml. The user sets the performance governor on the Pi; the laptop drives
+# it (runner/jobs/pi5_episodes.sh --threads 3). Frozen by the A7 draft's hash row; then do not edit (a change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# THIS FILE: stage a, pairs lem0-lem1 x seeds 0-2 (24 rows, about 10 min). No prediction precedes these rows: they are the measurement.
+# Their planner-call logs become the in-loop traces (latmpc.timing.from_live, tools/pi5_cliff_predict.sh) that predict stage b
+# (esc2_r10b_pi5_cliff_pairs2.yaml) before it flies; they are also the Pi's first descriptive look at the cliff.
+name: esc2_r10a_pi5_cliff
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: pi5, set: {device: "cpu", device_name: "pi5", device_mode: "default-perf", sim_cpus: [3], ctrl_cpus: [0, 1, 2]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+  policy:
+    - {id: fixed640, set: {policy: {"kind": "fixed", "S": 640, "U": 10}, mppi.S: 640}}
+    - {id: fixed768, set: {policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768}}
+    - {id: fixed896, set: {policy: {"kind": "fixed", "S": 896, "U": 10}, mppi.S: 896}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

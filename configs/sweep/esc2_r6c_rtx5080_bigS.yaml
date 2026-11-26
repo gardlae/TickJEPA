@@ -1,0 +1,28 @@
+# PREREG amendment A7-R, run R6' (A7-ROBUSTNESS.md "The RTX 5080 runs"; replaces the withdrawn U = 20 R6, whose controller
+# crashes at zero latency): the RTX 5080 as a second device on the replan-period cliff (Lambda 5 = 50 ms replan / 10 ms deadline).
+# The exact model, eager, at the stable U = 10 (zero-latency sims: no crash at S 16384 / 32768), beside the stress neighbour
+# gpu-vit100+cpu12 (tools/with_neighbour.sh as on 2026-11-14: CPUs 8-19, seed 0; label only, P-04), S 16384 / 32768 / 65536:
+# card p50 Lambda 3.0 / 5.0 / 10.1, below, on and past the replan period. Planner on CPUs 0-3, plant 4-5.
+# R6'a (card test and warm-up): pairs lem0-lem1 x seeds 0-2, predicted by replay of the CARD traces recorded 2026-11-25 19:16 PT beside the same neighbour (traces/rtx5080/bigS+gpu-vit100cpu12/, configs/exploratory/esc2_r6c_replay_rtx5080_card.yaml), committed before this grid's first row; its flown episodes are the source of the in-loop traces for esc2_r6i.
+# The exact model is SCORED here. Rows exploratory by A7's rule (scaling clock on the lab desktop). 18 rows.
+# Frozen by the A7 draft's hash row; then do not edit (a change is a new file name). Grid format: latmpc/sweep.py docstring.
+name: esc2_r6c_rtx5080_bigS
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: rtx5080, set: {device: "cuda", device_name: "rtx5080", device_mode: "bigS-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false, notes: "a7r=R6p; setup=eager"}, row_model: exact}
+  policy:
+    - {id: fixed16384, set: {policy: {"kind": "fixed", "S": 16384, "U": 10}, mppi.S: 16384}}
+    - {id: fixed32768, set: {policy: {"kind": "fixed", "S": 32768, "U": 10}, mppi.S: 32768}}
+    - {id: fixed65536, set: {policy: {"kind": "fixed", "S": 65536, "U": 10}, mppi.S: 65536}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: vit100cpu12, set: {contention: "gpu-vit100+cpu12"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

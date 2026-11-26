@@ -1,0 +1,37 @@
+# PREDICTION BY REPLAY (A7-R R6'), written 2026-11-25 night before any row of esc2_r6c/esc2_r6i_rtx5080_bigS: REPLAY /
+# CONSTANT / QUANTILE of the 5080's CARD traces of the exact model at U = 10 beside gpu-vit100+cpu12 (500 reps, recorded
+# 19:16 PT tonight, run IDs in the manifest), S 16384 / 32768 / 65536, all four refs lem0-lem3 x seeds 0-2. The replay runs
+# on the 5080's GPU (device cuda; on the CPU a row takes about 10 min at these S): the latency comes from the trace, the GPU
+# only computes the plans. Rows carry exploratory=r6p-card. Traces (sha256):
+#   traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S16384_U10_20261125-191615.csv 2ff07d7729edd624dc2e26f8f4ca0cdf75fa24afd9e9c18fce79c434e97a41c5
+#   traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S32768_U10_20261125-191615.csv 092a485258a2ec9c17e06f2c1cd2094040ef81de68b5042217ab25a363aefb90
+#   traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S65536_U10_20261125-191615.csv fa8dbfea0b0a9fd988b0d66482168ca411eee7f67000e917063c477df857aa6e
+name: esc2_r6c_replay_rtx5080_card
+base: configs/prereg/base_episode.yaml
+set:
+  device: cuda
+  sim_cpus: [4, 5]
+  ctrl_cpus: [0, 1, 2, 3]
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=r6p-card; track=esc2; prediction=before-live"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: rtx5080, set: {device_name: "replay-of-rtx5080", device_mode: "bigS"}}
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}}, row_model: exact}
+  policy:
+    - {id: exact.S16384, set: {policy: {"kind": "fixed", "S": 16384, "U": 10}, mppi.S: 16384, contention: "gpu-vit100+cpu12", clock.trace: "traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S16384_U10_20261125-191615.csv"}}
+    - {id: exact.S32768, set: {policy: {"kind": "fixed", "S": 32768, "U": 10}, mppi.S: 32768, contention: "gpu-vit100+cpu12", clock.trace: "traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S32768_U10_20261125-191615.csv"}}
+    - {id: exact.S65536, set: {policy: {"kind": "fixed", "S": 65536, "U": 10}, mppi.S: 65536, contention: "gpu-vit100+cpu12", clock.trace: "traces/rtx5080/bigS+gpu-vit100cpu12/timing/exact/timing_plan_torch-cuda_fp32_S65536_U10_20261125-191615.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

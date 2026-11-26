@@ -19,8 +19,12 @@ and :func:`trace_from_rows` (rows + base folder -> :class:`~latmpc.runtime.clock
 Choices, each [assume]
 ----------------------
 * Episodes are concatenated in ``run_id`` order (the order they were flown), each episode's calls in
-  log order. REPLAY indexes the result by call (``i % n``), so a replay of ``k`` episodes of the same
-  length walks the recorded episodes in turn.
+  log order. The loop restarts its call counter at 0 for every episode and REPLAY indexes the trace by
+  call (``i % n``), so EVERY replayed episode charges the first ~200 calls of the concatenated trace
+  (the first flown episode and part of the second), not the recorded episodes in turn (critic R5,
+  2026-11-25). The whole-trace statistics in the comments (p95, miss fraction) therefore describe more
+  calls than a replay uses; the replayed rows' own Lambda is the p95 of the calls they charged. A
+  per-(ref, seed) start offset would spread the replays over the trace; not implemented here.
 * ``t`` is made monotone: each episode's call times are offset by the end of the previous log
   (its last ``t`` + 0.01 s). REPLAY ignores ``t``; it only keeps the column readable.
 * ``S`` and ``U`` are the log's ``S_used`` / ``U_used`` (what the call actually ran), not the

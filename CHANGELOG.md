@@ -17,7 +17,8 @@ All notable changes to this project are listed here. The format follows
   robustness runs R1 to R5.
 - Exploratory simulation grids for the two thresholds (`configs/exploratory/cliff_*.yaml`): the
   planner's sample threshold at zero latency, the lateness threshold under a constant latency, and
-  the replan-period check at 100 and 150 ms replanning.
+  the replan-period check at 100 and 150 ms replanning, the `hold` miss policy and the other two tracks,
+  with the analysis scripts (`results/exploratory/sim-cliff/*.py` in the research repository).
 - The replay-against-live scorer used by the paper (Fisher per cell, Brier skill, paired survivors).
 
 ### Changed

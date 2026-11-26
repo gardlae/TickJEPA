@@ -1,0 +1,37 @@
+# EXPLORATORY (2026-11-25 night, refined-thesis check after the replan_ticks sweep): The easy v1 track (calibrated 2 m/s references, as the frozen v1 grids). Zero delay is already in
+# cliff_samples_const0_v1. The plan-age reading predicts a higher limit on a slower track, so Lambda 6-24 may fly.
+# CONSTANT clock charged Lambda x 10 ms, replan_ticks 5, jepa_p2, fixed S 128-512, seeds 0-2: 144 rows.
+# Rows carry exploratory=sim-cliff (never prereg=v1), device_name sim-cpu, device_mode cliff-v1.
+# Note: notes/outputs/discussions/2026-11-25-refined-thesis.md. Grid format: latmpc/sweep.py docstring.
+# Run from experiments/latent-mpc with the vio python (torch).
+name: cliff_lambda_const_v1
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff-v1
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=v1; cause=deadline"
+  model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}
+axes:
+  model:
+    - {id: jepa_p2, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+  clock:
+    - {id: lam1, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.csv"}}}
+    - {id: lam3, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam3.csv"}}}
+    - {id: lam5, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam5.csv"}}}
+    - {id: lam6, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam6.csv"}}}
+    - {id: lam8, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam8.csv"}}}
+    - {id: lam12, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam12.csv"}}}
+    - {id: lam16, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam16.csv"}}}
+    - {id: lam24, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam24.csv"}}}
+  ref:
+    - {id: gp0, set: {ref_seed: 0}}
+    - {id: gp1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

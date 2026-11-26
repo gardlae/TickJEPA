@@ -33,8 +33,10 @@ Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU 
   planner crashes below a sample count of its own (jepa_p2 at S = 64 crashes about one run in six
   on the in-between track, none at S ≥ 128): that threshold is the planner's, and a computer reaches
   it only through an anytime budget. The other threshold is a **plan age**: the replan interval plus
-  the planning latency the loop actually sees must stay under a limit the task sets, about 100 ms
-  here (no crash at any S ≥ 128 up to 90 ms, nearly every run from 150 ms). At the default 20 Hz
+  the planning latency the loop actually sees must stay under a limit the controller sets, about 100 ms
+  here (no crash at any S ≥ 128 up to 90 ms, nearly every run from 150 ms), the same under the `hold`
+  miss policy and on the slower 2 m/s track; on the 7 m/s track, at the edge of the controller's
+  ability, the loss is graded rather than a step. At the default 20 Hz
   replanning a computer crosses it when a plan arrives later than one replan period, because the next
   plan then waits for the following boundary; replanning half as often does not move the limit out
   (crashes start at zero latency). Between the thresholds, surviving flights differ little.
@@ -49,7 +51,8 @@ Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU 
   computer's own latency trace through the REPLAY clock, with nothing fitted, predicted the crash
   fraction of never-flown configurations on the Orin Nano before they flew: past the threshold
   (eager torch at full power, plans about seven deadlines late) every run was predicted to crash and
-  30 of 30 did, where a zero-latency simulation predicts 2 of 12; on the threshold (15 W beside a
+  30 of 30 did, where a zero-latency simulation predicts 2 of 12, and the same on 30 new runs the same
+  night with a below-threshold control (0 of 12); on the threshold (15 W beside a
   30 Hz vision network) the in-loop replay predicted 1 of 6 and 3 of 6 crashes at two budgets and the
   flights gave 2 of 6 and 4 of 6, where the trace's mean predicted 5 of 6 and 6 of 6. With six runs
   per cell the per-cell test does not reject the mean either; the replay fits better on the Brier
@@ -63,7 +66,8 @@ Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU 
 What this does not claim: that the JEPA beats a physics model (here it ties physics with a mass
 estimate and is the workload); that anything flew (the plant is simulated, the computers and their
 latency are real); that timing predicts graded tracking error; or that the age limit is a constant
-(one track, one miss policy, a planner that is not pipelined, one board on the threshold).
+(one controller, horizon and model step; a planner that is not pipelined; one board on the threshold,
+a Raspberry Pi 5 registered as the second).
 
 Two findings concern the measurement itself. On the Jetson, the clock governors, not the network,
 set the planner's closed-loop latency (`python3 -m latmpc.clocks` reads the clock state, and every

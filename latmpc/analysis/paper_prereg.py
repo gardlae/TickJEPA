@@ -1277,7 +1277,7 @@ def r1_const_cells_fisher(rows, rid):
     return str(n), ids
 
 
-def _brier(cs, clock: str) -> float:
+def _brier_counts(cs, clock: str) -> float:
     num = den = 0
     for c in cs:
         p = c[clock]["crashed"] / c[clock]["n"]
@@ -1291,11 +1291,187 @@ def r1_skill_replay(rows, rid):
     """A7-R R1: Brier skill of the in-loop replay's crash fraction against the track's crash rate, over the four cells."""
     s, cs, ids = _r1_vit_cells(rows, rid)
     ref = s["brier_by_track"]["esc2"]["brier_track_rate"]
-    return f"${1 - _brier(cs, 'REPLAY') / ref:.2f}$", ids   # math mode: a true minus sign in the text
+    return f"${1 - _brier_counts(cs, 'REPLAY') / ref:.2f}$", ids   # math mode: a true minus sign in the text
 
 
 def r1_skill_const(rows, rid):
     """A7-R R1: Brier skill of the mean-latency (CONSTANT) clock's crash fraction against the track's crash rate."""
     s, cs, ids = _r1_vit_cells(rows, rid)
     ref = s["brier_by_track"]["esc2"]["brier_track_rate"]
-    return f"${1 - _brier(cs, 'CONSTANT') / ref:.2f}$", ids   # math mode: a true minus sign in the text
+    return f"${1 - _brier_counts(cs, 'CONSTANT') / ref:.2f}$", ids   # math mode: a true minus sign in the text
+# --------------------------------------------------------------------------- A7-R run R3: fresh boot, finer S, drift
+
+def _rvl_r3(rows, rid):
+    f = PKG / "results" / "exploratory" / "replay_vs_live_r3" / "replay_vs_live.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted({i for c in s["cells"] for part in ("live", "REPLAY") if part in c for i in c[part]["run_ids"]}
+                 | {i for p in s["predictions_before_live"] for i in p["REPLAY"]["run_ids"]})
+    have = {r.get("run_id") for r in rows}
+    if not ids or any(i not in have for i in ids):
+        raise ValueError(f"{rid}: the R3 comparison's runs are not all in these rows")
+    return s, ids
+
+
+def _r3_cells(s):
+    cs = sorted([c for c in s["cells"] if c["unit"] == "orin-nano" and c["track"] == "esc2" and c["mode"] == "15W-jc"
+                 and c["contention"] == "vit30" and "REPLAY" in c], key=lambda c: c["S"])
+    if not cs:
+        raise ValueError("no R3 LIVE cells yet")
+    return cs
+
+
+def r3_live_by_s(rows, rid):
+    """A7-R R3: crashes per budget on the fresh boot, S 640 / 768 / 896 / 1024 with the neighbour, LIVE (12 pairs each)."""
+    s, ids = _rvl_r3(rows, rid)
+    return ", ".join(f"{c['live']['crashed']} of {c['live']['n']}" for c in _r3_cells(s)), ids
+
+
+def r3_pred_by_s(rows, rid):
+    """A7-R R3: the in-loop replay prediction per budget, committed before the flight."""
+    s, ids = _rvl_r3(rows, rid)
+    return ", ".join(f"{c['REPLAY']['crashed']} of {c['REPLAY']['n']}" for c in _r3_cells(s)), ids
+
+
+def r3_const_by_s(rows, rid):
+    """A7-R R3: the mean-latency clock's prediction per budget."""
+    s, ids = _rvl_r3(rows, rid)
+    return ", ".join(f"{c['CONSTANT']['crashed']} of {c['CONSTANT']['n']}" for c in _r3_cells(s)), ids
+
+
+def r3_cells_fisher(rows, rid):
+    """A7-R R3: how many of the four paired cells differ from the in-loop replay at p < 0.05."""
+    s, ids = _rvl_r3(rows, rid)
+    return str(sum(1 for c in _r3_cells(s) if (c["REPLAY"]["fisher_p"] or 1.0) < 0.05)), ids
+
+
+def _drift(rows, rid):
+    f = PKG / "results" / "exploratory" / "replay_vs_live_r3" / "drift.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted(s["run_ids"])
+    have = {r.get("run_id") for r in rows}
+    if not ids or any(i not in have for i in ids):
+        raise ValueError(f"{rid}: the drift analysis's runs are not all in these rows")
+    if not s.get("ratio_boot2_over_boot1"):
+        raise ValueError(f"{rid}: no cell flown on both boots yet")
+    return s, ids
+
+
+def r3_drift_median(rows, rid):
+    """A7-R R3: median per-cell ratio of the live Lambda on the second boot to the first (same reference, seed, S)."""
+    s, ids = _drift(rows, rid)
+    return f"{s['ratio_boot2_over_boot1']['median']:.2f}", ids
+
+
+def r3_drift_range(rows, rid):
+    """A7-R R3: range of that ratio over the cells flown on both boots."""
+    s, ids = _drift(rows, rid)
+    r = s["ratio_boot2_over_boot1"]
+    return _m(f"{r['min']:.2f} to {r['max']:.2f}"), ids
+
+
+def r3_drift_pairs(rows, rid):
+    """A7-R R3: cells flown on both boots."""
+    s, ids = _drift(rows, rid)
+    return str(s["n_pairs_both_boots"]), ids
+
+
+def r3_same_outcome(rows, rid):
+    """A7-R R3: of those cells, how many had the same outcome (crash or not) on both boots."""
+    s, ids = _drift(rows, rid)
+    return f"{s['same_outcome_pairs']} of {s['n_pairs_both_boots']}", ids
+
+
+# ----------------------------------------------------------------------------- # --------------------------------------------------------------------------- A7-R: Brier of the replay against the mean clock (critic R5)
+
+def _brier(rows, rid, sub, key):
+    f = PKG / "results" / "exploratory" / sub / "replay_vs_live.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted({i for c in s["cells"] for part in ("live", "REPLAY") if part in c for i in c[part]["run_ids"]})
+    have = {r.get("run_id") for r in rows}
+    if not ids or any(i not in have for i in ids):
+        raise ValueError(f"{rid}: {sub}'s runs are not all in these rows")
+    v = s["brier_by_track"]["esc2"].get(key)
+    if v is None:
+        raise ValueError(f"{rid}: {key} missing in {sub}")
+    return f"{v:.3f}", ids
+
+
+def r1_brier_replay(rows, rid):
+    """A7-R R1: Brier score of the in-loop replay's crash fraction on the new pairs (lower is better)."""
+    return _brier(rows, rid, "replay_vs_live_r1", "brier_replay")
+
+
+def r1_brier_constant(rows, rid):
+    """A7-R R1: Brier score of the mean-latency clock's crash fraction on the same rows."""
+    return _brier(rows, rid, "replay_vs_live_r1", "brier_constant")
+
+
+def card_brier_replay(rows, rid):
+    """A7, card traces, every paired cell on the in-between track: Brier of the replay's crash fraction."""
+    return _brier(rows, rid, "replay_vs_live", "brier_replay")
+
+
+def card_brier_constant(rows, rid):
+    """A7, card traces, every paired cell on the in-between track: Brier of the mean-latency clock's crash fraction."""
+    return _brier(rows, rid, "replay_vs_live", "brier_constant")
+
+
+# --------------------------------------------------------------------------- exploratory, 2026-11-25 night: plan age on other
+# tracks and under the hold policy (results/exploratory/sim-cliff/plan_age.json, PL21 correction 2).
+
+def _plan_age(rows, rid):
+    f = PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f.name} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted({i for g in s["groups"].values() for lam, d in g.items() if isinstance(d, dict) and "per_S" in d
+                  for c in d["per_S"].values() for i in c["run_ids"]})
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", ids)
+    return s, ids
+
+
+def _age_cell(s, group: str, age: str) -> str:
+    c = s["by_age"][group]["by_age"][age]
+    return f"{c['crashed']} of {c['n']}"
+
+
+def age_hold_160_crashes(rows, rid):
+    """Exploratory: hold miss policy, in-between track, S 128-512 at a plan age of 160 ms (the first age past the limit), crashed / n."""
+    s, ids = _plan_age(rows, rid)
+    return _age_cell(s, "esc2/hold", "160"), ids
+
+
+def age_hold_safe_ms(rows, rid):
+    """Exploratory: hold miss policy, in-between track: the largest plan age (ms) with no crash at S 128-512."""
+    s, ids = _plan_age(rows, rid)
+    return f"{s['by_age']['esc2/hold']['max_age_no_crash_ms']}", ids
+
+
+def age_v1_160_crashes(rows, rid):
+    """Exploratory: the pilot's slower references (v1 track), shift policy, S 128-512 at a plan age of 160 ms, crashed / n."""
+    s, ids = _plan_age(rows, rid)
+    return _age_cell(s, "v1/shift", "160"), ids
+
+
+def age_v1_safe_ms(rows, rid):
+    """Exploratory: the pilot's slower references: the largest plan age (ms) with no crash at S 128-512."""
+    s, ids = _plan_age(rows, rid)
+    return f"{s['by_age']['v1/shift']['max_age_no_crash_ms']}", ids
+
+
+def age_esc_zero_delay(rows, rid):
+    """Exploratory: the escalation's 7 m/s track with every plan on time (plan age 50 ms), S 128-512, crashed / n."""
+    s, ids = _plan_age(rows, rid)
+    return _age_cell(s, "esc/shift", "50"), ids
+
+
+def age_esc_100_crashes(rows, rid):
+    """Exploratory: the escalation's 7 m/s track at a plan age of 100 ms (the in-between track's limit), S 128-512, crashed / n."""
+    s, ids = _plan_age(rows, rid)
+    return _age_cell(s, "esc/shift", "100"), ids
