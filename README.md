@@ -69,6 +69,17 @@ latency are real); that timing predicts graded tracking error; or that the age l
 (one controller, horizon and model step; a planner that is not pipelined; one board on the threshold,
 a Raspberry Pi 5 registered as the second).
 
+- **What sets the crash cliff (exploratory, simulation only):** how old the plan the drone is
+  executing gets, that is, the replan interval plus the planning latency. On the 3 m/s figure-eight
+  no run crashed while the oldest plan stayed under 100 ms, most crashed at 150–160 ms and every run
+  did from 180 ms. The same held with the learned model or the exact model, on a slower 2 m/s
+  track, and with a miss policy that holds the last action. Replanning less often does not buy time:
+  replanning every 100 ms with every plan on time already crashed some runs. At the default 20 Hz a
+  computer crosses the limit when a plan arrives later than one replan period, because the next plan
+  then waits for the following boundary. On a 7 m/s track the controller fails some runs even with
+  zero latency, and latency adds failures gradually instead of at a threshold. `make cliff`
+  reproduces the exact-model part without any learned weights.
+
 Two findings concern the measurement itself. On the Jetson, the clock governors, not the network,
 set the planner's closed-loop latency (`python3 -m latmpc.clocks` reads the clock state, and every
 live run logs it). And the simulated plant can fall behind real time on a slow CPU: the live plant
@@ -112,6 +123,11 @@ steps in numpy (`latmpc/sim/quad_np.py`), and every live run logs its wall-to-si
 4. **Bring your own model.** Any object with `name`, `rollout(x_hist, a_hist, a_fut)` and
    `cost_per_rollout_step()` satisfies `latmpc.models.api.DynamicsModel` and plans inside MPPI under
    every clock.
+4. **Check the plan-age limit.** `make cliff` flies 180 short simulated episodes with the exact model
+   under constant latencies and three replan periods, and prints the crash fraction by the age of the
+   oldest plan executed (`results/exploratory/sim-cliff/plan_age.py`). Your computer is safe for this
+   controller while its replan interval plus its 95th-percentile planning latency, measured in the
+   running loop (step 1), stays below the age where crashes start.
 
 ## Quickstart (CPU)
 
@@ -203,6 +219,8 @@ Both scripts were written and reviewed off-device; items marked `VERIFY on the d
 | `configs/PREREG.md`, `configs/prereg/` | the pre-registration with its amendments, and the frozen grids it hashes |
 | `cpp/` | the optional C++ MPPI core and its Python binding (`latmpc/plan/cpp.py`) |
 | `data/timing-card/` | the Orin Nano timing card (MAXN SUPER) as sample data, with a schema in `examples/` |
+| `traces/synthetic/` | constant synthetic latency traces (Λ × 10 ms) for the cliff grids |
+| `results/exploratory/sim-cliff/` | the plan-age analysis (`make cliff`; stdlib only) |
 | `tests/` | unit tests (`make test`) |
 | `tools/smoke.py` | the end-to-end smoke test (`make smoke`) |
 | `manifest.csv` | the append-only run log (header only in a fresh checkout) |

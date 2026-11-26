@@ -1,0 +1,41 @@
+# NOTE 2026-11-25 (03:35 UTC Nov 26): this grid ran once with the file untracked, so its 72 rows are dirty=true and the scorer ignores them (they stay in manifest.csv as recorded). The clean re-run is esc2_replay_pi5_inloop_v2.yaml (refly field); its rows are the prediction.
+# PREDICTION BY REPLAY (A7-R run R10b), written 2026-11-26T03:32Z by tools/pi5_cliff_predict.sh before the Pi 5 flies
+# esc2_r10b_pi5_cliff_pairs2 (hash c4bb5f1c21bf): REPLAY / CONSTANT / QUANTILE of IN-LOOP traces (latmpc.timing.from_live) built from
+# stage a's flown episodes (esc2_r10a_pi5_cliff, hash c1e96caf805a, pairs lem0-lem1 x seeds 0-2, no neighbour): every planner call's
+# latency as the Pi's closed loop recorded it. The pairs predicted here (lem2-lem3 x seeds 0-2) have never flown on the Pi.
+# device_mode carries the trace folder (+inloop), so the scorer pairs these rows apart from card replays (--replay-source inloop
+# --refs lem2,lem3 --unit pi5). Rows carry exploratory=replay-pi5-r10-inloop, never prereg=v1. Grid format: latmpc/sweep.py
+# docstring. Run from experiments/latent-mpc on a CPU host.
+# Traces (sha256):
+#   jepa_p2.S640.none: traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S640_U10_r10a.csv 2f96e59ca2e7e5a288bbe4f8d33790bc3fbb006288c428f3bc0927231c1d8864
+#   jepa_p2.S768.none: traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S768_U10_r10a.csv 13e9b6c7153fe96a344b7fa5f131d8053f042bbe1730c1217fe65a84315ada6d
+#   jepa_p2.S896.none: traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S896_U10_r10a.csv 893f9857b1c89f260105eb056b593793b5e01aeca4c1709ecf33253465a9defe
+#   jepa_p2.S1024.none: traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_r10a.csv c933673de316a168915c63f9d83f7110fd4336e3e4fb5b7c2301c257fa4770cb
+name: esc2_replay_pi5_inloop
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-pi5-r10-inloop; track=esc2; prediction=before-live; live_grid=esc2_r10b_pi5_cliff_pairs2"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: pi5, set: {device_name: "replay-of-pi5", device_mode: "default-perf+inloop"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S640.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 640, "U": 10}, mppi.S: 640, contention: "", clock.trace: "traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S640_U10_r10a.csv"}}
+    - {id: jepa_p2.S768.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "", clock.trace: "traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S768_U10_r10a.csv"}}
+    - {id: jepa_p2.S896.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 896, "U": 10}, mppi.S: 896, contention: "", clock.trace: "traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S896_U10_r10a.csv"}}
+    - {id: jepa_p2.S1024.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "", clock.trace: "traces/pi5/default-perf+inloop/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_r10a.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

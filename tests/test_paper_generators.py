@@ -413,7 +413,10 @@ class TestGenerators(unittest.TestCase):
         return fn(sel, rid) if e["kind"] == "number" else fn(sel, rid, out)
 
     def test_d_figures_byte_stable(self):
-        figs = [rid for rid, e in self.reg.items() if e["kind"] == "figure"]
+        # The fixture-driven figures of paper.py; paper_prereg's exploratory figure (fig_plan_age) reads committed
+        # results JSON, not fixture rows, and is checked in test_plan_age.
+        figs = [rid for rid, e in self.reg.items()
+                if e["kind"] == "figure" and e["generator"].startswith("latmpc.analysis.paper:")]
         self.assertEqual(len(figs), 6)
         for rid in figs:
             a, b = self.d / "a" / f"{rid}.pdf", self.d / "b" / f"{rid}.pdf"

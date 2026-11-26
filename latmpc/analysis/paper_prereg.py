@@ -828,6 +828,152 @@ def sim_cliff_large_s_rows(rows, rid):
     return f"{sum(c['crashed'] for c in cs)} of {sum(c['n'] for c in cs)}", ids
 
 
+# ---- Exploratory (2026-11-25 night, PL21): the lateness cliff ordered by the age of the executed plan (replan
+# interval + latency), from results/exploratory/sim-cliff/plan_age.json (plan_age.py) and replan_period.json.
+
+def _plan_age(rows, rid, series: str, ages=None, lo=None, hi=None):
+    """-> (crashed, n, run ids) of ``series`` ("<model>/<track>/<miss policy>") pooled over the given ages, or over
+    ages in [lo, hi] ms; S 128-512, cells with the same call schedule counted once."""
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    by = pa["by_age"][series]["by_age"]
+    keep = [c for a, c in by.items() if (ages is not None and int(a) in ages)
+            or (ages is None and (lo is None or int(a) >= lo) and (hi is None or int(a) <= hi))]
+    if not keep:
+        raise ValueError(f"{rid}: plan_age.json has no {series} cell at ages {ages or (lo, hi)}")
+    ids = sorted({i for c in keep for i in c["run_ids"]})
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", ids)
+    return sum(c["crashed"] for c in keep), sum(c["n"] for c in keep), ids
+
+
+def _plan_age_summary(rows, rid, series: str, field: str):
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    s = pa["by_age"][series]
+    v = s[field]
+    if v is None:
+        raise ValueError(f"{rid}: {series}: {field} undefined")
+    c = s["by_age"][str(v)]
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", c["run_ids"])
+    return f"{v:g}", sorted(c["run_ids"])
+
+
+def _plan_age_cell(rows, rid, group: str, lam: float):
+    """One (model/track/policy/rt<n>, Lambda) cell of plan_age.json, S 128-512 pooled."""
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    c = pa["groups"][group][str(float(lam))]["pooled_128_512"]
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", c["run_ids"])
+    return f"{c['crashed']} of {c['n']}", sorted(c["run_ids"])
+
+
+def _of(t):
+    return f"{t[0]} of {t[1]}", t[2]
+
+
+def plan_age_safe_ms(rows, rid):
+    """Exploratory: the largest oldest-plan age (ms) with no JEPA crash, in-between track, shift policy."""
+    return _plan_age_summary(rows, rid, "jepa_p2/esc2/shift", "max_age_no_crash_ms")
+
+
+def plan_age_safe_rows(rows, rid):
+    """Exploratory: JEPA runs crashed at oldest-plan ages up to 90 ms, in-between track, shift policy."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc2/shift", hi=90))
+
+
+def plan_age_100ms(rows, rid):
+    """Exploratory: JEPA runs crashed at an oldest-plan age of 100 ms (default replan at Lambda 5, and 100 ms
+    replanning at zero latency), in-between track."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc2/shift", ages={100}))
+
+
+def plan_age_150_160ms(rows, rid):
+    """Exploratory: JEPA runs crashed at oldest-plan ages of 150-160 ms, in-between track, shift policy."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc2/shift", ages={150, 160}))
+
+
+def plan_age_all_crash_ms(rows, rid):
+    """Exploratory: the smallest oldest-plan age (ms) from which every JEPA run crashed, in-between track."""
+    return _plan_age_summary(rows, rid, "jepa_p2/esc2/shift", "min_age_all_crash_ms")
+
+
+def replan100_zero_delay(rows, rid):
+    """Exploratory: JEPA crashes when replanning every 100 ms with every plan on time (zero latency)."""
+    return _plan_age_cell(rows, rid, "jepa_p2/esc2/shift/rt10", 0.0)
+
+
+def replan150_zero_delay(rows, rid):
+    """Exploratory: JEPA crashes when replanning every 150 ms with every plan on time (zero latency)."""
+    return _plan_age_cell(rows, rid, "jepa_p2/esc2/shift/rt15", 0.0)
+
+
+def replan_same_schedule(rows, rid):
+    """Exploratory: pairs of rows whose replan periods give the same call schedule, identical in RMSE and crash."""
+    rp = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "replan_period.json").read_text())
+    ids = sorted({i for rec in rp["replan"].values() for lam, c in rec.items() if lam != "summary"
+                  for i in c["pooled"]["run_ids"]})
+    _expl_json(rows, rid, "sim-cliff/replan_period.json", ids)
+    chk = rp["same_schedule_check"]
+    if not chk["pairs"]:
+        raise ValueError(f"{rid}: no same-schedule pairs")
+    return f"{chk['identical']} of {chk['pairs']}", ids
+
+
+def plan_age_hold_160ms(rows, rid):
+    """Exploratory: JEPA crashes at an oldest-plan age of 160 ms with the hold miss policy."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc2/hold", ages={160}))
+
+
+def plan_age_hold_safe_ms(rows, rid):
+    """Exploratory: the largest oldest-plan age (ms) with no JEPA crash under the hold miss policy."""
+    return _plan_age_summary(rows, rid, "jepa_p2/esc2/hold", "max_age_no_crash_ms")
+
+
+def plan_age_v1_160ms(rows, rid):
+    """Exploratory: JEPA crashes at an oldest-plan age of 160 ms on the easy (2 m/s) track."""
+    return _of(_plan_age(rows, rid, "jepa_p2/v1/shift", ages={160}))
+
+
+def plan_age_v1_safe_ms(rows, rid):
+    """Exploratory: the largest oldest-plan age (ms) with no JEPA crash on the easy (2 m/s) track."""
+    return _plan_age_summary(rows, rid, "jepa_p2/v1/shift", "max_age_no_crash_ms")
+
+
+def plan_age_esc_zero_delay(rows, rid):
+    """Exploratory: JEPA crashes on the 7 m/s track with every plan on time (zero latency, oldest plan 50 ms)."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc/shift", ages={50}))
+
+
+def plan_age_esc_100ms(rows, rid):
+    """Exploratory: JEPA crashes on the 7 m/s track at an oldest-plan age of 100 ms (Lambda 5)."""
+    return _of(_plan_age(rows, rid, "jepa_p2/esc/shift", ages={100}))
+
+
+def plan_age_exact_safe_ms(rows, rid):
+    """Exploratory: the largest oldest-plan age (ms) with no crash for the exact model, in-between track."""
+    return _plan_age_summary(rows, rid, "exact/esc2/shift", "max_age_no_crash_ms")
+
+
+def plan_age_exact_150_160ms(rows, rid):
+    """Exploratory: exact-model crashes at oldest-plan ages of 150-160 ms, in-between track."""
+    return _of(_plan_age(rows, rid, "exact/esc2/shift", ages={150, 160}))
+
+
+def plan_age_exact_all_crash_ms(rows, rid):
+    """Exploratory: the smallest oldest-plan age (ms) from which every exact-model run crashed."""
+    return _plan_age_summary(rows, rid, "exact/esc2/shift", "min_age_all_crash_ms")
+
+
+def fig_plan_age(rows, rid, out_pdf):
+    """Exploratory figure: crash fraction against the oldest plan executed, per model, track and miss policy."""
+    from latmpc.analysis import figures as fg
+    from latmpc.analysis.paper import _place
+
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    ids = sorted({i for key, *_ in fg.PLAN_AGE_SERIES if key in pa["by_age"]
+                  for c in pa["by_age"][key]["by_age"].values() for i in c["run_ids"]})
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", ids)
+    _place(fg.fig_plan_age(pa["by_age"], Path(out_pdf).parent, ("pdf",)), out_pdf)
+    return ids
+
+
 def _rvl(rows, rid):
     s = json.loads((PKG / "results" / "exploratory" / "replay_vs_live" / "replay_vs_live.json").read_text())
     ids = sorted({i for c in s["cells"] for part in ("live", "REPLAY") if part in c for i in c[part]["run_ids"]}
@@ -1420,58 +1566,3 @@ def card_brier_replay(rows, rid):
 def card_brier_constant(rows, rid):
     """A7, card traces, every paired cell on the in-between track: Brier of the mean-latency clock's crash fraction."""
     return _brier(rows, rid, "replay_vs_live", "brier_constant")
-
-
-# --------------------------------------------------------------------------- exploratory, 2026-11-25 night: plan age on other
-# tracks and under the hold policy (results/exploratory/sim-cliff/plan_age.json, PL21 correction 2).
-
-def _plan_age(rows, rid):
-    f = PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json"
-    if not f.is_file():
-        raise ValueError(f"{rid}: {f.name} not committed")
-    s = json.loads(f.read_text())
-    ids = sorted({i for g in s["groups"].values() for lam, d in g.items() if isinstance(d, dict) and "per_S" in d
-                  for c in d["per_S"].values() for i in c["run_ids"]})
-    _expl_json(rows, rid, "sim-cliff/plan_age.json", ids)
-    return s, ids
-
-
-def _age_cell(s, group: str, age: str) -> str:
-    c = s["by_age"][group]["by_age"][age]
-    return f"{c['crashed']} of {c['n']}"
-
-
-def age_hold_160_crashes(rows, rid):
-    """Exploratory: hold miss policy, in-between track, S 128-512 at a plan age of 160 ms (the first age past the limit), crashed / n."""
-    s, ids = _plan_age(rows, rid)
-    return _age_cell(s, "esc2/hold", "160"), ids
-
-
-def age_hold_safe_ms(rows, rid):
-    """Exploratory: hold miss policy, in-between track: the largest plan age (ms) with no crash at S 128-512."""
-    s, ids = _plan_age(rows, rid)
-    return f"{s['by_age']['esc2/hold']['max_age_no_crash_ms']}", ids
-
-
-def age_v1_160_crashes(rows, rid):
-    """Exploratory: the pilot's slower references (v1 track), shift policy, S 128-512 at a plan age of 160 ms, crashed / n."""
-    s, ids = _plan_age(rows, rid)
-    return _age_cell(s, "v1/shift", "160"), ids
-
-
-def age_v1_safe_ms(rows, rid):
-    """Exploratory: the pilot's slower references: the largest plan age (ms) with no crash at S 128-512."""
-    s, ids = _plan_age(rows, rid)
-    return f"{s['by_age']['v1/shift']['max_age_no_crash_ms']}", ids
-
-
-def age_esc_zero_delay(rows, rid):
-    """Exploratory: the escalation's 7 m/s track with every plan on time (plan age 50 ms), S 128-512, crashed / n."""
-    s, ids = _plan_age(rows, rid)
-    return _age_cell(s, "esc/shift", "50"), ids
-
-
-def age_esc_100_crashes(rows, rid):
-    """Exploratory: the escalation's 7 m/s track at a plan age of 100 ms (the in-between track's limit), S 128-512, crashed / n."""
-    s, ids = _plan_age(rows, rid)
-    return _age_cell(s, "esc/shift", "100"), ids

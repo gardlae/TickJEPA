@@ -1,0 +1,906 @@
+{
+ "_about": "sweep_key -> grid point for configs/exploratory/cliff_plan_age_exact_esc2.yaml (grid hash 9631d6239c68), from python -m latmpc.sweep --dry-run; the rows do not tag replan_ticks in their notes",
+ "grid_hash": "9631d6239c68",
+ "keys": {
+  "03e36e61d4486d78": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "042d77434050d138": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "04811c16af2b1624": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem1,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "0508d614cdcc1471": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "05363289dd83fa67": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "05404e02b3c5085b": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "0688f75706d43c14": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "09445a315c43d14a": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "09837b2cf4a5b0fe": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "0fefb69a7bd6a87c": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "10b3198cdb03bd56": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "12ba3c2710ec5e59": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "13018bf469b540a8": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "145273553481a533": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "152bbea64681de9f": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "15af24664fcdad4a": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "1b0fa6941634b079": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "1b377d7e2f30dacd": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem1,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "1e7c36a607866c97": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "1f63bc707d4e0bae": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "212a5dfb604a8355": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "22258f7af8d611ee": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "237da15f74383cf8": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "24446ebad14bfc96": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "24ff16cd9efdd1af": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "25b91dedd605db83": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "25e29477d618e8d5": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "2636f189641f2cb1": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "2686b506718ba929": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "269925ca388ac525": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "26f3b2beede049a2": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "27d7e415cd0bf91e": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "28211b5931365c26": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "286594e01413dbc8": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "2b6dffbcb43027ed": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "2d52460296ada751": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "2ea5f875c9462c31": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "2f239d2c94b02d38": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "2fe230280696c876": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "30a6a3d92865bafb": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "30a6f9e1a79fcbc6": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "31b21983c519c241": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem1,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "3214792405ac5b9f": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "322df73fc9b3b6db": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "34d31fdad5f83d7b": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem0,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "392df44d7a4c2880": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "3a85dfe9cd7ecd5e": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "3fdeab42d219027a": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem0,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "411d3da3e3239fd7": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "413462693cb30c5f": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "429de4195e4769ef": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "43271528f1dcb822": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "43764736864cb8df": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "44b15904b9e87288": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "4564aadf0bd76a24": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "45c8a4c2a738c7ce": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "4768e4f148b48404": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "5141cad482570f4a": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "52f9aeedc8bae068": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "5466b0672fd9e667": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "5495b9c282464264": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "55043f13c971e9c3": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "568dc885c1538e75": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "571b75690b8c1914": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem0,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "5730a9faada64a30": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem1,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "579e2890c023a5fc": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "5c9213f78ce31351": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "5d6aaba48a4297d9": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "60adf548a99d5bab": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "61d7ae267c1f3781": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "64310063c0cce03d": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem0,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "64c591a17168a41b": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "64f6641927d40332": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "6d030bf29674c78d": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "71e15442d2b72dac": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "7244782e6c30a217": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "726648c8dafd8289": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "7294a0b39f0be498": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "73d4071e4d0f16d2": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "74660f444dd0a44f": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "77ae83051c0685d7": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem0,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "7a42ac19dedcb6a7": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "7a5c2ccf28723530": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "7b4b1e5f96f7b93e": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "7ccb0172a52e407a": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem1,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "7d2be6f3f5336190": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "7dad956185d52fac": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem1,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "7e4d75a52b4debca": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "8055d08c3930c4fd": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "83dd008c0ab46f0c": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "84d76dc0ab3e7f58": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "84fa774451f5bce2": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "8580ebcdd863dc1f": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "86a4c3034959c177": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "880c080c1929dc03": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "890e98bafdb8ee3b": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "897dfcd819882453": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "8b90ad0bbe32d8a2": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "8f42f1a8446666a4": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem0,seed=1",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "92c3c9ac5a3667a1": {
+   "point": "model=exact,policy=fixed128,clock=rt15lam0,ref=lem1,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "92d707a1f60f68e7": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "9302c9fb5d353529": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "937f1b4f88fadc59": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "95d9d9affe44a006": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "9932a033bc991666": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "99561203002ceebe": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "9ace72142bb05081": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "9dbbb8b9d8cc468b": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "a048e59c28f1ba0c": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "a14d8acdda537ea8": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam5,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "a379e1e0ec982615": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "a380d5bda36c2c59": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "a4a034435132925c": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "a589e1b394be5041": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "a5e8652c017eb207": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem1,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "a628e5330eb2c57b": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "a76ecd472c877ca7": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "a796af22b2059be2": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "ac0073c87dc58f50": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam1,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "accaf35f60e12e5a": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "ad2be5699a0dd13d": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "ad5860f4918b12f3": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "ad747bfff4aa66d2": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "aff790c9e720cbc0": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam6,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "b60ce99f9eda49e3": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam1,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "b6e3591053ad2e5d": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "bc62df8e06124d5a": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem0,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "be8b8f3227d2f862": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "c0139307b2262644": {
+   "point": "model=exact,policy=fixed512,clock=rt15lam0,ref=lem0,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "c015e96038a9f838": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "c2c64efe8b69f74d": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "c2d66d91417589e7": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "c2fb42015c25ce06": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam0,ref=lem0,seed=1",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "c3a407fb6c6296e8": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "c4051e3b6e5fc501": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "c6e12357a79034b2": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "c74c74a71ceccad6": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "c8aa2873db0965d3": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "c99b8d03c43c5e13": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "c9d2d32d603bce67": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem0,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "cab244ce6c7963f8": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "cd5e776244523614": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "cf659197da597043": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam1,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "d5d6e9c0c72c1235": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "d8367ac30c1598cc": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "d88d876250dd4b98": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "dc994742bd15ea8c": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "dcefdc7a0836c561": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "ddec7e08c8e0ba8f": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam8,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "de0ad1a57f6f0fdb": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam3,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "dece30b43545f06a": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam8,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "dfcf9a226cff066b": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam1,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "dff2d2cf97be5c2a": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "e15e00384311200e": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem1,seed=0",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "e2a5bdbc5a494ca7": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam0,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "e34c42b703b9d7fa": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "ea0b8eb0c83582c0": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam1,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 1.0
+  },
+  "ebccff6917bd7a65": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam3,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "eede3438b546edb9": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "ef3d14fb235a0fba": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "eff2a65982154039": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam5,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "efffb6e35231187e": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "f0b009966ad193ad": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "f0ebbaeab6673a77": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam8,ref=lem1,seed=2",
+   "replan_ticks": 5,
+   "lambda": 8.0
+  },
+  "f27f52c1de06a795": {
+   "point": "model=exact,policy=fixed256,clock=rt15lam0,ref=lem0,seed=2",
+   "replan_ticks": 15,
+   "lambda": 0.0
+  },
+  "f31691ac09059b64": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam0,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "f4357ab5a7721bba": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam6,ref=lem0,seed=2",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "f4ca720d3abfd121": {
+   "point": "model=exact,policy=fixed512,clock=rt10lam5,ref=lem1,seed=1",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "f4d34a1db69977d8": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "f519dd142e0c870d": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam5,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  },
+  "f5a0d456916ee99d": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "f6149c31d1b3a3c2": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam1,ref=lem1,seed=0",
+   "replan_ticks": 10,
+   "lambda": 1.0
+  },
+  "f6250ac2b59abe00": {
+   "point": "model=exact,policy=fixed512,clock=rt5lam3,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 3.0
+  },
+  "f74012e43d17592b": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam6,ref=lem0,seed=1",
+   "replan_ticks": 5,
+   "lambda": 6.0
+  },
+  "f757f0c9546910d0": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "f88016df8172d49a": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam0,ref=lem1,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "f8df7a2d12c4785a": {
+   "point": "model=exact,policy=fixed256,clock=rt5lam0,ref=lem0,seed=0",
+   "replan_ticks": 5,
+   "lambda": 0.0
+  },
+  "fab2fa89494ac9f2": {
+   "point": "model=exact,policy=fixed256,clock=rt10lam0,ref=lem1,seed=2",
+   "replan_ticks": 10,
+   "lambda": 0.0
+  },
+  "fdc1419c07ed5a25": {
+   "point": "model=exact,policy=fixed128,clock=rt5lam5,ref=lem1,seed=1",
+   "replan_ticks": 5,
+   "lambda": 5.0
+  },
+  "ff109ac397d1afb5": {
+   "point": "model=exact,policy=fixed128,clock=rt10lam5,ref=lem0,seed=2",
+   "replan_ticks": 10,
+   "lambda": 5.0
+  }
+ }
+}

@@ -178,6 +178,43 @@ def fig_energy(source, out, formats: Sequence[str] = FORMATS, rep: dict | None =
         return _save(fig, out, "fig_energy", formats)
 
 
+# Exploratory (2026-11-25): the lateness cliff against the age of the executed plan, from
+# results/exploratory/sim-cliff/plan_age.json (its "by_age" block: "<model>/<track>/<miss policy>" -> age -> counts).
+PLAN_AGE_SERIES = (("jepa_p2/esc2/shift", "JEPA, 3 m/s", "C0", "-", "o"),
+                   ("jepa_p2/esc2/hold", "JEPA, 3 m/s, hold", "C0", ":", "s"),
+                   ("jepa_p2/v1/shift", "JEPA, 2 m/s", "C2", "-", "^"),
+                   ("jepa_p2/esc/shift", "JEPA, 7 m/s", "C3", "-", "v"),
+                   ("exact/esc2/shift", "exact model, 3 m/s", "0.3", "--", "D"))
+PLAN_AGE_MAX_MS = 400
+
+
+def fig_plan_age(by_age: dict, out, formats: Sequence[str] = FORMATS, name: str = "fig_plan_age"):
+    """Crash fraction (S 128-512 pooled) against the oldest plan executed, one line per model, track and miss
+    policy in :data:`PLAN_AGE_SERIES` that has at least two ages; ages above :data:`PLAN_AGE_MAX_MS` are left out
+    (every row there crashed)."""
+    with matplotlib.rc_context(RC):
+        fig, axes = _new(1, width_per=3.4, height=2.3)
+        ax = axes[0]
+        drawn = 0
+        for key, label, color, ls, marker in PLAN_AGE_SERIES:
+            s = by_age.get(key, {}).get("by_age", {})
+            pts = sorted((int(a), c["crashed"] / c["n"]) for a, c in s.items() if c["n"] and int(a) <= PLAN_AGE_MAX_MS)
+            if len(pts) < 2:
+                continue
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, ls=ls, marker=marker, ms=3, lw=1.0,
+                    label=label)
+            drawn += 1
+        if not drawn:
+            _empty(ax, "no plan-age rows")
+            return _save(fig, out, name, formats)
+        ax.set_xlabel("oldest plan executed (ms): replan interval + latency")
+        ax.set_ylabel("fraction of runs crashed")
+        ax.set_ylim(-0.03, 1.03)
+        ax.set_xlim(40, PLAN_AGE_MAX_MS)
+        ax.legend(loc="lower right", frameon=False)
+        return _save(fig, out, name, formats)
+
+
 def all_figures(source, out, formats: Sequence[str] = FORMATS, **crossover_kw) -> list[Path]:
     """All three figures; ``crossover_kw`` (device, policy, clock, jepa, reference, n_boot, ...)
     go to :func:`latmpc.analysis.crossover.analyse`."""

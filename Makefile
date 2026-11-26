@@ -4,21 +4,26 @@
 #   make test    unit tests (CPU; about 2-4 minutes)
 #   make smoke   end-to-end CPU smoke test: data, training, evaluation, three closed-loop
 #                episodes and a timing cell (target: under 10 minutes on 2 CPUs)
+#   make cliff   the plan-age cliff in simulation: 180 exact-model episodes under constant latencies
+#                and three replan periods, then crashes by the age of the executed plan (no weights
+#                needed; about 10 minutes with WORKERS=4)
 #   make clean   remove .venv (runs/ and manifest.csv are left alone)
 #
 # `make test` and `make smoke` use .venv/bin/python if .venv exists, otherwise python3 (so an
 # activated environment of your own works too). Variables: PYTHON (the interpreter that creates
-# the venv), VENV, TORCH_INDEX (the PyTorch CPU wheel index; set it empty to use PyPI only).
+# the venv), VENV, TORCH_INDEX (the PyTorch CPU wheel index; set it empty to use PyPI only),
+# WORKERS (parallel sweep workers for `make cliff`, two threads each).
 
 PYTHON      ?= python3
 VENV        ?= .venv
 TORCH_INDEX ?= https://download.pytorch.org/whl/cpu
+WORKERS     ?= 4
 PY          := $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
 
-.PHONY: help venv test smoke clean
+.PHONY: help venv test smoke cliff clean
 
 help:
-	@sed -n '3,7p' Makefile
+	@sed -n '3,10p' Makefile
 
 venv: $(VENV)/.installed
 
@@ -41,6 +46,15 @@ test:
 
 smoke:
 	$(PY) tools/smoke.py
+
+CLIFF_GRID := configs/exploratory/cliff_plan_age_exact_esc2.yaml
+cliff:
+	@mkdir -p runs/cliff
+	@for i in $$(seq 0 $$(( $(WORKERS) - 1 ))); do \
+	  $(PY) -m latmpc.sweep --grid $(CLIFF_GRID) --manifest manifest.csv --log-dir runs/cliff \
+	    --worker $$i/$(WORKERS) --threads 2 > runs/cliff/worker-$$i.log 2>&1 & \
+	done; wait; tail -qn1 runs/cliff/worker-*.log
+	$(PY) results/exploratory/sim-cliff/plan_age.py --manifest manifest.csv --out-dir runs/cliff | sed -n '/^## exact/,$$p'
 
 clean:
 	rm -rf $(VENV)

@@ -1,0 +1,40 @@
+# EXPLORATORY (2026-11-25 night): does the plan-age cliff need the JEPA? The same constant-latency schedules as
+# cliff_lambda_const_esc2 (replan_ticks 5) and cliff_replan_rt{10,15}_esc2, flown by the exact model (the planner knows
+# the plant; no learned weights), so the released harness can reproduce the cliff without the JEPA checkpoint.
+# In-between track, fixed S 128-512, refs lem0-lem1, seeds 0-2: 10 schedules x 3 x 2 x 3 = 180 rows.
+# Rows carry exploratory=sim-cliff, cause=plan-age-exact (never prereg=v1), device_name sim-cpu, device_mode cliff-exact.
+# Note: notes/outputs/discussions/2026-11-25-refined-thesis.md. Run from experiments/latent-mpc.
+name: cliff_plan_age_exact_esc2
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff-exact
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=esc2; cause=plan-age-exact"
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+  model: {kind: exact}
+axes:
+  model:
+    - {id: exact, set: {}, row_model: exact}
+  policy:
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+  clock:
+    - {id: rt5lam0, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.csv"}}}
+    - {id: rt5lam1, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.csv"}}}
+    - {id: rt5lam3, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam3.csv"}}}
+    - {id: rt5lam5, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam5.csv"}}}
+    - {id: rt5lam6, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam6.csv"}}}
+    - {id: rt5lam8, set: {replan_ticks: 5, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam8.csv"}}}
+    - {id: rt10lam0, set: {replan_ticks: 10, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.csv"}}}
+    - {id: rt10lam1, set: {replan_ticks: 10, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.csv"}}}
+    - {id: rt10lam5, set: {replan_ticks: 10, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam5.csv"}}}
+    - {id: rt15lam0, set: {replan_ticks: 15, clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.csv"}}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]
