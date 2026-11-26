@@ -1049,7 +1049,9 @@ class TestEsc2Grids(unittest.TestCase):
         cls.grids = {n: load_grid(FROZEN / f"{n}.yaml") for n in MID}
 
     def test_generator_regenerates_the_frozen_files(self):
-        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml")), sorted(MID))
+        from latmpc.analysis.sealed_any import A6_GRID_JOBS      # A6's A5-track laptop grids: test_sealed_any.py
+        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml") if p.stem not in A6_GRID_JOBS),
+                         sorted(MID))
         self.assertEqual(tuple(self.gen.esc2_name(n) for n in self.gen.ESC_NAMES), MID)
         with open(os.devnull, "w") as dn, mock.patch("sys.stdout", dn):
             self.assertEqual(self.gen.main(["--check"]), 0)

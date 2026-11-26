@@ -1,0 +1,47 @@
+# EXPLORATORY (2026-11-25): REPLAY / CONSTANT / QUANTILE of the laptop unit rtx5070's fixed-clock what=plan traces (U = 10,
+# default-perf, recorded 2026-11-21, the traces the A6 seals used) on the in-between track: the timing-only prediction of
+# its flights by simulation, with no fitted coefficient. Written after esc2_pilot_laptop_gpu flew LIVE (2026-11-24/25), so it is a
+# retrodiction, not a sealed prediction; it mirrors configs/prereg/esc2_replay_pi5.yaml (same base, set, refs and
+# seeds as the LIVE grid's 6 (ref, seed) pairs). Rows carry exploratory=replay-laptop, never prereg=v1.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S64.none: traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261121-125149.csv c80926737a33e55e26e7b9cfa7013a2c21d97f8bc00902592c4111c3a55d5748
+#   jepa_p2.S128.none: traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261121-125149.csv fbdeaaf0de061cc08a46a92e613a0dbe3da1c8ce98258c6081f5d22a366093a0
+#   jepa_p2.S256.none: traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261121-125149.csv 5df81de380382c3dcb4bbb5849f78c375d819ce5389a7d811a3141ad2c18be37
+#   jepa_p2.S512.none: traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261121-125149.csv 2a9e1ee1f3a6b30aad8a9515ca50d0c4177c80e217a63aedd2a3a5f6322cbc2b
+#   exact.S64.none: traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261121-125303.csv e47631f84a130a50b527c6b675e0c42c2a543b3deaa8a96a27d2d6b4f4d6bf61
+#   exact.S128.none: traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261121-125303.csv 1abb4af47c8c49e589014e3444b502c5f5d7c52a33dc97b969cd166488d5cc74
+#   exact.S256.none: traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261121-125303.csv a8d28609c2f9b44345e61d9f20655bded612997d0f99190daffeb8538afecb63
+#   exact.S512.none: traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261121-125303.csv fe2172ec3dad14fa7c77816ca1de48bf2d3864c5ba30f17cc46e6a904c7d3100
+name: esc2_replay_rtx5070
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-laptop; track=esc2; live_grid=esc2_pilot_laptop_gpu"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: rtx5070, set: {device_name: "replay-of-rtx5070", device_mode: "default-perf"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261121-125149.csv"}}
+    - {id: jepa_p2.S128.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261121-125149.csv"}}
+    - {id: jepa_p2.S256.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261121-125149.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261121-125149.csv"}}
+    - {id: exact.S64.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261121-125303.csv"}}
+    - {id: exact.S128.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261121-125303.csv"}}
+    - {id: exact.S256.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261121-125303.csv"}}
+    - {id: exact.S512.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/rtx5070/default-perf/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261121-125303.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

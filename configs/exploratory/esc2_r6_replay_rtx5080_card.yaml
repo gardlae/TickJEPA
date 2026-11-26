@@ -1,0 +1,45 @@
+# PREDICTION BY REPLAY (A7-R R6, A7-ROBUSTNESS.md "The RTX 5080 runs"), written 2026-11-25 evening before any row of the
+# esc2_r6a/r6b_rtx5080_* grids: REPLAY / CONSTANT / QUANTILE of the RTX 5080's Nov 14 CARD traces of the exact model at U = 20
+# under the two stress neighbours (contention trace library, 628ae3d6: 500 reps, 4 pinned threads, neighbour on CPUs 8-19),
+# S 256 / 1024 / 4096, on all four refs lem0-lem3 x seeds 0-2 (the R6a and the R6b pairs). Committed before R6a flies, these rows
+# are the card prediction for both stages; R6b's in-loop prediction (from R6a's episodes) is a separate grid.
+# Rows carry exploratory=r6-card. Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   exact.S256.vit100cpu12: results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S256_U20_20261114-092307.csv f2947a7c3616d7f226aaa1f1e0cbcdb37589ad152517a890aee36bf8e4589895
+#   exact.S1024.vit100cpu12: results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S1024_U20_20261114-092307.csv 2083258a03da11047597e370e4c3e50ef8f08c5de3e7298ba338e928218cc502
+#   exact.S4096.vit100cpu12: results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S4096_U20_20261114-092307.csv 85df6bac6eef56653fa1c6f5ce0804f9c6f506a1c9d1f4fc6a2e364496b049d9
+#   exact.S256.vit30: results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S256_U20_20261114-092014.csv a9b7a91f0949c27c8f7b9e6839153a9659480071549f999c0329995501509904
+#   exact.S1024.vit30: results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S1024_U20_20261114-092014.csv 3efeee66596040281eabecf40a758e79a192c130f78639741cf28116db374f04
+#   exact.S4096.vit30: results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S4096_U20_20261114-092014.csv 71757126d23e0f36b3aaab3f93531c2ddbdbe6f8fac83c0f3f9cc2e3f4d71099
+name: esc2_r6_replay_rtx5080_card
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=r6-card; track=esc2; prediction=before-live"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: rtx5080, set: {device_name: "replay-of-rtx5080", device_mode: "u20"}}
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}}, row_model: exact}
+  policy:
+    - {id: exact.S256.vit100cpu12, set: {policy: {"kind": "fixed", "S": 256, "U": 20}, mppi.S: 256, mppi.U: 20, contention: "gpu-vit100+cpu12", clock.trace: "results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S256_U20_20261114-092307.csv"}}
+    - {id: exact.S1024.vit100cpu12, set: {policy: {"kind": "fixed", "S": 1024, "U": 20}, mppi.S: 1024, mppi.U: 20, contention: "gpu-vit100+cpu12", clock.trace: "results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S1024_U20_20261114-092307.csv"}}
+    - {id: exact.S4096.vit100cpu12, set: {policy: {"kind": "fixed", "S": 4096, "U": 20}, mppi.S: 4096, mppi.U: 20, contention: "gpu-vit100+cpu12", clock.trace: "results/timing/rtx5080-lib-vit100cpu12/exact/timing_plan_torch-cuda_fp32_S4096_U20_20261114-092307.csv"}}
+    - {id: exact.S256.vit30, set: {policy: {"kind": "fixed", "S": 256, "U": 20}, mppi.S: 256, mppi.U: 20, contention: "gpu-vit30", clock.trace: "results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S256_U20_20261114-092014.csv"}}
+    - {id: exact.S1024.vit30, set: {policy: {"kind": "fixed", "S": 1024, "U": 20}, mppi.S: 1024, mppi.U: 20, contention: "gpu-vit30", clock.trace: "results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S1024_U20_20261114-092014.csv"}}
+    - {id: exact.S4096.vit30, set: {policy: {"kind": "fixed", "S": 4096, "U": 20}, mppi.S: 4096, mppi.U: 20, contention: "gpu-vit30", clock.trace: "results/timing/rtx5080-lib-vit30/exact/timing_plan_torch-cuda_fp32_S4096_U20_20261114-092014.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

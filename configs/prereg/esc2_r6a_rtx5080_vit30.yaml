@@ -1,0 +1,29 @@
+# PREREG amendment A7-R (A7-ROBUSTNESS.md, "The RTX 5080 runs"), run R6A: the RTX 5080 as a second device on the
+# replan-period cliff (Lambda about 5 = the 50 ms replan period over the 10 ms deadline). The exact model at U = 20 beside the
+# stress neighbour gpu-vit30 (started by tools/with_neighbour.sh exactly as on 2026-11-14: CPUs 8-19, seed 0; the label is
+# a manifest label only, P-04), S 256 / 1024 / 4096: the Nov 14 card traces put these cells at p50 Lambda 3.3-4.8 and the
+# Nov 14 LIVE knee-v0 rows at 4.0-6.1. Planner settings as tools/knee_v0b.sh (policy.U = mppi.U = 20, ctrl CPUs 0-3, plant
+# 4-5, eager). R6a (warm-up and card test): pairs lem0-lem1 x seeds 0-2. Predicted by replay of the Nov 14 CARD traces (results/timing/rtx5080-lib-vit30/exact/*U20*, configs/exploratory/esc2_r6_replay_rtx5080_card.yaml) committed before this grid's first row; its flown episodes are the source of R6b's in-loop traces (latmpc.timing.from_live).
+# The exact model is SCORED in these cells (A7 called it a description; jepa_p2 never reaches the cliff on the 5080).
+# Rows are exploratory by A7's rule (the lab desktop flies at a scaling clock). 18 rows, about 5 min.
+# Frozen by the A7 draft's hash row; then do not edit (a change is a new file name). Grid format: latmpc/sweep.py docstring.
+name: esc2_r6a_rtx5080_vit30
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: rtx5080, set: {device: "cuda", device_name: "rtx5080", device_mode: "u20-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false, notes: "a7r=R6A; setup=eager"}, row_model: exact}
+  policy:
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 20}, mppi.S: 256, mppi.U: 20}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 20}, mppi.S: 1024, mppi.U: 20}}
+    - {id: fixed4096, set: {policy: {"kind": "fixed", "S": 4096, "U": 20}, mppi.S: 4096, mppi.U: 20}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: vit30, set: {contention: "gpu-vit30"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

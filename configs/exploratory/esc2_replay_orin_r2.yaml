@@ -1,0 +1,43 @@
+# PREDICTION BY REPLAY (A7-R run R2), written 2026-11-25 night before the Orin flies esc2_r2_orin_eager_pairs2 and esc2_r2_orin_graphs_big
+# (Thu Nov 26 night): REPLAY / CONSTANT / QUANTILE of IN-LOOP traces (latmpc.timing.from_live) built from the first eager flight's episodes
+# (grid 6612bb38b121, pairs lem0-lem1 x seeds 0-2, every row crashed; eager calls take about 67 ms, so an episode holds about 100 calls; the
+# S 128 trace also contains the anytime cells' calls, which ran S 128 too) for the eager replication, and of the 2026-11-15 card trace with
+# CUDA graphs at S 1024 (Lambda 1.1) for the below-cliff control; the S 768 control cell has no trace yet and is predicted Thu from a card
+# trace recorded before the flight, in a second small grid. Pairs predicted here (lem2-lem3 x seeds 0-2) have never flown. device_mode
+# carries the trace folder so the scorer pairs these rows by mode (MAXN_SUPER-jc) and keeps the trace source visible.
+# Rows carry exploratory=replay-orin-r2, never prereg=v1. Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S64.eager-inloop: traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S64_U10_20261126-020138.csv 5afd634d087d286d48399e031444d530d4b68392b52541996f75ff0831d3fff5
+#   jepa_p2.S128.eager-inloop: traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S128_U10_20261126-020139.csv 11e1f14680520ed86052a7505d312f764623b0afebcd1aaf6c5167e225bf1a0f
+#   jepa_p2.S256.eager-inloop: traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S256_U10_20261126-020140.csv 10720489380a5b0dd1c513177f21706cbe4a288116d94388b7bbd9798240c95d
+#   jepa_p2.S512.eager-inloop: traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S512_U10_20261126-020141.csv 9c38814c2d4aad914123057d6284dfbb6acce081f06772473803cc1e9e09912b
+#   jepa_p2.S1024.graphs-card: traces/orin-nano/MAXN_SUPER-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261115-141157.csv 73d070571af0f677934187ed3bc36264e41dd947ea3c2e00489b229f94be8c76
+name: esc2_replay_orin_r2
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-orin-r2; track=esc2; prediction=before-live; live_grid=esc2_r2_orin_eager_pairs2+esc2_r2_orin_graphs_big"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: orin-nano, set: {device_name: "replay-of-orin-nano", device_mode: "MAXN_SUPER-jc+inloop"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", device_mode: "MAXN_SUPER-jc+inloop", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S64_U10_20261126-020138.csv"}}
+    - {id: jepa_p2.S128.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", device_mode: "MAXN_SUPER-jc+inloop", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S128_U10_20261126-020139.csv"}}
+    - {id: jepa_p2.S256.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", device_mode: "MAXN_SUPER-jc+inloop", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S256_U10_20261126-020140.csv"}}
+    - {id: jepa_p2.S512.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", device_mode: "MAXN_SUPER-jc+inloop", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S512_U10_20261126-020141.csv"}}
+    - {id: jepa_p2.S1024.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "", device_mode: "MAXN_SUPER-jc+cudagraphs", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261115-141157.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

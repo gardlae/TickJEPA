@@ -1,0 +1,47 @@
+# EXPLORATORY (2026-11-25, CRASH-PREDICTOR-V2 improvement 3): rows across the deadline, with no hardware.
+# CONSTANT clock charged a constant latency of Lambda x 10 ms (traces/synthetic/const_lam<Lambda>.csv), Lambda from
+# 0.5 to 32 (5 = the 50 ms replan period, added 2026-11-25 evening at the critic's request): an emulated board placed exactly at, below and past its deadline. By construction m = 0 below the
+# deadline and 1 above it (the bursty grid varies m). In-between track, jepa_p2, fixed S 64-512, refs lem0-lem1,
+# seeds 0-2: 16 x 4 x 2 x 3 = 384 rows. Rows carry exploratory=sim-cliff (never prereg=v1), device_name sim-cpu.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc with the vio python (torch).
+name: cliff_lambda_const_esc2
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=esc2; cause=deadline"
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+  model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}
+axes:
+  model:
+    - {id: jepa_p2, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+  clock:
+    - {id: lam0.5, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.5.csv"}}}
+    - {id: lam0.8, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.8.csv"}}}
+    - {id: lam1, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.csv"}}}
+    - {id: lam1.2, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.2.csv"}}}
+    - {id: lam1.5, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.5.csv"}}}
+    - {id: lam2, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam2.csv"}}}
+    - {id: lam3, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam3.csv"}}}
+    - {id: lam4, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam4.csv"}}}
+    - {id: lam5, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam5.csv"}}}
+    - {id: lam6, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam6.csv"}}}
+    - {id: lam8, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam8.csv"}}}
+    - {id: lam12, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam12.csv"}}}
+    - {id: lam16, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam16.csv"}}}
+    - {id: lam24, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam24.csv"}}}
+    - {id: lam32, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam32.csv"}}}
+    - {id: lam0, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.csv"}}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

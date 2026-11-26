@@ -1,0 +1,32 @@
+# PREREG v1 amendment A7, second Orin flight (the user, 2026-11-25 night: "continue with next run on the orin needed to reach the
+# desired goal"): a board that STRADDLES the lateness cliff instead of sitting past it. At 15W-jc with CUDA graphs and the vit30
+# perception neighbour the Orin GPU's recorded plan p95 is 3.3 x the deadline at S 64, 4.4 x at S 256 and 4.9 x at S 512 (traces of
+# 2026-11-22), i.e. just under the 50 ms replan period where simulation puts the cliff (no crash up to Lambda 5, every row from 6).
+# Pushing S to 768 and 1024 should carry the plan time across it, so the replay of the newly recorded traces predicts a partial crash
+# rate, not all or nothing, while the same S without the neighbour (Lambda about 2) is the control. A copy of esc2_pilot_orin_gpu.yaml
+# (device line 15W-jc, jepa_p2 with CUDA graphs, lem0-lem1 x seeds 0-2, contention none + vit30) with the policy axis S 512, 768, 1024.
+# The S 512 cells are the pilot's own keys (already flown, 0 of 6 crashes at both levels) and are skipped as done; 24 new rows.
+# Predicted by replay before any new row: configs/exploratory/esc2_replay_orin_15w_vit30.yaml. The user locks the board once:
+# sudo nvpmodel -m 0 && sudo jetson_clocks (15W-jc). Frozen by the A7 draft's hash row; then do not edit (a change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc on the Orin.
+name: esc2_cliff_orin_15w_vit30
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: orin-nano, set: {device: "cuda", device_name: "orin-nano", device_mode: "15W-jc", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+  policy:
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: fixed768, set: {policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+    - {id: vit30, set: {contention: "vit30"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

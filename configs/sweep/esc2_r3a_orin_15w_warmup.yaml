@@ -1,0 +1,29 @@
+# PREREG amendment A7-R, run R3 (the user, 2026-11-25 night: all data in tonight): the cliff cells on a FRESH BOOT with a finer sample step,
+# for the night-to-night drift of the live Lambda and the shape of the crash fraction across the replan period. 15W-jc, CUDA graphs, the
+# vit30 neighbour, S 640 / 768 / 896 / 1024, pairs lem0-lem3 x seeds 0-2. The top-level `refly` field changes every run key, so the S 768
+# and 1024 cells of lem0-lem3 fly again on the new boot instead of being skipped as done (the earlier rows stay as recorded; the scorer
+# pairs by cell, and the drift is read per (pair, S) between the boots). Predicted before any main row by replay of IN-LOOP traces: the
+# straddle's and R1's for S 768 and 1024, and traces from a two-row warm-up (esc2_r3a_orin_15w_warmup.yaml, lem0 seed 0 at S 640 and
+# 896, keys shared with this grid) for the new S. The user reboots the board, sets the date, then: sudo nvpmodel -m 0 && sudo jetson_clocks.
+# Frozen by the A7 draft's hash row; then do not edit (a change is a new file name). Grid format: latmpc/sweep.py docstring.
+# THIS FILE: the two-row WARM-UP of R3 (lem0 seed 0 at S 640 and 896, same device, model, neighbour and refly field): its planner-call
+# logs become the in-loop traces that predict the main grid's S 640 and 896 cells; its two keys are also keys of the main grid and are
+# skipped there as done. Flown first on the fresh boot.
+name: esc2_r3a_orin_15w_warmup
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}, refly: "fresh-boot-2026-11-25"}
+axes:
+  device:
+    - {id: orin-nano, set: {device: "cuda", device_name: "orin-nano", device_mode: "15W-jc", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+  policy:
+    - {id: fixed640, set: {policy: {"kind": "fixed", "S": 640, "U": 10}, mppi.S: 640}}
+    - {id: fixed896, set: {policy: {"kind": "fixed", "S": 896, "U": 10}, mppi.S: 896}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: vit30, set: {contention: "vit30"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+  seed: [0]

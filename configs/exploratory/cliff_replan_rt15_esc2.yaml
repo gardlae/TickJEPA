@@ -1,0 +1,44 @@
+# EXPLORATORY (2026-11-25 night, refined-thesis check): is the lateness cliff the replan period or the 50 ms model step?
+# At the default replan_ticks 5 both are 50 ms, and cliff_lambda_const_esc2 found no crash at S >= 128 up to Lambda 5 and
+# every row from Lambda 6. This grid sets replan_ticks 15 (150 ms, 6 Hz replanning) with the same CONSTANT clock
+# charged Lambda x 10 ms. A plan landing at or before the next boundary is on time (lands at k + ceil(L / 10 ms)), so if the
+# cliff is the replan period it sits between Lambda 15 and 16; if it stays near 5-6 it is the model step or the
+# 10 Hz replan rate that a late plan forces at the default. In-between track, jepa_p2, fixed S 128-512 (above the sample
+# cliff), refs lem0-lem1, seeds 0-2: 10 x 3 x 2 x 3 = 180 rows. Rows carry exploratory=sim-cliff, cause=replan
+# (never prereg=v1), device_name sim-cpu, device_mode cliff-rt15. Note: discussions/2026-11-25-refined-thesis.md.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc with the vio python (torch).
+name: cliff_replan_rt15_esc2
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff-rt15
+  replan_ticks: 15
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=esc2; cause=replan; replan_ticks=15"
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+  model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}
+axes:
+  model:
+    - {id: jepa_p2, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+  clock:
+    - {id: lam0, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam0.csv"}}}
+    - {id: lam1, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam1.csv"}}}
+    - {id: lam5, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam5.csv"}}}
+    - {id: lam6, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam6.csv"}}}
+    - {id: lam10, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam10.csv"}}}
+    - {id: lam12, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam12.csv"}}}
+    - {id: lam15, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam15.csv"}}}
+    - {id: lam16, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam16.csv"}}}
+    - {id: lam18, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam18.csv"}}}
+    - {id: lam24, set: {clock: {"mode": "CONSTANT", "trace": "traces/synthetic/const_lam24.csv"}}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

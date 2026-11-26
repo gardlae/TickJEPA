@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tickjepa"
-version = "0.3.0.dev0"
+version = "0.4.0.dev0"
 description = "Closed-loop MPPI with a learned latent dynamics model, timed on edge devices and summarised by a compute/latency/miss-rate envelope"
 readme = "README.md"
 license = "Apache-2.0"

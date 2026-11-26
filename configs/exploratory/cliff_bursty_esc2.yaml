@@ -1,0 +1,45 @@
+# EXPLORATORY (2026-11-25, CRASH-PREDICTOR-V2 improvement 3, second axis): the miss rate m varied apart from the
+# tail ratio Lambda. REPLAY of seeded bursty synthetic traces (latmpc.runtime.inject.from_envelope: two-state
+# Markov latencies with target Lambda = p95 / deadline and miss rate m, mean miss run 4 calls (10 at m >= 0.8, which
+# the generator requires: mean_run >= 1/(1 - m)), n = 200 = one
+# episode's calls; the trace seed follows the episode seed). from_envelope refuses Lambda > 1 with m <= 0.05 and
+# Lambda <= 1 with m > 0.05, so the points below respect that. In-between track, jepa_p2, fixed S 64 and 256,
+# refs lem0-lem1, seeds 0-2: 10 x 2 x 2 x 3 = 120 rows. Rows carry exploratory=sim-cliff, device_name sim-cpu.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc with the vio python (torch).
+name: cliff_bursty_esc2
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=esc2; cause=deadline-bursty"
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+  model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}
+  clock: {mode: REPLAY, synth: {n: 200, lam: 2.0, m: 0.2, mean_run: 4.0, seed: 0}}
+axes:
+  model:
+    - {id: jepa_p2, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+  clock:
+    - {id: lam0.8_m0.02, set: {clock.synth.lam: 0.8, clock.synth.m: 0.02}}
+    - {id: lam1.2_m0.1, set: {clock.synth.lam: 1.2, clock.synth.m: 0.1}}
+    - {id: lam1.2_m0.5, set: {clock.synth.lam: 1.2, clock.synth.m: 0.5}}
+    - {id: lam1.5_m0.1, set: {clock.synth.lam: 1.5, clock.synth.m: 0.1}}
+    - {id: lam1.5_m0.5, set: {clock.synth.lam: 1.5, clock.synth.m: 0.5}}
+    - {id: lam2_m0.2, set: {clock.synth.lam: 2.0, clock.synth.m: 0.2}}
+    - {id: lam2_m0.8, set: {clock.synth.lam: 2.0, clock.synth.m: 0.8, clock.synth.mean_run: 10.0}}
+    - {id: lam3_m0.3, set: {clock.synth.lam: 3.0, clock.synth.m: 0.3}}
+    - {id: lam3_m0.9, set: {clock.synth.lam: 3.0, clock.synth.m: 0.9, clock.synth.mean_run: 10.0}}
+    - {id: lam5_m0.5, set: {clock.synth.lam: 5.0, clock.synth.m: 0.5}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed:
+    - {id: 0, set: {seed: 0, clock.synth.seed: 0}}
+    - {id: 1, set: {seed: 1, clock.synth.seed: 1}}
+    - {id: 2, set: {seed: 2, clock.synth.seed: 2}}

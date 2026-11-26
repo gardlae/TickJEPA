@@ -1,0 +1,33 @@
+# EXPLORATORY (2026-11-25, CRASH-PREDICTOR-V2 improvement 1b): the sample cause measured with no timing in it.
+# CONSTANT clock charged a zero-latency trace (traces/synthetic/const_lam0.csv): every plan arrives on time, so a
+# crash here comes from the planner's sample count and the track alone, not from any device. v1 track
+# (calibrated 2 m/s GP references gp0-gp1, no reference key), jepa_p2 and exact, fixed S from 32 to 512, refs gp0-gp1, seeds 0-5: 168 rows.
+# Not a PREREG grid: rows carry exploratory=sim-cliff (never prereg=v1), device_name sim-cpu. Host-independent.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc with the vio python (torch).
+name: cliff_samples_const0_v1
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  device_name: sim-cpu
+  device_mode: cliff
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=sim-cliff; track=v1; cause=sample"
+  clock: {mode: CONSTANT, trace: "traces/synthetic/const_lam0.csv"}
+axes:
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}}, row_model: exact}
+  policy:
+    - {id: fixed32, set: {policy: {"kind": "fixed", "S": 32, "U": 10}, mppi.S: 32}}
+    - {id: fixed48, set: {policy: {"kind": "fixed", "S": 48, "U": 10}, mppi.S: 48}}
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed96, set: {policy: {"kind": "fixed", "S": 96, "U": 10}, mppi.S: 96}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+  ref:
+    - {id: gp0, set: {ref_seed: 0}}
+    - {id: gp1, set: {ref_seed: 1}}
+  seed: [0, 1, 2, 3, 4, 5]

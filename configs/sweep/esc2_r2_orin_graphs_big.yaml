@@ -1,0 +1,23 @@
+# PREREG amendment A7-R, run R2 control (Thu Nov 26 night): CUDA graphs at MAXN_SUPER-jc, S 768 and 1024, no neighbour, on the new pairs
+# (lem2-lem3 x seeds 0-2): the same board and night as the eager replication but far below the cliff (card Lambda about 1). The replay of
+# an in-loop trace (recorded by a short LIVE warm-up at these S, or the card if none) predicts no crash. 12 rows, about 6 min.
+# Frozen by the A7 draft's hash row. Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc on the Orin.
+name: esc2_r2_orin_graphs_big
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: orin-nano, set: {device: "cuda", device_name: "orin-nano", device_mode: "MAXN_SUPER-jc", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true, notes: "prereg=v1; setup=graphs"}, row_model: jepa_p2}
+  policy:
+    - {id: fixed768, set: {policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

@@ -6,6 +6,25 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0.dev0] - 2026-11-25 (draft 3, review copy)
+
+### Added
+
+- In-loop trace capture: `python -m latmpc.timing.from_live` builds a REPLAY trace from the planner
+  calls that flown LIVE episodes log, so a computer's latency is measured as the loop sees it.
+- The draft amendment A7 (`configs/PREREG-A7-draft.md`): replay predictions committed before the
+  flights they predict, with their frozen grids, the per-cell and Brier scoring rule, and the
+  robustness runs R1 to R5.
+- Exploratory simulation grids for the two thresholds (`configs/exploratory/cliff_*.yaml`): the
+  planner's sample threshold at zero latency, the lateness threshold under a constant latency, and
+  the replan-period check at 100 and 150 ms replanning.
+- The replay-against-live scorer used by the paper (Fisher per cell, Brier skill, paired survivors).
+
+### Changed
+
+- README: the refined thesis (two thresholds; the trace from the loop; the three-number envelope
+  as the pre-registered alternative that failed) and the four-step procedure for a new device.
+
 ## [0.3.0.dev0] - 2026-11-23 (draft 2, review copy)
 
 ### Added

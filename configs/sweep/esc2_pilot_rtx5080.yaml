@@ -1,0 +1,34 @@
+# PREREG v1 amendment A7 (D-071 a, the user 2026-11-25 evening: "I will fly the 5080 now"): LIVE flights of the RTX 5080 desktop
+# (unit rtx5080) on the in-between track (A5, lemniscate at 3 m/s), predicted BY REPLAY before any of these rows exists:
+# configs/exploratory/esc2_replay_rtx5080.yaml (hash 5aa865fb2ea3), 216 rows committed in eb5b3791 (table at the end of
+# results/exploratory/replay_vs_live/replay_vs_live.md, predictions_before_live in its JSON). A device-swapped copy of
+# esc2_pilot_laptop_gpu.yaml: the device line is the 5080 desktop's (rtx5080, default-perf, plant on P-cores 4-5, controller on
+# P-cores 0-3; Core Ultra 7 265: P-cores 0-7, E-cores 8-19), the vit30 level is dropped (no neighbour traces exist for the 5080,
+# so no prediction), and the jepa_p2 model runs in both setups the traces cover: CUDA graphs (trace p95 about 0.2 x the deadline)
+# and eager (about 0.8 x). Each setup is tagged in the row's notes (setup=graphs | eager). 90 rows, about 20 min.
+# Frozen by the A7 draft (configs/PREREG-A7-draft.md, its hash row) before any row; then do not edit (a change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc with a CUDA torch.
+name: esc2_pilot_rtx5080
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: rtx5080, set: {device: "cuda", device_name: "rtx5080", device_mode: "default-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true, notes: "prereg=v1; setup=graphs"}, row_model: jepa_p2}
+    - {id: jepa_p2_eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: false, notes: "prereg=v1; setup=eager"}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false, notes: "prereg=v1; setup=eager"}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

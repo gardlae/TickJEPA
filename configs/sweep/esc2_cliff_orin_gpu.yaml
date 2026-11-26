@@ -1,0 +1,33 @@
+# PREREG v1 amendment A7 (the user, 2026-11-25 evening: "Plan the orin run for tonight"): the Orin GPU placed PAST the lateness
+# cliff that simulation located at the 50 ms replan period (results/exploratory/sim-cliff/sim_cliff.md: no crash up to Lambda 5,
+# every row from Lambda 6). jepa_p2 eager (no CUDA graphs) at MAXN_SUPER-jc has plan p95 about 6.6 x the deadline in its recorded
+# traces (traces/orin-nano/MAXN_SUPER-jc+eager, 2026-11-15), the exact model about 17 x. A copy of esc2_pilot_orin_gpu.yaml with the
+# device line at MAXN_SUPER-jc (the eager traces' mode) and the model axis changed: jepa_p2 eager and exact eager (both tagged
+# setup=eager in the notes); no vit30 level (no eager+vit30 trace exists, so no prediction, and the night stays short). Predicted
+# by replay before any row: configs/exploratory/esc2_replay_orin_eager.yaml. Rows: 2 models x 5 policies x 6 (ref, seed) = 60,
+# about 30 min at about 30 s per episode.
+# The user locks the board once: sudo nvpmodel -m 2 && sudo jetson_clocks (MAXN_SUPER-jc). Frozen by the A7 draft's hash row.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc on the Orin.
+name: esc2_cliff_orin_gpu
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: orin-nano, set: {ctrl_cpus: [0, 1, 2, 3], device: cuda, device_mode: MAXN_SUPER-jc, device_name: orin-nano, sim_cpus: [4, 5]}}
+  model:
+    - {id: jepa_p2_eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: false, notes: "prereg=v1; setup=eager"}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false, notes: "prereg=v1; setup=eager"}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

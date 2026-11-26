@@ -1,0 +1,40 @@
+# PREDICTION BY REPLAY (A7-R run R1), written 2026-11-25 night before the Orin flies esc2_r1_orin_15w_vit30_pairs2: REPLAY / CONSTANT /
+# QUANTILE of IN-LOOP traces (latmpc.timing.from_live) built from the first straddle's flown episodes (pairs lem0-lem1 x seeds 0-2, grid
+# 88dc109fe33e): every planner call's latency as the closed loop recorded it, with the neighbour p95 5.69 x the deadline at S 768 (1025
+# calls) and 6.90 at S 1024 (687 calls), without it 1.62 / 1.90 (1200 calls each). The card traces of the same cells read 5.28 / 5.74 and
+# misplaced the S 1024 cell. The pairs predicted here (lem2-lem3 x seeds 0-2) have never flown. device_mode carries the trace folder
+# (+inloop), so the scorer pairs these rows apart from the card replays (--replay-source inloop --refs lem2,lem3).
+# Rows carry exploratory=replay-orin-r1-inloop, never prereg=v1. Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S768.vit30: traces/orin-nano/15W-jc+inloop+vit30/timing/jepa_p2/timing_plan_live_fp32_S768_U10_20261126-015338.csv daccb6c2a8311dfd5f288f0b28269346ccfd4be98c2094620c81b39858bf752f
+#   jepa_p2.S1024.vit30: traces/orin-nano/15W-jc+inloop+vit30/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_20261126-015339.csv b31836f4f7d8ebf0f70137d4ff852ea249e93c86d80da016d1e04ae41fb757b2
+#   jepa_p2.S768.none: traces/orin-nano/15W-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S768_U10_20261126-015340.csv a84418418c44d2965e237220cb5e189da1e226b69f2cb291437cfd8bcc01e6dd
+#   jepa_p2.S1024.none: traces/orin-nano/15W-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_20261126-015341.csv c2530857f6edb322d076b17f8c380c909e53c198b3ab92b1296e148eb6d42f22
+name: esc2_replay_orin_15w_inloop
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-orin-r1-inloop; track=esc2; prediction=before-live; live_grid=esc2_r1_orin_15w_vit30_pairs2"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: orin-nano, set: {device_name: "replay-of-orin-nano", device_mode: "15W-jc+inloop"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S768.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "vit30", device_mode: "15W-jc+inloop+vit30", clock.trace: "traces/orin-nano/15W-jc+inloop+vit30/timing/jepa_p2/timing_plan_live_fp32_S768_U10_20261126-015338.csv"}}
+    - {id: jepa_p2.S1024.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "vit30", device_mode: "15W-jc+inloop+vit30", clock.trace: "traces/orin-nano/15W-jc+inloop+vit30/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_20261126-015339.csv"}}
+    - {id: jepa_p2.S768.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "", device_mode: "15W-jc+inloop", clock.trace: "traces/orin-nano/15W-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S768_U10_20261126-015340.csv"}}
+    - {id: jepa_p2.S1024.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "", device_mode: "15W-jc+inloop", clock.trace: "traces/orin-nano/15W-jc+inloop/timing/jepa_p2/timing_plan_live_fp32_S1024_U10_20261126-015341.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

@@ -1,0 +1,28 @@
+# PREREG amendment A7-R (robustness, the user 2026-11-25 night: "results for the paper must be very robust and reproducible"), run R1:
+# the straddle cells again, on NEW (reference, seed) pairs (lem2-lem3 x seeds 0-2: six pairs the first straddle never flew), predicted
+# by replay of IN-LOOP traces built from the first straddle's flown episodes (latmpc.timing.from_live: every planner call's latency as
+# the closed loop recorded it, 1025 calls at S 768 and 687 at S 1024 with the neighbour, 1200 each without), not from the timing card
+# (whose trace ran about a fifth faster than the loop and misplaced the S 1024 cell). Same base, device line (15W-jc), model (jepa_p2 with
+# CUDA graphs), contention levels and S 768 / 1024 as esc2_cliff_orin_15w_vit30.yaml. 24 rows, about 15 min. The user locks the board
+# once: sudo nvpmodel -m 0 && sudo jetson_clocks. Frozen by the A7 draft's hash row; then do not edit (a change is a new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc on the Orin.
+name: esc2_r1_orin_15w_vit30_pairs2
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: orin-nano, set: {device: "cuda", device_name: "orin-nano", device_mode: "15W-jc", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+  policy:
+    - {id: fixed768, set: {policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+    - {id: vit30, set: {contention: "vit30"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

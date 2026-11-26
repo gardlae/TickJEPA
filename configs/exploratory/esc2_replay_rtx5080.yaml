@@ -1,0 +1,58 @@
+# PREDICTION BY REPLAY, written 2026-11-25 before the RTX 5080 has flown any in-between-track (A5) LIVE row: REPLAY /
+# CONSTANT / QUANTILE of the 5080's committed what=plan traces (U = 10, recorded 2026-11-14 at default clocks; PREREG
+# note d admits the 5080 only by REPLAY) on the in-between track. Two jepa_p2 setups, eager (trace p95 about 0.8 x
+# the deadline) and CUDA graphs (about 0.2 x), and the exact model, S 64-512, refs lem0-lem1, seeds 0-2: the same
+# 6 (ref, seed) pairs as the LIVE pilot grids. These rows are the timing-only prediction of the 5080's flights, with
+# no fitted coefficient; once committed before the 5080 flies, they are a sealed prediction (CRASH-PREDICTOR-V2.md,
+# D-071). A device-swapped copy of configs/prereg/esc2_replay_pi5.yaml in form (replay_rtx5080.yaml's traces plus the
+# eager jepa_p2 traces). Rows carry exploratory=replay-5080 until an amendment registers the grid (never prereg=v1).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S64.graphs: traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261114-082821.csv b2761cd30e5d330bb72c9148c35349fd8f830906a3a86e67f285a65d0285ba85
+#   jepa_p2.S128.graphs: traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261114-082821.csv 6c9e24f668d20666e48229588fab27195a6ea2bf728bec10d9f63346cfcbd1f8
+#   jepa_p2.S256.graphs: traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261114-082821.csv 7ba804b59d063e7d31e941180e8ffaf6fd1ebf0e843e80833703b50bad3b0c4e
+#   jepa_p2.S512.graphs: traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261114-082821.csv b730113f235545ac1d0bb4fff78aff16ab1f8b834a300e57026b47163bea8a5b
+#   jepa_p2.S64.eager: traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261114-030802.csv 003e273b40e7e079d4aed03612cb10bf36ccb69eb28799bb08c9e5bd379d84c7
+#   jepa_p2.S128.eager: traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261114-030802.csv d533aadd0a42d90a1bc646a9d82b3a5b1ac9be41b6141c90cc709e10634d5689
+#   jepa_p2.S256.eager: traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261114-030802.csv 203ed525e94e328940e09b2698969076f18736ce7bd24a0c234ce5174f1ff1d2
+#   jepa_p2.S512.eager: traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261114-030802.csv 12cce25404e84d64b1e0eb72e49da5734fd8726e1d0bd2f19c635ed3abdf29b7
+#   exact.S64.eager: traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261114-030853.csv 72f11c2bec0610838374f1c0849fb015489dd56b8c897391bd904b68ce0af050
+#   exact.S128.eager: traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261114-030853.csv 46c400e7f72eda8abc457f62d8a165b347d9b6bd7d049a6c2d7c3d64277fcd23
+#   exact.S256.eager: traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261114-030853.csv a559e4143f5d60401bc337bae564293378d974b889f46062e2f4834d1aaeb2ff
+#   exact.S512.eager: traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261114-030853.csv 4d74052279bbf85710c61bd1596438442a08145c95d90acc4bdb97780626f5ef
+name: esc2_replay_rtx5080
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-5080; track=esc2; prediction=before-live"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: rtx5080, set: {device_name: "replay-of-rtx5080", device_mode: "default"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S128.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S256.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S512.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/rtx5080/default+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261114-082821.csv"}}
+    - {id: jepa_p2.S64.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S64_U10_20261114-030802.csv"}}
+    - {id: jepa_p2.S128.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S128_U10_20261114-030802.csv"}}
+    - {id: jepa_p2.S256.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S256_U10_20261114-030802.csv"}}
+    - {id: jepa_p2.S512.eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/rtx5080/default/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261114-030802.csv"}}
+    - {id: exact.S64.eager, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S64_U10_20261114-030853.csv"}}
+    - {id: exact.S128.eager, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S128_U10_20261114-030853.csv"}}
+    - {id: exact.S256.eager, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S256_U10_20261114-030853.csv"}}
+    - {id: exact.S512.eager, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/rtx5080/default/timing/exact/timing_plan_torch-cuda_fp32_S512_U10_20261114-030853.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

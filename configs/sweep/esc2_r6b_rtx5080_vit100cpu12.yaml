@@ -1,0 +1,29 @@
+# PREREG amendment A7-R (A7-ROBUSTNESS.md, "The RTX 5080 runs"), run R6B: the RTX 5080 as a second device on the
+# replan-period cliff (Lambda about 5 = the 50 ms replan period over the 10 ms deadline). The exact model at U = 20 beside the
+# stress neighbour gpu-vit100+cpu12 (started by tools/with_neighbour.sh exactly as on 2026-11-14: CPUs 8-19, seed 0; the label is
+# a manifest label only, P-04), S 256 / 1024 / 4096: the Nov 14 card traces put these cells at p50 Lambda 3.3-4.8 and the
+# Nov 14 LIVE knee-v0 rows at 4.0-6.1. Planner settings as tools/knee_v0b.sh (policy.U = mppi.U = 20, ctrl CPUs 0-3, plant
+# 4-5, eager). R6b (the deployment procedure): NEW pairs lem2-lem3 x seeds 0-2, never flown. Predicted by replay of IN-LOOP traces built from R6a's episodes (latmpc.timing.from_live), committed before this grid's first row; the card replay of the same pairs is the comparison.
+# The exact model is SCORED in these cells (A7 called it a description; jepa_p2 never reaches the cliff on the 5080).
+# Rows are exploratory by A7's rule (the lab desktop flies at a scaling clock). 18 rows, about 5 min.
+# Frozen by the A7 draft's hash row; then do not edit (a change is a new file name). Grid format: latmpc/sweep.py docstring.
+name: esc2_r6b_rtx5080_vit100cpu12
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: rtx5080, set: {device: "cuda", device_name: "rtx5080", device_mode: "u20-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false, notes: "a7r=R6B; setup=eager"}, row_model: exact}
+  policy:
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 20}, mppi.S: 256, mppi.U: 20}}
+    - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 20}, mppi.S: 1024, mppi.U: 20}}
+    - {id: fixed4096, set: {policy: {"kind": "fixed", "S": 4096, "U": 20}, mppi.S: 4096, mppi.U: 20}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: vit100cpu12, set: {contention: "gpu-vit100+cpu12"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

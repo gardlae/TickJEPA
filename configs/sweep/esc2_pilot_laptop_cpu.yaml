@@ -1,0 +1,27 @@
+# PREREG v1 amendment A6 (D-065; A5 track, D-066), frozen 2026-11-24 (Pacific) under amendment A6 (configs/PREREG.md section 10, its dated line of 2026-11-24): sealed-prediction pilot on A5's in-between track (lemniscate at 3 m/s), laptop CPU LIVE (unit laptop-cpu)
+# A device-swapped copy of the frozen A5 grid esc2_pilot_pi5.yaml: its body (from `name:`) verbatim below, with only the name line and the device line changed; the device line is pilot_laptop_cpu.yaml's (laptop-cpu, default-perf, plant on P-cores 4-5, controller on P-cores 0-3, 4 threads). Contention none only, as the Pi's grid.
+# Frozen once A6's dated line of 2026-11-24 is posted: then do not edit; any change is a further amendment (new file name).
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc. Hashes: configs/PREREG.md (section 10, A6).
+name: esc2_pilot_laptop_cpu
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: laptop-cpu, set: {device: "cpu", device_name: "laptop-cpu", device_mode: "default-perf", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: true}, row_model: jepa_p2}
+    - {id: exact, set: {model: {"kind": "exact"}, mppi.use_cuda_graphs: false}, row_model: exact}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

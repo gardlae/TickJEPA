@@ -2,63 +2,73 @@
 
 [![CI](https://github.com/gardlae/TickJEPA/actions/workflows/ci.yml/badge.svg)](https://github.com/gardlae/TickJEPA/actions/workflows/ci.yml)
 
-A deadline harness for learned-model control. It tests how a sampling-based model-predictive
-controller (MPPI) with a learned dynamics model flies when its planner runs late, on the computer
-you actually have. The plant is a simulated quadrotor; the planner is timed for real, against a
-10 ms control deadline, on a desktop CPU or GPU, an NVIDIA Jetson Orin Nano or a Raspberry Pi 5.
+TickJEPA is a deadline harness for learned-model MPC. Run the planner on your computer, record the
+latency of every plan inside the running loop, and replay that trace through the simulator with any
+dynamics model behind one interface. It tells you which side of two thresholds your computer is on,
+enough samples per plan and plans that are still young enough when the drone executes them, before
+you fly. The plant is a simulated quadrotor; the planner is timed for real, against a 10 ms control
+deadline, on a desktop CPU or GPU, an NVIDIA Jetson Orin Nano or a Raspberry Pi 5.
 
-> **Status: research code, pre-release 0.3.0.dev0 (draft 2, 23 November 2026).** This is the code
-> that flew the paper's pre-registered runs. The run log, latency traces and scores behind the paper
-> are not in this tree yet; they ship with the final version, together with the paper. Comments and
-> docstrings still cite the project's internal work-package (`L-xx`), decision (`D-0xx`) and design-section
-> labels; they will be rewritten in a later release and do not affect the code.
+> **Status: research code, pre-release 0.4.0.dev0 (draft 3, 25 November 2026).** This is the code
+> that flew the paper's pre-registered runs and the replay predictions. The run log, latency traces
+> and scores behind the paper are not in this tree yet; they ship with the final version, together
+> with the paper. Comments and docstrings still cite the project's internal work-package (`L-xx`),
+> decision (`D-0xx`) and design-section labels; they will be rewritten in a later release and do not
+> affect the code.
 
 ## The question
 
 A controller that plans with a learned model has to finish each plan before the next control
-deadline. On an edge device it often does not, and the cost depends on more than the average
-inference time. This repository measures the closed loop directly. Every episode is placed in three
-**envelope coordinates**:
-
-- **B**, the compute per plan: the model rollouts completed before the deadline (samples S times
-  horizon U);
-- **Λ**, the latency ratio: the 95th-percentile planning latency divided by the control period;
-- **m**, the miss rate: the fraction of planning calls that finish after their deadline.
-
-The hope was that tracking error depends on (B, Λ, m) alone, so that a device that never flew in
-closed loop could be judged from a timing trace: record the planner's latency on the device, place
-it on a surface fitted to the other devices' flights (the *envelope*), and read off the expected
-tracking error.
+deadline. On an edge device it often does not. How does the computer enter the closed-loop flight,
+and what measurement on a new computer predicts its flights without flying it there?
 
 ## What the study found
 
 The accompanying paper, *TickJEPA: Does Deadline Behaviour Predict Learned-Model Control Accuracy
-Across Compute Devices?* (draft 2), pre-registered the test in [`configs/PREREG.md`](configs/PREREG.md)
-and ran it software-in-the-loop on four compute units on three boards: the GPU and CPU of a Jetson
-Orin Nano, a Raspberry Pi 5 and one thread of a shared cloud x86 server.
+Across Compute Devices?* (draft 3), pre-registered its tests in [`configs/PREREG.md`](configs/PREREG.md)
+and ran them software-in-the-loop on real computers: the GPU and CPU of a Jetson Orin Nano, a
+Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU and a desktop GPU.
 
-- **The envelope did not transfer across devices.** In the pilot, device identity explained a
-  partial R² of 0.11 beyond (B, Λ, m), over the pre-registered kill line of 0.10, and held-out boards
-  missed the pre-registered band. An escalation (a 7 m/s figure-eight, the Orin in its 15 W mode, a
-  30 Hz vision network on its GPU) changed no verdict.
-- **A prediction sealed before the Raspberry Pi flew was too pessimistic:** the Pi tracked about
-  25 % better than predicted (paired log bias −0.29, against a band of ±0.22).
-- **The mean latency was enough** to rank configurations on one device (Spearman 0.99 against live
-  runs for the constant-latency clock), and anytime planning did no better than the untuned fixed
-  default.
-- **Why (exploratory, after the data):** almost all of what the three numbers explain is whether a
-  flight crashes. Among flights that did not crash they explain an R² of 0.075 (pilot) and 0.050
-  (escalation), and a log-linear surface through an error capped at the 5 m crash threshold leans
-  on the devices that crash most.
-- **Registered next:** a sealed, cap-aware prediction of a laptop that has never flown (amendment A6
-  in `configs/PREREG.md`, with a crash-probability score) and an in-between track that puts flights
-  on the crash cliff. The final version reports both, whichever way they fall.
+- **Compute enters through two thresholds, not a smooth trade-off.** With every plan on time, the
+  planner crashes below a sample count of its own (jepa_p2 at S = 64 crashes about one run in six
+  on the in-between track, none at S ≥ 128): that threshold is the planner's, and a computer reaches
+  it only through an anytime budget. The other threshold is a **plan age**: the replan interval plus
+  the planning latency the loop actually sees must stay under a limit the task sets, about 100 ms
+  here (no crash at any S ≥ 128 up to 90 ms, nearly every run from 150 ms). At the default 20 Hz
+  replanning a computer crosses it when a plan arrives later than one replan period, because the next
+  plan then waits for the following boundary; replanning half as often does not move the limit out
+  (crashes start at zero latency). Between the thresholds, surviving flights differ little.
+- **A surface in three summary timing numbers does not transfer across computers.** The
+  pre-registered envelope in (B, Λ, m), rollouts per deadline, tail latency over the control period
+  and miss rate, failed every pre-registered test: in the pilot device identity explained a partial
+  R² of 0.11 beyond the three numbers (kill line 0.10); a prediction sealed before the Raspberry Pi
+  flew was too pessimistic (the Pi tracked about 25 % better); two sealed predictions of a laptop were
+  too optimistic. The reason is the thresholds: a smooth surface through two steps tilts towards
+  whichever board supplies the crashes and puts its knee at the deadline, where nothing happens.
+- **Replaying the trace recorded inside the loop predicts the flights.** The simulator fed a
+  computer's own latency trace through the REPLAY clock, with nothing fitted, predicted the crash
+  fraction of never-flown configurations on the Orin Nano before they flew: past the threshold
+  (eager torch at full power, plans about seven deadlines late) every run was predicted to crash and
+  30 of 30 did, where a zero-latency simulation predicts 2 of 12; on the threshold (15 W beside a
+  30 Hz vision network) the in-loop replay predicted 1 of 6 and 3 of 6 crashes at two budgets and the
+  flights gave 2 of 6 and 4 of 6, where the trace's mean predicted 5 of 6 and 6 of 6. With six runs
+  per cell the per-cell test does not reject the mean either; the replay fits better on the Brier
+  score (skill 0.33 against −0.07). Below the threshold the replay also holds (a desktop GPU, 5 of 12
+  crashes flown against 6 of 12 predicted at S = 64, none above), but so does zero latency.
+- **The trace must come from the loop.** A trace recorded on the bench beside the same vision
+  network ran about a fifth faster than the loop, placed the board under the limit, and the replay
+  missed (6 of 6 crashed against 0 of 6 predicted). `python -m latmpc.timing.from_live` builds the
+  trace from the planner calls that flown episodes log; that is the procedure.
+
+What this does not claim: that the JEPA beats a physics model (here it ties physics with a mass
+estimate and is the workload); that anything flew (the plant is simulated, the computers and their
+latency are real); that timing predicts graded tracking error; or that the age limit is a constant
+(one track, one miss policy, a planner that is not pipelined, one board on the threshold).
 
 Two findings concern the measurement itself. On the Jetson, the clock governors, not the network,
 set the planner's closed-loop latency (`python3 -m latmpc.clocks` reads the clock state, and every
 live run logs it). And the simulated plant can fall behind real time on a slow CPU: the live plant
-now steps in numpy (`latmpc/sim/quad_np.py`), and every live run logs its wall-to-simulated time
-ratio.
+steps in numpy (`latmpc/sim/quad_np.py`), and every live run logs its wall-to-simulated time ratio.
 
 ## What is in the harness
 
@@ -72,23 +82,30 @@ ratio.
 - four planner clocks: **LIVE** (real wall-clock latency, the plant in its own process),
   **REPLAY** (latencies replayed call for call from a recorded trace), **CONSTANT** (the trace
   mean) and **QUANTILE** (a trace quantile), plus a latency injector for synthetic traces;
-- timing tools for PyTorch, ONNX Runtime and TensorRT, with board power from `tegrastats` on a
-  Jetson and NVML on desktop NVIDIA GPUs;
+- in-loop trace capture (`latmpc.timing.from_live`: the planner-call latencies of flown episodes as
+  a trace the REPLAY clock reads), and timing tools for PyTorch, ONNX Runtime and TensorRT, with
+  board power from `tegrastats` on a Jetson and NVML on desktop NVIDIA GPUs;
 - the analysis used by the paper: the envelope fit and leave-one-device-out test
-  (`latmpc/analysis/envelope.py`, `prereg.py`), and sealed predictions of a held-out device
-  (`sealed.py`, `sealed_any.py`);
+  (`latmpc/analysis/envelope.py`, `prereg.py`), sealed predictions of a held-out device
+  (`sealed.py`, `sealed_any.py`), and the replay-against-live scorer;
 - an append-only run log (`manifest.csv`) that ties every run to its config hash, seed and git commit.
 
 ## Use it on your own device
 
-1. **Record a device point.** `./run_device_point.sh --device-label <name> --dry-run` prints the
+1. **Fly a short warm-up.** `./run_device_point.sh --device-label <name> --dry-run` prints the
    plan; without `--dry-run` it records plan-latency traces over S and U and 24 short LIVE episodes,
-   into `traces/<name>/` and `manifest.csv`. Fix the clocks first (`sudo jetson_clocks` on a Jetson,
-   the `performance` governor elsewhere); the script never calls `sudo` itself.
-2. **Replay a trace anywhere.** `python3 examples/harness_without_our_model.py --clock REPLAY --trace <csv>`
+   into `traces/<name>/` and `manifest.csv`. Run it under the clocks and the other software your
+   drone will fly with. Fix the clocks first (`sudo jetson_clocks` on a Jetson, the `performance`
+   governor elsewhere); the script never calls `sudo` itself.
+2. **Take the trace from the loop.** `python3 -m latmpc.timing.from_live --help` turns the planner
+   calls your LIVE episodes logged into a trace CSV. A bench trace from `latmpc.timing.cli` works
+   too, but it understates the latency the loop sees when the host idles between calls or shares the
+   chip with other software.
+3. **Replay it anywhere.** `python3 examples/harness_without_our_model.py --clock REPLAY --trace <csv>`
    flies the loop on a desktop under the recorded latencies of any device (see
-   [`examples/README.md`](examples/README.md)).
-3. **Bring your own model.** Any object with `name`, `rollout(x_hist, a_hist, a_fut)` and
+   [`examples/README.md`](examples/README.md)); the crash fraction and survivor error per setting are
+   the prediction.
+4. **Bring your own model.** Any object with `name`, `rollout(x_hist, a_hist, a_fut)` and
    `cost_per_rollout_step()` satisfies `latmpc.models.api.DynamicsModel` and plans inside MPPI under
    every clock.
 
@@ -130,7 +147,8 @@ Other entry points, all with `--help`:
 | `python -m latmpc.train --config configs/train_smoke.yaml --data <h5> --manifest <csv>` | train a model |
 | `python -m latmpc.eval --ckpt <pt> --data <h5> --manifest <csv>` | open-loop multi-step error |
 | `python -m latmpc.runtime.loop --config <yaml>` | one closed-loop episode |
-| `python -m latmpc.timing.cli --backend torch-cpu --manifest <csv>` | a timing grid over (S, U) |
+| `python -m latmpc.timing.cli --backend torch-cpu --manifest <csv>` | a timing grid over (S, U) on the bench |
+| `python -m latmpc.timing.from_live --help` | an in-loop trace from flown episodes' planner calls |
 | `python -m latmpc.timing.doctor --inventory` | a read-only report of the machine's hardware and software |
 
 The data, train, eval and timing commands append to `manifest.csv` at the repository root unless
@@ -158,7 +176,8 @@ instead of the lock; each one accepts `--dry-run` (print the plan, change nothin
   redistributed here.
 - Power modes: on the Orin Nano, `nvpmodel` mode 2 is MAXN SUPER (needs the Super flash
   configuration). The script only lists the modes; `run_timing_card.sh` and `run_live_check.sh`
-  switch them, and restore the original mode on exit.
+  switch them, and restore the original mode on exit. The clock governors, not the power mode
+  alone, set the planner's latency: lock them with `jetson_clocks` and log the state.
 - `run_timing_card.sh` records the timing card (per power mode: idle baseline, PyTorch CUDA and
   TensorRT timing, board power from `tegrastats`); `run_live_check.sh` runs the 100 Hz closed loop
   LIVE with the exact model. Both are resumable and take `--dry-run`.
@@ -196,7 +215,7 @@ form. The paper is in preparation; this entry will gain its preprint identifier 
   author  = {Laeskogen, Gard},
   title   = {TickJEPA: a deadline harness for learned-model MPC on edge devices},
   year    = {2026},
-  version = {0.3.0.dev0},
+  version = {0.4.0.dev0},
   note    = {Software. Accompanying paper in preparation: TickJEPA: Does Deadline Behaviour
              Predict Learned-Model Control Accuracy Across Compute Devices?}
 }

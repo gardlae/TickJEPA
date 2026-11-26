@@ -1,0 +1,47 @@
+# EXPLORATORY (2026-11-25): REPLAY / CONSTANT / QUANTILE of the laptop unit laptop-cpu's fixed-clock what=plan traces (U = 10,
+# default-perf, recorded 2026-11-21, the traces the A6 seals used) on the in-between track: the timing-only prediction of
+# its flights by simulation, with no fitted coefficient. Written after esc2_pilot_laptop_cpu flew LIVE (2026-11-24/25), so it is a
+# retrodiction, not a sealed prediction; it mirrors configs/prereg/esc2_replay_pi5.yaml (same base, set, refs and
+# seeds as the LIVE grid's 6 (ref, seed) pairs). Rows carry exploratory=replay-laptop, never prereg=v1.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S64.none: traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261121-132330.csv 9de5cd27c3ed027cceeed179f31efb3ff0d94cf79285f318437137425bee2a04
+#   jepa_p2.S128.none: traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261121-132330.csv 5ad6a07f169d91249c63547df4bd4c20ebdeca13a0c2651fdadfeacc0b66eb6a
+#   jepa_p2.S256.none: traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261121-132330.csv 96119e5c4d6dbe55400bc98b624154116c4828e7dbd02d1f4b191d29ff12f4f9
+#   jepa_p2.S512.none: traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261121-132330.csv 64f11abc2c11eeb3366ca9f62e4e9e2dac389ad84f4aa18c04b31c62448d87ca
+#   exact.S64.none: traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261121-132342.csv bd8d5c21362fb3eb941f6171b6372432adce102d12c974d1a5f7f29951f83221
+#   exact.S128.none: traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261121-132342.csv 79955a51a2471b239d6d2529e7084e5081fd94d1c40661fde2204e549a3dcc6b
+#   exact.S256.none: traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261121-132342.csv 5b28309d4ff4ba4d7b717ca1707e4b38b094e4f02adfb6fc5f8aef5e6eb5bff9
+#   exact.S512.none: traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261121-132342.csv 1d250c03ccee5e9922146e3ce3c502f82a3f124cf827ec18a659bb3faaa1bbdb
+name: esc2_replay_laptop_cpu
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-laptop; track=esc2; live_grid=esc2_pilot_laptop_cpu"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: laptop-cpu, set: {device_name: "replay-of-laptop-cpu", device_mode: "default-perf"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S64.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S64_U10_20261121-132330.csv"}}
+    - {id: jepa_p2.S128.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S128_U10_20261121-132330.csv"}}
+    - {id: jepa_p2.S256.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S256_U10_20261121-132330.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/jepa_p2/timing_plan_torch-cpu_fp32_S512_U10_20261121-132330.csv"}}
+    - {id: exact.S64.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S64_U10_20261121-132342.csv"}}
+    - {id: exact.S128.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S128_U10_20261121-132342.csv"}}
+    - {id: exact.S256.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S256_U10_20261121-132342.csv"}}
+    - {id: exact.S512.none, set: {model: {"kind": "exact"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/laptop-cpu/default-perf/timing/exact/timing_plan_torch-cpu_fp32_S512_U10_20261121-132342.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

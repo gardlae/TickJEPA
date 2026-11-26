@@ -1,0 +1,44 @@
+# PREDICTION BY REPLAY, written 2026-11-25 night before the Orin flies esc2_cliff_orin_15w_vit30 (A7, the straddle): REPLAY / CONSTANT /
+# QUANTILE of the Orin's 15W-jc CUDA-graphs plan traces at S 512 (2026-11-22), 768 and 1024 (recorded minutes before this file, with
+# and without the vit30 neighbour) on the in-between track, the 6 (ref, seed) pairs of the LIVE grid. With the neighbour the trace p95
+# is 4.9 / 5.3 / 5.7 x the deadline at S 512 / 768 / 1024, i.e. across the 50 ms replan period where the constant-latency sweep puts
+# the cliff (no crash up to Lambda 5, every row from 6); without it 1.3-1.6 x. The S 512 cells repeat the pilot's replay cells and
+# are skipped as done where the keys coincide. Rows carry exploratory=replay-orin-15w, never prereg=v1.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S512.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152939.csv 48ff50291b7f16e1f28259ed223591e031dd5a4bb068ea8a8641a03ae1e73a91
+#   jepa_p2.S768.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-200607.csv 1e01c2c24f90c9796e8093af82b3af214381bfbd891d485424a5faf2815c637f
+#   jepa_p2.S1024.vit30: traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261125-200634.csv 776af16763252fa4f269dae453f46b1c1ea5cc36441c35542350b046c8b9885f
+#   jepa_p2.S512.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152807.csv 0cad1621025ddeeaf3fb9a5ad60877d13908add68198a95742368bb0c0824f9a
+#   jepa_p2.S768.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-200709.csv bce0950599801bcef9374268a3495136df3c04ccc881dc1a4a2a881c10735158
+#   jepa_p2.S1024.none: traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261125-200709.csv 3a74ffadf10141c69604f5168f53818e529acc0e9e60614ad9dda9dce1d6b530
+name: esc2_replay_orin_15w_vit30
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-orin-15w; track=esc2; prediction=before-live; live_grid=esc2_cliff_orin_15w_vit30"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: orin-nano, set: {device_name: "replay-of-orin-nano", device_mode: "15W-jc"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S512.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152939.csv"}}
+    - {id: jepa_p2.S768.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-200607.csv"}}
+    - {id: jepa_p2.S1024.vit30, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "vit30", clock.trace: "traces/orin-nano/15W-jc+cudagraphs+vit30/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261125-200634.csv"}}
+    - {id: jepa_p2.S512.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S512_U10_20261122-152807.csv"}}
+    - {id: jepa_p2.S768.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-200709.csv"}}
+    - {id: jepa_p2.S1024.none, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024, contention: "", clock.trace: "traces/orin-nano/15W-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S1024_U10_20261125-200709.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem0, set: {ref_seed: 0}}
+    - {id: lem1, set: {ref_seed: 1}}
+  seed: [0, 1, 2]

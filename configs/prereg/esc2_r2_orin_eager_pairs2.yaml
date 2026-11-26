@@ -1,0 +1,28 @@
+# PREREG amendment A7-R, run R2 (Thu Nov 26 night): the eager cliff flight REPLICATED on new pairs (lem2-lem3 x seeds 0-2), predicted by
+# replay of in-loop traces built from the first eager flight's episodes (every row crashed at Lambda 6.7-7.0), If it
+# crashes every row again, the eager result is reproducible across pairs and not an artefact of the first six. Same device line
+# (MAXN_SUPER-jc) and policies as esc2_cliff_orin_gpu.yaml, jepa_p2 eager only. 30 rows, about 15 min; the below-cliff control at
+# the same mode is esc2_r2_orin_graphs_big.yaml. The user locks the board once: sudo nvpmodel -m 2 && sudo jetson_clocks. Frozen by the A7 draft's hash row.
+# Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc on the Orin.
+name: esc2_r2_orin_eager_pairs2
+base: configs/prereg/base_episode.yaml
+set: {reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}}
+axes:
+  device:
+    - {id: orin-nano, set: {device: "cuda", device_name: "orin-nano", device_mode: "MAXN_SUPER-jc", sim_cpus: [4, 5], ctrl_cpus: [0, 1, 2, 3]}}
+  model:
+    - {id: jepa_p2_eager, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, mppi.use_cuda_graphs: false, notes: "prereg=v1; setup=eager"}, row_model: jepa_p2}
+  policy:
+    - {id: fixed64, set: {policy: {"kind": "fixed", "S": 64, "U": 10}, mppi.S: 64}}
+    - {id: fixed128, set: {policy: {"kind": "fixed", "S": 128, "U": 10}, mppi.S: 128}}
+    - {id: fixed256, set: {policy: {"kind": "fixed", "S": 256, "U": 10}, mppi.S: 256}}
+    - {id: fixed512, set: {policy: {"kind": "fixed", "S": 512, "U": 10}, mppi.S: 512}}
+    - {id: anytime1024, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024}, mppi.S: 1024}}
+  clock:
+    - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
+  contention:
+    - {id: none, set: {contention: ""}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]

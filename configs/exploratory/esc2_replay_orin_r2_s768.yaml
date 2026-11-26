@@ -1,0 +1,31 @@
+# PREDICTION BY REPLAY (A7-R run R2, control cell S 768), written 2026-11-25 night before the Orin flies esc2_r2_orin_graphs_big: REPLAY /
+# CONSTANT / QUANTILE of the card trace recorded minutes before at MAXN_SUPER-jc with CUDA graphs, S 768 (p95 0.96 x the deadline), for
+# the new pairs lem2-lem3 x seeds 0-2. Completes esc2_replay_orin_r2.yaml, whose S 1024 control used the 2026-11-15 card trace.
+# Rows carry exploratory=replay-orin-r2, never prereg=v1. Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
+# Traces (sha256):
+#   jepa_p2.S768.graphs-card: traces/orin-nano/MAXN_SUPER-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-213446.csv 5b5077121b53093abacd5a7e820401456c724b1574f92e32326052f44c025e87
+name: esc2_replay_orin_r2_s768
+base: configs/prereg/base_episode.yaml
+set:
+  device: cpu
+  sim_cpus: null
+  ctrl_cpus: null
+  mppi.use_cuda_graphs: false
+  notes: "exploratory=replay-orin-r2; track=esc2; prediction=before-live; live_grid=esc2_r2_orin_graphs_big"
+  clock: {mode: REPLAY}
+  reference: {kind: lemniscate, speed: 3.0, period: 6.0, ramp_s: 1.5}
+axes:
+  device:
+    - {id: orin-nano, set: {device_name: "replay-of-orin-nano", device_mode: "MAXN_SUPER-jc+cudagraphs"}}
+  model:
+    - {id: traced, set: {}, row_model: jepa_p2}
+  policy:
+    - {id: jepa_p2.S768.graphs, set: {model: {"kind": "jepa", "ckpt": "weights/ckpt/g1long-jepa_p2-s0.pt"}, policy: {"kind": "fixed", "S": 768, "U": 10}, mppi.S: 768, contention: "", clock.trace: "traces/orin-nano/MAXN_SUPER-jc+cudagraphs/timing/jepa_p2/timing_plan_torch-cuda_fp32_S768_U10_20261125-213446.csv"}}
+  clock:
+    - {id: REPLAY, set: {clock.mode: "REPLAY"}}
+    - {id: CONSTANT, set: {clock.mode: "CONSTANT"}}
+    - {id: QUANTILE, set: {clock.mode: "QUANTILE"}}
+  ref:
+    - {id: lem2, set: {ref_seed: 2}}
+    - {id: lem3, set: {ref_seed: 3}}
+  seed: [0, 1, 2]
