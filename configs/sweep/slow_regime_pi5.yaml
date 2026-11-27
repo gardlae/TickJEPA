@@ -1,6 +1,3 @@
-# Subset of Q-058's slow_regime_pi5.yaml (PR #106, branch claude/sim-timing-crash-rule at 93349335): its fixed1024 and
-# fixed2048 cells only, flown first on main because the anytime45ms cells need PR #106's deadline code. Same cell
-# configs, so the same sweep keys: the full grid skips these cells when it runs after #106 lands. Exploratory.
 # Exploratory (2026-11-22, not PREREG): the slow regime on a unit whose plant keeps real time.
 # Why: the steep part of the envelope (Lambda 5-20) was measured only on the Orin CPU's torch path, which crashed in
 # 35 of 45 confirmatory episodes, and every Orin row of Nov 19-22 ran its plant at half real time (A5 draft). The Pi 5
@@ -10,7 +7,7 @@
 # Rows carry arm=slow_regime (no prereg=v1): never pooled into a confirmatory fit. 36 episodes, about 10 min on the Pi.
 # Run from experiments/latent-mpc, on the Pi at the performance governor (PREREG §5), clocks recorded before and after:
 #   python3 -m latmpc.sweep --grid configs/sweep/slow_regime_pi5.yaml --manifest manifest.csv --log-dir traces/sweep/slow_regime_pi5 --threads 3
-name: slow_regime_pi5_fixed
+name: slow_regime_pi5
 base: configs/prereg/base_episode.yaml
 set: {notes: "arm=slow_regime"}
 axes:
@@ -22,6 +19,7 @@ axes:
   policy:
     - {id: fixed1024, set: {policy: {"kind": "fixed", "S": 1024, "U": 10}, mppi.S: 1024}}
     - {id: fixed2048, set: {policy: {"kind": "fixed", "S": 2048, "U": 10}, mppi.S: 2048}}
+    - {id: anytime1024_45ms, set: {policy: {"kind": "anytime", "U": 10, "S_max": 1024, "deadline_s": 0.045}, mppi.S: 1024}}
   clock:
     - {id: LIVE, set: {clock: {"mode": "LIVE"}}}
   contention:

@@ -5,15 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tickjepa"
 version = "0.4.0.dev0"
-description = "Closed-loop MPPI with a learned latent dynamics model, timed on edge devices and summarised by a compute/latency/miss-rate envelope"
+description = "Measure the planning latency of learned-model MPC inside the running loop and replay it in simulation to predict crashes before you fly"
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "THIRD_PARTY.md"]
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Gard Laeskogen" }]
 # The package runs on Python 3.10+ (the Jetson Orin's JetPack 6 Python is 3.10).
 # The pinned lock (requirements-lock.txt) needs Python 3.12 or 3.13.
 requires-python = ">=3.10"
-# Ranges, not pins: the devices install their own torch builds (setup_orin.sh, setup_pi5.sh).
+# Ranges, not pins: the devices install their own torch builds (scripts/setup_orin.sh, scripts/setup_pi5.sh).
 # The exact versions tested on CPU are in requirements-lock.txt, and every one of them
 # satisfies these ranges (checked by the exporter's tests).
 dependencies = [

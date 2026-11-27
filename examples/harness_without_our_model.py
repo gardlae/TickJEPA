@@ -3,7 +3,7 @@
 
   python3 examples/harness_without_our_model.py                       # NominalPhysics, QUANTILE clock
   python3 examples/harness_without_our_model.py --model user          # the toy model defined below
-  python3 examples/harness_without_our_model.py --clock CONSTANT --trace data/timing-card/orin-nano/MAXN_SUPER/exact/<file>.csv
+  python3 examples/harness_without_our_model.py --clock CONSTANT --trace examples/timing-card/orin-nano/MAXN_SUPER/exact/<file>.csv
   python3 examples/harness_without_our_model.py --json                # one JSON summary line at the end
 
 What it shows

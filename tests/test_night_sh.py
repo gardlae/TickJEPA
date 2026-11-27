@@ -35,13 +35,13 @@ class TestNightSh(unittest.TestCase):
             fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
         self.logs = self.tmp / "runs-nights"
 
-    def _run(self, *args, decisions=None):
+    def _run(self, *args, decisions=None, timeout=300):
         env = dict(os.environ, PY=sys.executable)
         env["PATH"] = os.pathsep.join([str(self.bin), env.get("PATH", "")])
         if decisions is not None:
             env["NIGHT_DECISIONS"] = str(decisions)
         return subprocess.run(["bash", str(SCRIPT), *args, "--log-root", str(self.logs)], cwd=ROOT, env=env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, timeout=timeout)
 
     def _decisions(self, status, answer):
         p = self.tmp / "DECISIONS.md"
@@ -68,12 +68,12 @@ class TestNightSh(unittest.TestCase):
         self.assertNotIn("sudo", calls)
 
     def test_decision_gate(self):
-        plan = NIGHTS / "2026-11-25-orin.yaml"
-        p = self._run(str(plan), "--dry-run", decisions=self._decisions("open", ""))
+        plan = NIGHTS / "2026-11-27-orin-maxn.yaml"          # the D-068 night 3 (was 2026-11-25-orin.yaml, then -26; flown Fri Nov 27)
+        p = self._run(str(plan), "--dry-run", decisions=self._decisions("open", ""), timeout=1200)   # 7 sweep dry-runs
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("decision D-068 is 'open'", p.stdout)
         self.assertIn("would refuse", p.stdout)
-        p = self._run(str(plan), "--dry-run", decisions=self._decisions("answered", "(a) yes, as a sensitivity"))
+        p = self._run(str(plan), "--dry-run", decisions=self._decisions("answered", "(a) yes, as a sensitivity"), timeout=1200)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertIn("decision D-068 answered: (a)", p.stdout)
         self.assertIn("--plant-rt-min 0.95", p.stdout)
@@ -101,7 +101,9 @@ class TestNightSh(unittest.TestCase):
 
     def test_every_plan_file_is_readable(self):
         for plan in sorted(NIGHTS.glob("*.yaml")):
-            p = self._run(str(plan), "--dry-run")
+            # a sweep job's preflight runs `latmpc.sweep --dry-run` (about a minute per grid on this laptop under load):
+            # the 7-job re-fly plan needs more than the default 300 s
+            p = self._run(str(plan), "--dry-run", timeout=1200)
             self.assertEqual(p.returncode, 0, f"{plan.name}: {p.stdout}\n{p.stderr}")
             self.assertIn("== dry run:", p.stdout, plan.name)
 

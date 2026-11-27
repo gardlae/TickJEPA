@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate timing-card CSVs against examples/timing_card.schema.json (stdlib only).
 
-  python3 examples/validate_timing_card.py data/timing-card/            # every *.csv below, recursively
+  python3 examples/validate_timing_card.py examples/timing-card/            # every *.csv below, recursively
   python3 examples/validate_timing_card.py a.csv b.csv --quiet          # only failures and the summary
   python3 examples/validate_timing_card.py DIR --schema my.schema.json  # another schema file
 

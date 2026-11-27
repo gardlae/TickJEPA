@@ -2,9 +2,9 @@
 # L-10c: check the 100 Hz closed loop LIVE on the Orin (evidence for gate G2; this script makes
 # NO pass/fail judgement, it prints the numbers).
 #
-#   ./run_live_check.sh --dry-run                    # print the plan, run nothing, no sudo
-#   ./run_live_check.sh                              # current power mode, S in 128 256 512
-#   ./run_live_check.sh --modes "<id> <id>" --S "128 256 512" --seeds "0 1 2"
+#   scripts/run_live_check.sh --dry-run                    # print the plan, run nothing, no sudo
+#   scripts/run_live_check.sh                              # current power mode, S in 128 256 512
+#   scripts/run_live_check.sh --modes "<id> <id>" --S "128 256 512" --seeds "0 1 2"
 #
 # Per mode: (switch + settle), then configs/orin/live_exact.yaml (LIVE clock, CUDA, exact model,
 # Fixed(S, U=10), ~10 s) at each S. Appends one `episode` row per run to manifest.csv and keeps the
@@ -15,9 +15,9 @@
 # Written without a device. VERIFY on the device: the plant process keeps 1 ms ticks with the
 # pinning in the config (check `sim_overruns` in the log line), nvpmodel -q format.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
-PY="${PY:-python3}"
+PY="${PY:-$(if [ -n "${VIRTUAL_ENV:-}" ]; then echo "$VIRTUAL_ENV/bin/python"; elif [ -x "$PWD/.venv/bin/python" ]; then echo "$PWD/.venv/bin/python"; else echo python3; fi)}"
 DRY=0
 MODES=""
 S_LIST="128 256 512"

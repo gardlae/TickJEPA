@@ -229,15 +229,27 @@ def load_grid(grid: str | Path | Mapping) -> Grid:
 # --------------------------------------------------------------------------- manifest: done keys
 
 
-def done_keys(manifest_path: str | Path) -> set[str]:
-    """Keys of ``episode`` rows already in the manifest (``sweep_key=`` in notes)."""
+def done_keys(manifest_path: str | Path, plant_rt_min: float | None = None) -> set[str]:
+    """Keys of ``episode`` rows already in the manifest (``sweep_key=`` in notes).
+
+    ``plant_rt_min`` (PREREG A5 draft, ``--plant-rt-min``): a LIVE row whose plant did not keep real time
+    (:func:`latmpc.analysis.plant_rt.plant_rt_of` below the bound, or unknown) does not make its key done,
+    so the key is run again; a later row of the same key at or above the bound does. ``None`` (default):
+    every episode row counts, as before."""
     p = Path(manifest_path)
     if not p.exists():
         return set()
+    if plant_rt_min is not None:
+        from latmpc.analysis.plant_rt import plant_rt_of
     out = set()
     for r in _manifest.read_manifest(p):
-        if r.get("kind") == "episode":
-            out.update(_KEY_RE.findall(r.get("notes", "")))
+        if r.get("kind") != "episode":
+            continue
+        if plant_rt_min is not None and r.get("clock") == "LIVE":
+            rt = plant_rt_of(r)
+            if rt is None or not (rt >= plant_rt_min):     # unknown, slow, or NaN: not done
+                continue
+        out.update(_KEY_RE.findall(r.get("notes", "")))
     return out
 
 
@@ -483,11 +495,13 @@ def run_job(grid: Grid, job: Job, manifest_path: str | Path, log_dir: str | Path
 
 
 def run_share(grid: Grid, jobs: Sequence[Job], manifest_path: str | Path, log_dir: str | Path | None,
-              dry_run: bool = False, out=sys.stdout, neighbour_size: str = "s") -> dict:
-    """Run the jobs not yet in the manifest; one JSON line per job on ``out``. Returns counts."""
+              dry_run: bool = False, out=sys.stdout, neighbour_size: str = "s",
+              plant_rt_min: float | None = None) -> dict:
+    """Run the jobs not yet in the manifest; one JSON line per job on ``out``. Returns counts.
+    ``plant_rt_min``: see :func:`done_keys` (a slow-plant LIVE row does not count as done)."""
     counts = {"ran": 0, "skipped": 0, "failed": 0, "would_run": 0}
     for j in jobs:
-        if j.key in done_keys(manifest_path):
+        if j.key in done_keys(manifest_path, plant_rt_min):
             counts["skipped"] += 1
             print(json.dumps({"key": j.key, "point": j.label(), "status": "done"}), file=out)
             continue
@@ -521,13 +535,17 @@ def main(argv: Sequence[str] | None = None, out=sys.stdout) -> int:
     ap.add_argument("--worker", default=None, help="i/n: run jobs i, i+n, ... of the chunk")
     ap.add_argument("--dry-run", action="store_true", help="list the share's pending keys, run nothing")
     ap.add_argument("--threads", type=int, default=None, help="torch.set_num_threads before running")
+    ap.add_argument("--plant-rt-min", type=float, default=None,
+                    help="PREREG A5 draft: a LIVE row whose plant ran below this real-time factor (plant_rt in its "
+                         "notes, or sweep_T_s / (loop_unix1 - loop_unix0) for older rows) does not count as done, "
+                         "so its key runs again (0.95 re-runs every Orin row of Nov 19-22)")
     a = ap.parse_args(argv)
     if a.chunk is not None and not a.plan and a.plan_file is None:
         ap.error("--chunk needs --plan-file (write one with --plan --plan-file)")
     if a.plan and a.plan_file is None:
         ap.error("--plan needs --plan-file")
     grid = load_grid(a.grid)
-    done = done_keys(a.manifest)
+    done = done_keys(a.manifest, a.plant_rt_min)
     if a.plan:
         rows = _manifest.read_manifest(a.manifest) if Path(a.manifest).exists() else []
         cost = CostModel(rows, exclude_grid=grid.hash)
@@ -556,7 +574,7 @@ def main(argv: Sequence[str] | None = None, out=sys.stdout) -> int:
         import torch
         torch.set_num_threads(int(a.threads))
     share = worker_share(jobs, i, n)
-    counts = run_share(grid, share, a.manifest, a.log_dir, dry_run=a.dry_run, out=out)
+    counts = run_share(grid, share, a.manifest, a.log_dir, dry_run=a.dry_run, out=out, plant_rt_min=a.plant_rt_min)
     print(json.dumps({"grid": grid.name, "grid_hash": grid.hash, "chunk": k, "worker": f"{i}/{n}",
                       "n_share": len(share), **counts}), file=out)
     return 1 if counts["failed"] else 0

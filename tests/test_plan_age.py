@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SIM = ROOT / "results" / "exploratory" / "sim-cliff"
+SIM = ROOT / "scripts" / "cliff"
 HAVE_RESULTS = (SIM / "plan_age.json").is_file() and (SIM / "replan_period.json").is_file()
 
 
@@ -64,6 +64,7 @@ class Schedule(unittest.TestCase):
 @unittest.skipUnless(HAVE_RESULTS and (ROOT / "manifest.csv").is_file(), "results/exploratory not shipped")
 class Generators(unittest.TestCase):
     NAMES = ("plan_age_safe_ms", "plan_age_safe_rows", "plan_age_100ms", "plan_age_150_160ms", "plan_age_all_crash_ms",
+             "plan_age_first_full_ms", "plan_age_late_rows", "plan_age_100ms_from_latency",
              "replan100_zero_delay", "replan150_zero_delay", "replan_same_schedule", "plan_age_hold_160ms",
              "plan_age_hold_safe_ms", "plan_age_v1_160ms", "plan_age_v1_safe_ms", "plan_age_esc_zero_delay",
              "plan_age_esc_100ms", "plan_age_exact_safe_ms", "plan_age_exact_150_160ms", "plan_age_exact_all_crash_ms")
@@ -92,7 +93,10 @@ class Generators(unittest.TestCase):
         for series in ("jepa_p2/esc2/shift", "jepa_p2/esc2/hold", "jepa_p2/v1/shift", "exact/esc2/shift"):
             with self.subTest(series=series):
                 s = pa["by_age"][series]
-                self.assertLess(s["max_age_no_crash_ms"], s["min_age_all_crash_ms"])
+                self.assertLess(s["max_age_no_crash_ms"], s["first_full_crash_ms"])
+                self.assertLessEqual(s["first_full_crash_ms"], s["min_age_all_crash_ms"])
+                tail = {int(a): c for a, c in s["by_age"].items() if int(a) >= s["min_age_all_crash_ms"]}
+                self.assertTrue(all(c["crashed"] == c["n"] for c in tail.values()))  # every older age, not just one
 
     def test_same_schedule_rows_identical(self):
         chk = json.loads((SIM / "replan_period.json").read_text())["same_schedule_check"]

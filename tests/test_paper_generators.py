@@ -48,7 +48,7 @@ LEDGER = REPO / "notes" / "outputs" / "claims" / "LEDGER.md"
 TRACKED_MANIFEST = EXP / "manifest.csv"
 # R-03c: the public release ships neither paper/ nor the claim ledger (nor AGENTS.md), so the classes
 # that read them skip there; inside the research repository (AGENTS.md present) a missing paper folder still fails.
-IN_REPO = (REPO / "AGENTS.md").is_file()
+from tests._release import IN_REPO  # noqa: E402  (AGENTS.md at REPO, recognised as in tests/_release.py)
 HAVE_PAPER = (PAPER / "results-registry.yaml").is_file() and (PAPER / "tools" / "gen_results.py").is_file()
 NEEDS_PAPER = unittest.skipUnless(IN_REPO or HAVE_PAPER, "needs paper/ (not shipped in the release export)")
 NEEDS_PAPER_AND_LEDGER = unittest.skipUnless(

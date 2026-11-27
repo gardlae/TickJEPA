@@ -247,16 +247,34 @@ def stage_grids(stage: str, grids: Sequence[str]) -> tuple:
     return tuple(g for g in grids if stage == "sweep" or g.startswith("pilot_"))
 
 
-def confirmatory(raw: Sequence[Mapping], grids: Sequence[str]) -> tuple[list[dict], list[dict]]:
+_DEFAULT = object()
+#: A5 draft (D-064): when set to a number, ``confirmatory`` excludes LIVE rows whose plant ran below it
+#: (:func:`latmpc.analysis.plant_rt.plant_rt_of`). None = the frozen v1 rule (no plant check), the default.
+PLANT_RT_RULE: float | None = None
+
+
+def confirmatory(raw: Sequence[Mapping], grids: Sequence[str], plant_rt_min=_DEFAULT) -> tuple[list[dict], list[dict]]:
     """PREREG §1: ``kind=episode`` rows tagged ``prereg=v1`` whose ``sweep_grid=`` is one of ``grids``
     (frozen hashes, §7), from a clean tree. -> ``(rows, excluded)``; ``excluded`` lists only rows that
     carry ``prereg=v1`` and a frozen hash of ``grids`` but fail another check (``{"run_id", "reason"}``).
 
     The device protocol of §5 (clocks before and after, governor, threads) is recorded in the runs' status
     logs, not in the rows; this function cannot check it and the reports say so.
+
+    ``plant_rt_min`` (A5 draft): a LIVE row whose plant did not keep real time (realised rate below the bound,
+    or unknown) is excluded with the reason ``plant_rt=...``; default :data:`PLANT_RT_RULE` (None: no check).
+
+    First row per key (D-068, 2026-11-26): of several rows with the same ``sweep_grid`` and ``sweep_key`` only the
+    first in manifest order (the manifest is append-only, so the first recorded) is confirmatory; the later ones
+    (a re-fly, e.g. ``latmpc.sweep --plant-rt-min``) are excluded with the reason ``re-fly ...``. The check runs
+    after the plant-rate rule, so with ``plant_rt_min`` the first *real-time* row of a key is the one kept: the
+    re-fly rows enter only that declared sensitivity, never the pre-registered verdict.
     """
+    from latmpc.analysis.plant_rt import plant_rt_of
+    rt_min = PLANT_RT_RULE if plant_rt_min is _DEFAULT else plant_rt_min
     keep, excl = [], []
     want = set(grids)
+    seen: set[tuple[str, str]] = set()          # (sweep_grid, sweep_key) already kept: first row per key
     for r in raw:
         if r.get("kind") != "episode" or "prereg=v1" not in (r.get("notes") or ""):
             continue
@@ -266,6 +284,22 @@ def confirmatory(raw: Sequence[Mapping], grids: Sequence[str]) -> tuple[list[dic
         if (r.get("dirty") or "").strip().lower() == "true":
             excl.append({"run_id": r.get("run_id", ""), "reason": "dirty=true"})
             continue
+        if rt_min is not None and r.get("clock") == "LIVE":
+            rt = plant_rt_of(r)
+            if rt is None:
+                excl.append({"run_id": r.get("run_id", ""), "reason": f"plant_rt unknown (A5 needs >= {rt_min})"})
+                continue
+            if not (rt >= rt_min):           # also a NaN rate
+                excl.append({"run_id": r.get("run_id", ""), "reason": f"plant_rt={rt:.3f} < {rt_min} (A5: plant slower than real time)"})
+                continue
+        n = notes_of(r)
+        key = (n.get("sweep_grid", ""), n.get("sweep_key", ""))
+        if key[1]:
+            if key in seen:
+                excl.append({"run_id": r.get("run_id", ""),
+                             "reason": f"re-fly of sweep_key={key[1]} (D-068: the first row of a key is the confirmatory one)"})
+                continue
+            seen.add(key)
         keep.append(dict(r))
     return keep, excl
 
@@ -994,7 +1028,31 @@ def g3_outcome(results: Mapping, coverage: Mapping | None = None, escalation: bo
 
 
 def score_all(raw: Sequence[Mapping], stage: str, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
-              trace_base=None, trace_dirs: Sequence | None = None) -> dict:
+              trace_base=None, trace_dirs: Sequence | None = None, plant_rt_min: float | None = None,
+              plant_time: bool = False) -> dict:
+    """Every bet on ``stage``. A5-draft sensitivities (D-064), both off by default: ``plant_rt_min`` excludes
+    LIVE rows whose plant ran below the bound (the A5 rule); ``plant_time`` instead moves such rows to the
+    plant-time coordinates they were flown at (:func:`latmpc.analysis.plant_rt.plant_time_corrected`)."""
+    global PLANT_RT_RULE
+    from latmpc.analysis import plant_rt as _prt
+    readings_extra = []
+    if plant_time:
+        raw = _prt.plant_time_corrected(raw, trace_base)
+        readings_extra.append("A5 sensitivity (plant time): LIVE rows whose plant ran below "
+                              f"{_prt.PLANT_RT_MIN} x real time have lambda, p50/p95/p99 scaled by plant_rt and m "
+                              "re-counted against 10 ms / plant_rt from the per-tick log")
+    if plant_rt_min is not None:
+        readings_extra.append(f"A5 rule: LIVE rows whose plant ran below {plant_rt_min} x real time (or unknown) "
+                              "are not confirmatory")
+    prev = PLANT_RT_RULE
+    PLANT_RT_RULE = plant_rt_min
+    try:
+        return _score_all(raw, stage, n_boot, seed, trace_base, trace_dirs, readings_extra)
+    finally:
+        PLANT_RT_RULE = prev
+
+
+def _score_all(raw, stage, n_boot, seed, trace_base, trace_dirs, readings_extra=()) -> dict:
     res = {"L1": score_l1(raw, stage, n_boot=n_boot, seed=seed, trace_base=trace_base),
            "L2": score_l2(raw, stage, trace_base=trace_base),
            "L3": score_l3(raw, stage, n_boot=n_boot, seed=seed),
@@ -1004,7 +1062,8 @@ def score_all(raw: Sequence[Mapping], stage: str, n_boot: int = N_BOOT, seed: in
         res["L6"] = score_l6(raw, stage, n_boot=n_boot, seed=seed, trace_base=trace_base)
     except ImportError as e:   # latmpc.sweep needs torch
         res["L6"] = {"bet": "L6", "m0": "(arm)", "verdict": not_run(f"precision labels need latmpc.sweep: {e}")}
-    readings = READINGS + (ESC_READINGS if stage in ESC_STAGES else []) + (ESC2_READINGS if stage == ESC2 else [])
+    readings = (READINGS + (ESC_READINGS if stage in ESC_STAGES else []) + (ESC2_READINGS if stage == ESC2 else [])
+                + list(readings_extra))
     rep = {"stage": stage, "readings": readings, "results": res,
            "scorecard": scorecard(res),
            "coverage": coverage(raw, stage),
@@ -1036,6 +1095,18 @@ def _lodo_md(lp: Mapping, title: str) -> list[str]:
     return out
 
 
+def _excluded_md(excl) -> str:
+    """``<n> <why>, ...`` of ``confirmatory``'s exclusions, by reason (dirty tree; slow plant; plant rate unknown)."""
+    tally: dict = {}
+    for e in excl:
+        why = e.get("reason", "") if isinstance(e, Mapping) else str(e)
+        key = ("dirty tree" if why.startswith("dirty") else "slow plant (A5)" if why.startswith("plant_rt=")
+               else "plant rate unknown (A5)" if why.startswith("plant_rt unknown")
+               else "re-fly (first row per key kept, D-068)" if why.startswith("re-fly") else why)
+        tally[key] = tally.get(key, 0) + 1
+    return ", ".join(f"{n} {k}" for k, n in tally.items())
+
+
 def to_markdown(rep: Mapping, title: str) -> str:
     res = rep["results"]
     L = [f"# {title}", ""]
@@ -1055,7 +1126,7 @@ def to_markdown(rep: Mapping, title: str) -> str:
     if cov:
         L += ["", "Coverage (confirmatory rows / frozen jobs; a sweep includes its pilot's keys): " + ", ".join(
             f"{g} {v['rows']}/{v['jobs']}" for g, v in cov["grids"].items())
-              + (f". Excluded (dirty tree): {len(cov['excluded'])}" if cov.get("excluded") else "") + "."]
+              + (". Excluded: " + _excluded_md(cov["excluded"]) if cov.get("excluded") else "") + "."]
     L += ["", "Rows: confirmatory only (PREREG §1). " + rep["device_protocol"] + ".", "",
           "Readings of PREREG this code makes (overrule by amendment or decision):", ""]
     L += [f"- {x}" for x in rep["readings"]]
@@ -1170,16 +1241,29 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(here / "results"))
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--no-cost-model", action="store_true")
+    ap.add_argument("--plant-rt-min", type=float, default=None,
+                    help="A5 draft (D-064): exclude LIVE rows whose plant ran below this real-time factor; "
+                         "output files get the suffix _a5")
+    ap.add_argument("--plant-time", action="store_true",
+                    help="A5 sensitivity: score slow-plant LIVE rows at their plant-time coordinates instead; "
+                         "output files get the suffix _planttime")
     a = ap.parse_args(argv)
+    if a.plant_rt_min is not None and a.plant_time:
+        ap.error("--plant-rt-min and --plant-time are two different sensitivities; pass one")
     raw = read_manifest(a.manifest)
     tdirs = None if a.no_cost_model else [here / "traces" / "orin-nano" / m for m in ("mode0_jc", "mode2_jc")]
     tdirs = [d for d in (tdirs or []) if d.exists()] or None
     stage = ESC2 if a.esc2 else ESCALATION if a.escalation else a.stage
-    rep = score_all(raw, stage, n_boot=a.n_boot, trace_base=Path(a.manifest).resolve().parent, trace_dirs=tdirs)
+    rep = score_all(raw, stage, n_boot=a.n_boot, trace_base=Path(a.manifest).resolve().parent, trace_dirs=tdirs,
+                    plant_rt_min=a.plant_rt_min, plant_time=a.plant_time)
     name = {"pilot": "g3", "sweep": "prereg_scorecard", ESCALATION: "g3_escalation", ESC2: "g3_esc2"}[stage]
     title = {"pilot": "G3: PREREG v1 pilot scored against M0 (L-26)", "sweep": "PREREG v1 scorecard (sweep)",
              ESCALATION: "G3 after escalation: PREREG amendment A4 pilot scored against M0 (L-27, L-26 rules)",
              ESC2: "G3 on the in-between track: PREREG amendment A5 pilot scored against M0 (L-27, L-26 rules)"}[stage]
+    if a.plant_rt_min is not None:
+        name, title = name + "_a5", title + f" -- A5 draft: LIVE rows need plant_rt >= {a.plant_rt_min}"
+    if a.plant_time:
+        name, title = name + "_planttime", title + " -- A5 sensitivity: slow-plant rows at plant-time coordinates"
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.json").write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n", encoding="utf-8")

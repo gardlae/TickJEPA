@@ -27,6 +27,13 @@ from latmpc.timing.tegrastats import PowerSampler
 
 EXP = Path(__file__).resolve().parents[1]
 
+try:
+    import onnx  # noqa: F401
+    import onnxruntime  # noqa: F401
+    HAVE_ONNX = True
+except Exception:  # noqa: BLE001  (the optional `onnx` extra, as in test_export_cli.py)
+    HAVE_ONNX = False
+
 
 def tmpdir():
     d = tempfile.TemporaryDirectory()
@@ -214,6 +221,7 @@ class TestModelFactory(unittest.TestCase):
             m = mfac.build({"kind": "jepa"}, "cpu")
         self.check(m)
 
+    @unittest.skipUnless(HAVE_ONNX, "onnx/onnxruntime not installed")
     def test_onnxruntime(self):
         from latmpc.runtime import model_factory as mfac
         d, p = tmpdir()
@@ -266,9 +274,9 @@ class TestScripts(unittest.TestCase):
 
     def test_syntax(self):
         for s in self.SCRIPTS:
-            r = subprocess.run(["bash", "-n", str(EXP / s)], capture_output=True, text=True)
+            r = subprocess.run(["bash", "-n", str(EXP / "scripts" / s)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("set -euo pipefail", (EXP / s).read_text())
+            self.assertIn("set -euo pipefail", (EXP / "scripts" / s).read_text())
 
     def test_dry_run_runs_no_sudo(self):
         d, p = tmpdir()
@@ -283,7 +291,7 @@ class TestScripts(unittest.TestCase):
             env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"}
             for s, extra in (("run_timing_card.sh", ["--S", "128", "--U", "10", "--jetson-clocks"]),
                              ("run_live_check.sh", ["--S", "128 256"])):
-                r = subprocess.run(["bash", str(EXP / s), "--dry-run", "--modes", "3 0",
+                r = subprocess.run(["bash", str(EXP / "scripts" / s), "--dry-run", "--modes", "3 0",
                                     "--manifest", str(p / "m.csv"), "--traces-dir", str(p / "tr"), *extra],
                                    cwd=p, env=env, capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 0, r.stdout[-500:] + r.stderr[-500:])
@@ -294,7 +302,7 @@ class TestScripts(unittest.TestCase):
             self.assertFalse(marker.exists(), "a privileged command ran during --dry-run")
             self.assertFalse((p / "m.csv").exists())
             self.assertFalse((p / "tr").exists())
-        out = subprocess.run(["bash", str(EXP / "run_timing_card.sh"), "--dry-run", "--modes", "3",
+        out = subprocess.run(["bash", str(EXP / "scripts" / "run_timing_card.sh"), "--dry-run", "--modes", "3",
                               "--S", "128", "--U", "10", "--precisions", "fp32"],
                              capture_output=True, text=True).stdout
         self.assertIn("--backend torch-cuda", out)
@@ -328,7 +336,7 @@ class TestScripts(unittest.TestCase):
             with d:
                 env, state, log = self._fake_board(p)
                 own = (["--skip-doctor", "--U", "10"] if s == "run_timing_card.sh" else [])
-                r = subprocess.run(["bash", str(EXP / s), "--modes", "0 1", "--settle", "0", "--S", "128", *own,
+                r = subprocess.run(["bash", str(EXP / "scripts" / s), "--modes", "0 1", "--settle", "0", "--S", "128", *own,
                                     "--manifest", str(p / "m.csv"), "--traces-dir", str(p / "tr")],
                                    cwd=p, env=env, capture_output=True, text=True, timeout=120)
                 out = r.stdout + r.stderr
@@ -347,7 +355,7 @@ class TestScripts(unittest.TestCase):
             with d:
                 env, state, log = self._fake_board(p, query_output='echo "garbled"')
                 own = (["--skip-doctor", "--U", "10"] if s == "run_timing_card.sh" else [])
-                r = subprocess.run(["bash", str(EXP / s), "--modes", "0", "--settle", "0", "--S", "128", *own,
+                r = subprocess.run(["bash", str(EXP / "scripts" / s), "--modes", "0", "--settle", "0", "--S", "128", *own,
                                     "--manifest", str(p / "m.csv"), "--traces-dir", str(p / "tr")],
                                    cwd=p, env=env, capture_output=True, text=True, timeout=60)
                 self.assertEqual(r.returncode, 2, s + (r.stdout + r.stderr)[-400:])

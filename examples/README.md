@@ -7,7 +7,7 @@ Run these from the repository root (after `make venv`, or with `latmpc` importab
 ```bash
 python3 examples/harness_without_our_model.py                  # NominalPhysics, QUANTILE (p95) clock
 python3 examples/harness_without_our_model.py --model user     # a model you write yourself
-python3 examples/harness_without_our_model.py --clock CONSTANT --trace data/timing-card/orin-nano/MAXN_SUPER/exact/timing_plan_torch-cuda_fp32_S64_U10_20261114-105749.csv
+python3 examples/harness_without_our_model.py --clock CONSTANT --trace examples/timing-card/orin-nano/MAXN_SUPER/exact/timing_plan_torch-cuda_fp32_S64_U10_20261114-105749.csv
 ```
 
 The script flies three 2 s closed-loop episodes on the CPU, in about 5 to 10 s on a laptop. Each
@@ -33,16 +33,16 @@ not results.
 ## Timing cards as data
 
 A timing card holds one CSV per (S, U) cell, written by `latmpc.timing.recorder` (driven by
-`run_timing_card.sh` on a Jetson, by `run_device_point.sh` elsewhere, or by
+`scripts/run_timing_card.sh` on a Jetson, by `scripts/run_device_point.sh` elsewhere, or by
 `python -m latmpc.timing.cli`). `timing_card.schema.json` describes the columns: their order,
 types, ranges and allowed values, plus the file-level rules. The validator needs only the
 standard library:
 
 ```bash
-python3 examples/validate_timing_card.py data/timing-card/        # exit 0 = every CSV valid
+python3 examples/validate_timing_card.py examples/timing-card/        # exit 0 = every CSV valid
 ```
 
-`data/timing-card/orin-nano/MAXN_SUPER/` holds a sample card: a Jetson Orin Nano in the
+`examples/timing-card/orin-nano/MAXN_SUPER/` holds a sample card: a Jetson Orin Nano in the
 MAXN_SUPER power mode, recorded on 2026-11-14. It has 75 cells of 500 calls each, all through
 torch-cuda: `exact/` holds the exact model's whole plan calls in fp32 (15 cells), and `jepa_p2/`
 holds the JEPA model with the P2 prober, both `rollout` and `plan`, in fp32 and fp16 (60 cells).

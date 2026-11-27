@@ -874,8 +874,31 @@ def plan_age_safe_ms(rows, rid):
 
 
 def plan_age_safe_rows(rows, rid):
-    """Exploratory: JEPA runs crashed at oldest-plan ages up to 90 ms, in-between track, shift policy."""
-    return _of(_plan_age(rows, rid, "jepa_p2/esc2/shift", hi=90))
+    """Exploratory: JEPA runs crashed at oldest-plan ages up to the largest age with no crash, in-between track."""
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    hi = pa["by_age"]["jepa_p2/esc2/shift"]["max_age_no_crash_ms"]
+    if hi is None:
+        raise ValueError(f"{rid}: no age without a crash")
+    return _of(_plan_age(rows, rid, "jepa_p2/esc2/shift", hi=hi))
+
+
+def plan_age_first_full_ms(rows, rid):
+    """Exploratory: the first oldest-plan age (ms) at which every JEPA run crashed, in-between track."""
+    return _plan_age_summary(rows, rid, "jepa_p2/esc2/shift", "first_full_crash_ms")
+
+
+def plan_age_late_rows(rows, rid):
+    """Exploratory: JEPA runs crashed at every age from the first fully crashed one on, in-between track."""
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    c = pa["by_age"]["jepa_p2/esc2/shift"]["from_first_full"]
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", c["run_ids"])
+    return f"{c['crashed']} of {c['n']}", sorted(c["run_ids"])
+
+
+def plan_age_100ms_from_latency(rows, rid):
+    """Exploratory: JEPA crashes when the 100 ms age comes from latency (default replan, Lambda 5), in-between track;
+    compare replan100_zero_delay, the same age from slower replanning."""
+    return _plan_age_cell(rows, rid, "jepa_p2/esc2/shift/rt5", 5.0)
 
 
 def plan_age_100ms(rows, rid):
@@ -890,7 +913,7 @@ def plan_age_150_160ms(rows, rid):
 
 
 def plan_age_all_crash_ms(rows, rid):
-    """Exploratory: the smallest oldest-plan age (ms) from which every JEPA run crashed, in-between track."""
+    """Exploratory: the smallest oldest-plan age (ms) from which every tested older age crashed every JEPA run."""
     return _plan_age_summary(rows, rid, "jepa_p2/esc2/shift", "min_age_all_crash_ms")
 
 
@@ -957,7 +980,8 @@ def plan_age_exact_150_160ms(rows, rid):
 
 
 def plan_age_exact_all_crash_ms(rows, rid):
-    """Exploratory: the smallest oldest-plan age (ms) from which every exact-model run crashed."""
+    """Exploratory: the smallest oldest-plan age (ms) from which every tested older age crashed every exact-model
+    run (180 ms is also the oldest age tested for that model)."""
     return _plan_age_summary(rows, rid, "exact/esc2/shift", "min_age_all_crash_ms")
 
 

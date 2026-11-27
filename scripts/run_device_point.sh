@@ -2,10 +2,10 @@
 # Device point, protocol devpoint-v0 (V2 sprint, 2026-11-13): the SAME measurement on every compute
 # unit, so that points from different devices can share one (B, Lambda, m) plot.
 #
-#   ./run_device_point.sh --device-label rtx5080 --dry-run          # print the plan, run nothing
-#   ./run_device_point.sh --device-label rtx5080                    # GPU if torch sees one, else CPU
-#   ./run_device_point.sh --device-label orin-nano-cpu --torch-device cpu
-#   ./run_device_point.sh --device-label pi5 --skip-tests
+#   scripts/run_device_point.sh --device-label rtx5080 --dry-run          # print the plan, run nothing
+#   scripts/run_device_point.sh --device-label rtx5080                    # GPU if torch sees one, else CPU
+#   scripts/run_device_point.sh --device-label orin-nano-cpu --torch-device cpu
+#   scripts/run_device_point.sh --device-label pi5 --skip-tests
 #
 # Steps (each resumable: a cell whose trace or log exists is skipped; delete the file to redo it):
 #   1. unit tests (skip with --skip-tests); a failure is reported and written to run_info.txt.
@@ -37,9 +37,9 @@
 # These rows are a shakedown before PREREG.md is frozen: exploratory, never pooled into the
 # confirmatory sweep (D-046).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
-PY="${PY:-python3}"
+PY="${PY:-$(if [ -n "${VIRTUAL_ENV:-}" ]; then echo "$VIRTUAL_ENV/bin/python"; elif [ -x "$PWD/.venv/bin/python" ]; then echo "$PWD/.venv/bin/python"; else echo python3; fi)}"
 PROTOCOL="devpoint-v0"
 EXACT_DT="0.025"     # the exact model's substep, in the timing cells and in LIVE alike
 DRY=0
@@ -295,8 +295,8 @@ if [ "${#FAILED[@]}" -gt 0 ]; then
   echo "== INCOMPLETE: ${#FAILED[@]} failed step(s); re-run the same command to resume:"
   printf '   - %s\n' "${FAILED[@]}"
 fi
-echo "== to hand the rows to the builds (NOT run by this script):"
-echo "   git add manifest.csv $TRACES/$DEVICE"
-echo "   git commit -m \"device point $DEVICE ($MODE): timing + LIVE shakedown ($PROTOCOL)\""
-echo "   git pull --rebase origin main && git push origin HEAD:main"
+echo "== next: turn the LIVE episodes into an in-loop trace (README, \"Test your own computer\"):"
+echo "   python -m latmpc.timing.from_live --device $DEVICE --model exact --S <one of: $S_LIST>"
+
+echo "   then replay that trace with the REPLAY clock (README)"
 [ "${#FAILED[@]}" -eq 0 ]

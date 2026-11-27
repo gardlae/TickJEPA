@@ -2,7 +2,7 @@
 
   python3 -m unittest discover -s examples
 
-The Orin timing card is looked for in ``$TIMING_CARD_DIR``, then ``data/timing-card/orin-nano/MAXN_SUPER``
+The Orin timing card is looked for in ``$TIMING_CARD_DIR``, then ``examples/timing-card/orin-nano/MAXN_SUPER``
 (release tree) and ``experiments/latent-mpc/traces/orin-nano/MAXN_SUPER/timing`` (source repository),
 in this directory's parents; the test is skipped if none exists.
 """
@@ -25,7 +25,7 @@ if (HERE.parent / "latmpc").is_dir():          # release tree: latmpc/ beside ex
 
 import validate_timing_card as vtc  # noqa: E402
 
-CARD_REL = ("data/timing-card/orin-nano/MAXN_SUPER",
+CARD_REL = ("examples/timing-card/orin-nano/MAXN_SUPER",
             "experiments/latent-mpc/traces/orin-nano/MAXN_SUPER/timing")
 HEADER = "latency_s,S,U,t,device,device_mode,precision,backend,what,call"
 GOOD_ROWS = ["0.0071,512,10,0.0,orin-nano,MAXN_SUPER,fp16,tensorrt,plan,0",

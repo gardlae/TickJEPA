@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Set up latent-mpc on a Jetson Orin Nano (JetPack 6.2.x). Idempotent; safe to re-run. (WP A-03)
 #
-#   ./setup_orin.sh              install: apt prerequisites and cuSPARSELt (sudo, asks once if needed),
+#   scripts/setup_orin.sh              install: apt prerequisites and cuSPARSELt (sudo, asks once if needed),
 #                                venv, torch (+ cuSOLVER 11.7 if needed), onnxruntime-gpu, requirements, unit tests
-#   ./setup_orin.sh --dry-run    print the plan; installs, creates and writes nothing
-#   ./setup_orin.sh --check      report versions only: no venv creation, no pip, no apt, no sudo
-#   ./setup_orin.sh --no-tests   skip the unit tests at the end
+#   scripts/setup_orin.sh --dry-run    print the plan; installs, creates and writes nothing
+#   scripts/setup_orin.sh --check      report versions only: no venv creation, no pip, no apt, no sudo
+#   scripts/setup_orin.sh --no-tests   skip the unit tests at the end
 #
 # Ends by printing the --python path to pass to runner/install_device_runner.sh.
 #
@@ -93,7 +93,7 @@
 set -euo pipefail
 
 CALLER_DIR="$(pwd)"   # relative *_ARCHIVE paths are the caller's
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 LM_DIR="$(pwd -P)"
 
 MODE=install
@@ -479,7 +479,7 @@ if [ "$MODE" = check ]; then
     echo "check: NOT A JETSON (report only; nothing to fix here)"; exit 0
   fi
   if [ "$READY" = 1 ]; then echo "check: ready (L4T ok=$L4T_OK)"; exit 0; fi
-  echo "check: NOT READY: run ./setup_orin.sh"; exit 1
+  echo "check: NOT READY: run scripts/setup_orin.sh"; exit 1
 fi
 
 if [ "$MODE" = dry ]; then echo "dry run: nothing was installed, created or written."; fi

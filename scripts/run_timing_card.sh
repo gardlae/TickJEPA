@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # L-10c: record the whole Orin timing card (HARDWARE-RUNBOOK steps 2-6) with one command.
 #
-#   ./run_timing_card.sh --dry-run                       # print the plan, run nothing, no sudo
-#   ./run_timing_card.sh                                 # current power mode only
-#   ./run_timing_card.sh --modes "<id> <id>"             # IDs from `python3 -m latmpc.timing.doctor`
-#   ./run_timing_card.sh --precisions "fp32 fp16 int8" --S "128 256 512 1024" --U "10 20"
-#   ./run_timing_card.sh --modes "<id>" --model jepa_p2          # L-39: the P2-prober JEPA (untrained)
+#   scripts/run_timing_card.sh --dry-run                       # print the plan, run nothing, no sudo
+#   scripts/run_timing_card.sh                                 # current power mode only
+#   scripts/run_timing_card.sh --modes "<id> <id>"             # IDs from `python3 -m latmpc.timing.doctor`
+#   scripts/run_timing_card.sh --precisions "fp32 fp16 int8" --S "128 256 512 1024" --U "10 20"
+#   scripts/run_timing_card.sh --modes "<id>" --model jepa_p2          # L-39: the P2-prober JEPA (untrained)
 #
 # Per mode: sudo nvpmodel -m <id>, settle, idle baseline, torch-cuda rollout + plan, TensorRT
 # rollout (int8 only if calibration files exist). Traces: traces/<device>/mode<id>/, rows: manifest.csv.
@@ -25,9 +25,9 @@
 # Written without a device. VERIFY on the device: nvpmodel -q output format, `jetson_clocks --store/--restore`,
 # that `sudo nvpmodel -m` needs no reboot or prompt. Nothing here commits or pushes.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
-PY="${PY:-python3}"
+PY="${PY:-$(if [ -n "${VIRTUAL_ENV:-}" ]; then echo "$VIRTUAL_ENV/bin/python"; elif [ -x "$PWD/.venv/bin/python" ]; then echo "$PWD/.venv/bin/python"; else echo python3; fi)}"
 DRY=0
 MODES=""
 PRECISIONS="fp32 fp16 int8"

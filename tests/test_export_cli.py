@@ -23,9 +23,9 @@ CKPT = ROOT / "weights" / "ckpt" / "g1cpu-jepa-s0.pt"
 CKPT_P2 = ROOT / "weights" / "ckpt" / "g1cpu-jepa_p2-s0.pt"
 MB = 1e6
 ONNX_DIR, CALIB_DIR = ROOT / "weights" / "onnx", ROOT / "weights" / "calib"
-# Inside the research repository these weights are tracked, so a missing file must fail, not skip. AGENTS.md is never
-# exported (collaboration/tools/release/allowlist.txt), so it marks the research repo.
-IN_REPO = (ROOT.parents[1] / "AGENTS.md").is_file()
+# Inside the research repository these weights are tracked, so a missing file must fail, not skip (tests/_release.py
+# says how the research repo is recognised).
+from tests._release import IN_REPO  # noqa: E402
 
 
 def _absent(*paths: Path) -> str:

@@ -1,6 +1,6 @@
 """EXPLORATORY (2026-11-25 night): is the lateness cliff the replan period or the 50 ms model step?
 
-    python3 results/exploratory/sim-cliff/replan_period.py [--manifest manifest.csv] [--out-dir DIR]
+    python3 scripts/cliff/replan_period.py [--manifest manifest.csv] [--out-dir DIR]
 
 Reads the clean jepa_p2 rows of three constant-latency grids on the in-between track (device_name sim-cpu, notes
 ``exploratory=sim-cliff``), all at fixed S 128-512 (above the sample cliff):

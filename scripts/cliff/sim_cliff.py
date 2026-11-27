@@ -1,7 +1,7 @@
 """EXPLORATORY (2026-11-25): the crash cliff measured in simulation, with no hardware (CRASH-PREDICTOR-V2.md,
 improvements 1b and 3).
 
-    python3 results/exploratory/sim-cliff/sim_cliff.py [--manifest manifest.csv] [--out-dir DIR]
+    python3 scripts/cliff/sim_cliff.py [--manifest manifest.csv] [--out-dir DIR]
 
 Reads the rows of the exploratory grids configs/exploratory/cliff_*.yaml (device_name sim-cpu, notes
 ``exploratory=sim-cliff``) and tabulates, per track:
@@ -31,7 +31,7 @@ import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LM = HERE.parents[2]
+LM = HERE.parents[1]
 
 
 def notes_of(r: dict) -> dict:

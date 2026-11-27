@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """End-to-end CPU smoke test of the harness (`make smoke`). Target: well under 10 minutes on 2 CPUs.
 
-  python3 tools/smoke.py [--keep]
+  python3 scripts/smoke.py [--keep]
 
 Runs the public command-line tools, in order, on a tiny problem, and writes everything
-(data, checkpoint, logs, a scratch manifest) into a temporary directory. The tracked
+(data, checkpoint, logs, a scratch manifest) into a temporary directory. The root
 manifest.csv is never touched. Steps:
 
   1. data      generate a tiny training set (10 vehicles x 3 s)          latmpc.data.gen

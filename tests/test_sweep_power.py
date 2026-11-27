@@ -71,9 +71,13 @@ class Cadence(unittest.TestCase):
             tr = ck.read_trace(path)
             self.assertEqual(tr.meta["comments"], {"cadence_s": "0.02"})
             self.assertEqual(len(tr), 6)
-            gaps = np.diff(tr.t)
-            self.assertTrue((gaps >= 0.02 - 1e-4).all(), gaps)
-            self.assertTrue((gaps < 0.035).all(), gaps)       # on the grid, not later
+            # Starts sit on the grid from the first call (recorder._Cadence): call k never starts before k periods,
+            # and is late by less than one period (no grid point skipped). Checked against the grid, not per gap: a
+            # sleep that overshoots by 0.2 ms shortens the next gap by as much, which is on the grid but failed under load.
+            late = tr.t - tr.t[0] - 0.02 * np.arange(len(tr))
+            self.assertTrue((late >= -1e-4).all(), late)
+            self.assertTrue((late < 0.015).all(), late)       # on the grid, not later
+            self.assertTrue((np.diff(tr.t) > 0.01).all(), np.diff(tr.t))
             self.assertIn("cadence_s=0.02", row["notes"])
 
     def test_default_unchanged(self):

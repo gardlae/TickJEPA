@@ -207,7 +207,7 @@ def fig_plan_age(by_age: dict, out, formats: Sequence[str] = FORMATS, name: str 
         if not drawn:
             _empty(ax, "no plan-age rows")
             return _save(fig, out, name, formats)
-        ax.set_xlabel("oldest plan executed (ms): replan interval + latency")
+        ax.set_xlabel("oldest plan executed (ms): realised call interval + latency")
         ax.set_ylabel("fraction of runs crashed")
         ax.set_ylim(-0.03, 1.03)
         ax.set_xlim(40, PLAN_AGE_MAX_MS)

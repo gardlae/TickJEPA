@@ -33,7 +33,7 @@ For a numerical result, also give the run's `manifest.csv` row (run ID, config h
 5. Mark choices that are not taken from a cited source with `[assume]` in the docstring, as the
    existing modules do, and add the source of any method to `docs/PROVENANCE.md`.
 6. Do not add code copied from other projects without checking that its licence is compatible
-   with Apache-2.0 and recording it in `THIRD_PARTY.md`.
+   with the MIT licence and recording it in `docs/THIRD_PARTY.md`.
 
 ## Checks
 
@@ -54,5 +54,5 @@ errors, and a change may lower their number but not raise it.
 
 ## Licence
 
-By contributing you agree that your contribution is licensed under the Apache License 2.0, the
-licence of this repository (section 5 of `LICENSE`).
+By contributing you agree that your contribution is licensed under the MIT licence of this
+repository (`LICENSE`).

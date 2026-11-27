@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Set up latent-mpc on a Raspberry Pi 5 (64-bit Raspberry Pi OS). CPU only. Idempotent. (WP A-03)
 #
-#   ./setup_pi5.sh              venv, torch (CPU), onnxruntime and requirements, unit tests
-#   ./setup_pi5.sh --dry-run    print the plan; installs, creates and writes nothing
-#   ./setup_pi5.sh --check      report versions only: no venv creation, no pip
-#   ./setup_pi5.sh --no-tests   skip the unit tests at the end
+#   scripts/setup_pi5.sh              venv, torch (CPU), onnxruntime and requirements, unit tests
+#   scripts/setup_pi5.sh --dry-run    print the plan; installs, creates and writes nothing
+#   scripts/setup_pi5.sh --check      report versions only: no venv creation, no pip
+#   scripts/setup_pi5.sh --no-tests   skip the unit tests at the end
 #
 # Usually not needed by hand: the device runner's `job:pi5_setup` (runner/jobs/pi5_setup.sh) creates
 # the same venv over ssh from the Orin. This script is for a Pi with its own clone of the repo.
@@ -27,7 +27,7 @@
 # 4. numpy, pyyaml, h5py, onnx from PyPI [unverified]: aarch64 cp311 wheels assumed.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 MODE=install
 TESTS=1
@@ -135,7 +135,7 @@ if [ "$MODE" = check ]; then
   if [ "$VENV_OK" = 1 ] && "$VPY" -c "import torch, onnxruntime, numpy, yaml, h5py, onnx" 2>/dev/null; then
     echo "check: ready"; exit 0
   fi
-  echo "check: NOT READY: run ./setup_pi5.sh (or queue job:pi5_setup on the Orin)"; exit 1
+  echo "check: NOT READY: run scripts/setup_pi5.sh (or queue job:pi5_setup on the Orin)"; exit 1
 fi
 if [ "$MODE" = dry ]; then echo "dry run: nothing was installed, created or written."; fi
 echo "Next: $VPY -m latmpc.timing.cli --backend onnxruntime --device pi5 --help"

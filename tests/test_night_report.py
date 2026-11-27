@@ -15,6 +15,7 @@ import yaml
 
 from latmpc.analysis import night_report as nr
 from latmpc.manifest import COLUMNS
+from tests._release import needs  # noqa: E402
 
 EXP = Path(__file__).resolve().parents[1]
 NIGHTS = EXP / "nights"
@@ -303,6 +304,7 @@ class TestLoadPlan(Fixture):
         grid = nr.report(unchecked, rows, {"esc2_pilot_pi5": GRID}, now=NOW)["jobs"][0]
         self.assertEqual((grid["clocks"], grid["clocks_off"]), ({"scaling": 3}, 0))
 
+    @needs("nights")
     def test_real_night_plans_load(self):
         files = sorted(NIGHTS.glob("*.yaml"))
         self.assertTrue(files, f"no plan files under {NIGHTS}")

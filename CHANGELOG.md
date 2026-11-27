@@ -6,6 +6,22 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Licence: MIT instead of Apache-2.0, so the code is as easy to reuse as possible.
+- Layout: the device scripts, the smoke test and the plan-age analysis are in `scripts/`; the
+  sample timing card is in `examples/timing-card/`; the licences of the dependencies are in
+  `docs/THIRD_PARTY.md`.
+- README: shorter, problem first, with an animation of the plan-age crash and the cliff figure
+  (`scripts/make_media.py`); the full findings moved to `docs/RESULTS.md` and the device setup to
+  `docs/HARDWARE.md`.
+- `make venv` finds `python3.13` or `python3.12` on its own; the device scripts use `.venv` when
+  it exists.
+
+### Removed
+
+- Configs nothing in the release reads (unused training and device variants).
+
 ## [0.4.0.dev0] - 2026-11-25 (draft 3, review copy)
 
 ### Added

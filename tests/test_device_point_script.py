@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "run_device_point.sh"
+SCRIPT = ROOT / "scripts" / "run_device_point.sh"
 
 
 @unittest.skipUnless(shutil.which("bash"), "needs bash")

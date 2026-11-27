@@ -734,6 +734,9 @@ class TestPreregEscalation(unittest.TestCase):
             r["notes"] = r["notes"].replace(f"sweep_grid={v1[g]}", f"sweep_grid={esc['esc_' + g]}")
             r["run_id"] = r["run_id"] + (f"-{contention}" if contention else "")
             r["contention"] = contention
+            if contention:   # a real sweep key hashes the whole point, contention included: another contention level is
+                # another key (prereg.confirmatory keeps the first row per key, D-068)
+                r["notes"] = r["notes"].replace("sweep_key=k", f"sweep_key=k{contention}", 1)
             out.append(r)
         return out
 
@@ -1049,8 +1052,13 @@ class TestEsc2Grids(unittest.TestCase):
         cls.grids = {n: load_grid(FROZEN / f"{n}.yaml") for n in MID}
 
     def test_generator_regenerates_the_frozen_files(self):
+        import re
         from latmpc.analysis.sealed_any import A6_GRID_JOBS      # A6's A5-track laptop grids: test_sealed_any.py
-        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml") if p.stem not in A6_GRID_JOBS),
+        # A7's grids (the replan-period cliff and its robustness runs R1-R10) are frozen by their own hash rows in
+        # configs/PREREG-A7-draft.md, not generated from the esc_ grids.
+        draft = FROZEN.parent / "PREREG-A7-draft.md"
+        a7 = set(re.findall(r"`configs/prereg/(esc2_[^`]+)\.yaml`", draft.read_text())) if draft.exists() else set()
+        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml") if p.stem not in A6_GRID_JOBS and p.stem not in a7),
                          sorted(MID))
         self.assertEqual(tuple(self.gen.esc2_name(n) for n in self.gen.ESC_NAMES), MID)
         with open(os.devnull, "w") as dn, mock.patch("sys.stdout", dn):

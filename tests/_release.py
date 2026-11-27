@@ -13,7 +13,9 @@ import unittest
 from pathlib import Path
 
 EXP = Path(__file__).resolve().parents[1]          # experiments/latent-mpc in the research repository, the root of a release
-IN_REPO = (EXP.parents[1] / "AGENTS.md").is_file()
+# The package sits at experiments/latent-mpc in the research repository. An export under <repo>/release/<name> also has
+# the research AGENTS.md two levels up, so the folder name is checked too (else the skips are off in an in-place export).
+IN_REPO = EXP.parent.name == "experiments" and (EXP.parents[1] / "AGENTS.md").is_file()
 
 
 def needs(*rel: str):

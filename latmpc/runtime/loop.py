@@ -68,6 +68,12 @@ PREREG A4 / D-064 (2026-11-22): the plant process integrates with :class:`latmpc
 numpy twin (same integrator, agrees to about 1e-14), because QuadSim's per-op torch cost on the Jetson made a 10 ms
 tick take 23 ms at 15W-jc and the plant ran 2.3x slower than real time. LIVE rows' notes add
 ``plant_impl=numpy; sim_overruns=<n>`` (n = ticks that ended after the next tick was due).
+Plant timing (2026-11-22, the same fault from the manifest side): every LIVE row's notes also get ``plant_rt``
+(= simulated seconds / wall seconds from the start of tick 0 to the start of the last tick; exactly 1.00 when every
+tick started on schedule, below 1 when the plant fell behind, 0.43-0.50 on every Orin row of Nov 19-22) and
+``plant_step_p50_s`` / ``plant_step_p95_s`` / ``plant_step_max_s`` (one tick's ``step`` wall time), from header
+slots 11-14 of the shared block. Rows before this change have no such keys; :func:`latmpc.analysis.plant_rt.plant_rt_of`
+recovers their rate from ``loop_unix0/1`` and ``sweep_T_s``. Non-LIVE clocks (:func:`_run_trace`) keep ``QuadSim``.
 
 Choices where DESIGN is silent, each [assume]
 ---------------------------------------------
@@ -410,7 +416,7 @@ class EpisodeResult:
 # --------------------------------------------------------------------------- shared memory (LIVE)
 
 (_H_TICK, _H_SEQ, _H_PLANU, _H_PLANTICK, _H_READY, _H_GO, _H_START, _H_DONE, _H_OVERRUN,
- _H_AFF_SIM, _H_ERR) = range(11)
+ _H_AFF_SIM, _H_ERR, _H_T_END, _H_STEP_P50, _H_STEP_P95, _H_STEP_MAX) = range(15)   # 11-14: plant timing
 _HDR_N = 16
 
 
@@ -451,6 +457,7 @@ def _sim_worker(name: str, n: int, Umax: int, params: QuadParams, x0: np.ndarray
             sim.step(hover, TICK_DT)             # warm up, then restart from x0
             xk = sim.reset(x0)
             v.xlog[0] = xk
+            step_s = np.empty(n)
             v.hdr[_H_READY] = 1.0
             while v.hdr[_H_GO] == 0.0:
                 time.sleep(1e-3)
@@ -467,6 +474,8 @@ def _sim_worker(name: str, n: int, Umax: int, params: QuadParams, x0: np.ndarray
                     if left > 1.5e-3:
                         time.sleep(left - 1e-3)
                 v.hdr[_H_TICK] = float(k)
+                if k == n - 1:
+                    v.hdr[_H_T_END] = time.perf_counter()   # start of the last tick (= start + (n-1) dt at real time)
                 adopted = False
                 s1 = v.hdr[_H_SEQ]
                 if s1 != seq and int(s1) % 2 == 0:
@@ -479,11 +488,17 @@ def _sim_worker(name: str, n: int, Umax: int, params: QuadParams, x0: np.ndarray
                 last_a = a
                 v.alog[k] = a
                 v.ptick[k] = float(plan_tick if plan_act is not None else -1)
+                t_step = time.perf_counter()
                 xk = sim.step(a, TICK_DT)
                 v.xlog[k + 1] = xk
-                if time.perf_counter() > target + TICK_DT:
+                t_now = time.perf_counter()
+                step_s[k] = t_now - t_step
+                if t_now > target + TICK_DT:
                     overruns += 1
             v.hdr[_H_OVERRUN] = float(overruns)
+            v.hdr[_H_STEP_P50] = float(np.percentile(step_s, 50))
+            v.hdr[_H_STEP_P95] = float(np.percentile(step_s, 95))
+            v.hdr[_H_STEP_MAX] = float(step_s.max())
             v.hdr[_H_TICK] = float(n)
         except BaseException:
             v.hdr[_H_ERR] = 1.0
@@ -739,6 +754,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
                         + (f"; loop_unix0={info['loop_unix0']:.3f}; loop_unix1={info['loop_unix1']:.3f}"
                            f"; plant_impl=numpy; sim_overruns={info.get('sim_overruns', '')}"   # A4 / D-064
                            if "loop_unix1" in info else "")
+                        + plant_notes(info)
                         + _cuda_notes(planner, info) + stage_notes(planner, info)
                         + ("; fast_step=1" if cfg.fast_step else "")
                         + ("; trt_sync=0" if getattr(planner, "fast_trt_nosync", False) else "")
@@ -748,6 +764,15 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
                         + f"; planner={planner_name}"}       # L-10h: the planner stack, on every row
         res.manifest_row = _manifest.append_row(row, manifest_path, cfg=row_cfg)
     return res
+
+
+def plant_notes(info: dict) -> str:
+    """The LIVE plant process's realised rate and step times as notes (``""`` for non-LIVE rows, which charge a
+    trace); ``plant_impl`` and ``sim_overruns`` are written beside ``loop_unix`` (module docstring "Plant timing")."""
+    if not info.get("live") or "plant_rt" not in info:
+        return ""
+    return (f"; plant_rt={info['plant_rt']:.3f}; plant_step_p50_s={info['plant_step_p50_s']:.5f}"
+            f"; plant_step_p95_s={info['plant_step_p95_s']:.5f}; plant_step_max_s={info['plant_step_max_s']:.5f}")
 
 
 def _episode_power(power, info: dict) -> tuple[float | None, str]:
@@ -791,7 +816,7 @@ def _run_trace(*, model, planner, cfg, policy, budget, clock, plan_ref, params, 
             x_hist, a_hist = build_history(xs, acts, k, H, hover)
             U = int(budget.U)
             if anytime:
-                S = clock.samples_fit(call, deadline_s, U, int(budget.S), int(cfg.chunk))
+                S = clock.samples_fit(call, policy.plan_deadline(deadline_s), U, int(budget.S), int(cfg.chunk))
                 pol = Fixed(S, U)
             else:
                 pol = policy
@@ -899,7 +924,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
                 seed_hover_warm_start(planner, hover, max(int(budget.U), int(cfg.U)))
             try:
                 plan, pinfo = planner.plan(x_hist, a_hist, _call_window(plan_ref, k, int(budget.U), a_hist, H, arm, info),
-                                           deadline_s if budget.anytime else None, policy)
+                                           policy.plan_deadline(deadline_s) if budget.anytime else None, policy)
             except FloatingPointError:
                 # A2 (2026-11-19): every rollout cost non-finite. On the Orin GPU at Lambda ~ 16 a crashed plant
                 # drifts until every rollout overflows, and the error used to drop the episode (no row), which
@@ -957,6 +982,13 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
             raise RuntimeError("plant process raised")
         xs, acts, ptick = v.xlog.copy(), v.alog.copy(), v.ptick.copy()
         info["sim_overruns"] = int(v.hdr[_H_OVERRUN])
+        # the plant's realised rate (simulated s / wall s from the start of tick 0 to the start of tick n-1;
+        # exactly 1.00 when every tick started on schedule) and step cost (module docstring "Plant timing")
+        t_start, t_end = float(v.hdr[_H_START]), float(v.hdr[_H_T_END])
+        info["plant_rt"] = ((n - 1) * TICK_DT) / (t_end - t_start) if n > 1 and t_end > t_start else float("nan")
+        info["plant_step_p50_s"] = float(v.hdr[_H_STEP_P50])
+        info["plant_step_p95_s"] = float(v.hdr[_H_STEP_P95])
+        info["plant_step_max_s"] = float(v.hdr[_H_STEP_MAX])
     finally:
         if proc.is_alive():
             proc.join(timeout=5)
@@ -1093,7 +1125,8 @@ def run_from_config(path: str | Path, manifest_path: str | Path | None = None,
             m[key] = tuple(m[key])
     cfg = MPPIConfig(**m)
     pol = c.get("policy", {"kind": "fixed", "S": cfg.S, "U": cfg.U})
-    policy = Anytime(pol["U"], pol.get("S_max")) if pol["kind"] == "anytime" else Fixed(pol["S"], pol["U"])
+    policy = (Anytime(pol["U"], pol.get("S_max"), pol.get("deadline_s")) if pol["kind"] == "anytime"
+              else Fixed(pol["S"], pol["U"]))
     cc = c.get("clock", {"mode": "CONSTANT", "synth": {"n": 100, "lam": 0.8, "m": 0.02, "mean_run": 2.0}})
     if cc["mode"].upper() == "LIVE":
         clock = ck.LiveClock()

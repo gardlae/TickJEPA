@@ -396,8 +396,10 @@ class TestA6Rows(unittest.TestCase):
         self.assertNotIn("dp1", rec["train_run_ids"])
 
     def test_description_model_drops_a_constant_regressor(self):
-        rows = [dict(r, model="exact", run_id=r["run_id"] + "e", miss_rate="1.0") for r in self._rows()
-                if r["device"] != "pi5"]
+        rows = [dict(r, model="exact", run_id=r["run_id"] + "e", miss_rate="1.0",
+                     # another model is another sweep key (prereg.confirmatory keeps the first row per key, D-068)
+                     notes=r["notes"].replace(f"sweep_key=k{r['run_id']}", f"sweep_key=k{r['run_id']}e"))
+                for r in self._rows() if r["device"] != "pi5"]
         rec = SX.seal([r for r in self._rows() if r["device"] != "pi5"] + rows, "rtx5070")
         self.assertEqual(rec["description"]["exact"]["features_dropped"], ["m"])
         self.assertEqual(rec["description"]["exact"]["fit"]["names"], ["intercept", "log_B", "log_lambda"])
@@ -1085,6 +1087,7 @@ class TestCrashUninformative(unittest.TestCase):
 class TestOutsideProtocol(unittest.TestCase):
     """D-067: the loaded pilot_laptop_cpu chunk (60 rows of 3cf82b61) is set aside by run ID."""
 
+    @needs("results/prereg/a6_outside_protocol.json")
     def test_file_lists_the_chunk(self):
         from latmpc.analysis.sealed_any import outside_protocol_ids
         ids = outside_protocol_ids()
@@ -1144,7 +1147,10 @@ class TestEsc2Track(unittest.TestCase):
                 hits = SX.discover_traces("rtx5080", model, d, "esc2")
                 self.assertEqual(len(hits), len(SX.TRACE_S), model)
                 self.assertTrue(all(h.parts[-4] == mode and h.parts[-2] == model and "_U10_" in h.name for h in hits))
-        # the repository's traces: one fp32 U10 file per S for both models (the seal's timing-only predictions)
+
+    @needs("traces/rtx5080")
+    def test_a7_rtx5080_traces_in_the_repository(self):
+        """The repository's traces: one fp32 U10 file per S for both models (the seal's timing-only predictions)."""
         for model in (P.PRIMARY_MODEL,) + tuple(SX.DESCRIPTION_MODELS):
             hits = SX.discover_traces("rtx5080", model, LM, "esc2")
             self.assertEqual([int(h.name.split("_S")[1].split("_")[0]) for h in hits], list(SX.TRACE_S), model)
