@@ -1,10 +1,10 @@
-"""Budget policies for the MPPI planner (DESIGN §3.4).
+"""Budget policies for the MPPI planner.
 
 A policy tells :meth:`latmpc.plan.mppi.MPPI.plan` how many samples ``S`` and
 how long a horizon ``U`` to use on one call, and whether the sample count is
 fixed or decided by the wall clock (anytime mode).
 
-Implemented here: :class:`Fixed` and :class:`Anytime` (L-08).
+Implemented here: :class:`Fixed` and :class:`Anytime`.
 
 Choices where DESIGN is silent, each [assume]
 ---------------------------------------------
@@ -79,7 +79,7 @@ class Fixed(BudgetPolicy):
 
 class Anytime(BudgetPolicy):
     """Horizon ``U``; samples in chunks of ``cfg.chunk`` until the deadline is near
-    (DESIGN §3.4) or ``S_max`` samples (default ``cfg.S``) are done.
+    or ``S_max`` samples (default ``cfg.S``) are done.
 
     ``deadline_s`` (2026-11-22, exploratory): the deadline the planner stops for, instead of the loop's
     10 ms tick deadline. The L4 pilot showed the 10 ms stop rule never adapts on a steady device and buys

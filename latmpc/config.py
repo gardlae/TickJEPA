@@ -1,4 +1,4 @@
-"""Dataclass configs, YAML load/save and a stable config hash (DESIGN §2).
+"""Dataclass configs, YAML load/save and a stable config hash.
 
 Work packages subclass :class:`BaseConfig` with their own fields. Nested
 dataclass fields and tuple fields are restored from YAML using the field type
@@ -38,7 +38,7 @@ class BaseConfig:
 def to_dict(cfg: Any) -> Any:
     """Plain, JSON/YAML-safe structure: dataclasses -> dicts, tuples -> lists.
 
-    A config class may list field names in ``SERIALISE_OMIT_IF_FALSE`` (L-53): those keys are left out
+    A config class may list field names in ``SERIALISE_OMIT_IF_FALSE``: those keys are left out
     while their value is falsy, at any nesting depth (so in every hash and YAML that contains the class),
     and ``from_dict`` restores the default. Adding such a field keeps existing hashes and files unchanged."""
     if dataclasses.is_dataclass(cfg) and not isinstance(cfg, type):

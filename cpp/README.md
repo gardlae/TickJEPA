@@ -1,4 +1,4 @@
-# latmpc_cpp: C++ MPPI core (L-10fa, L-10fb; D-026 b step 1)
+# latmpc_cpp: C++ MPPI core
 
 Fixed-budget MPPI step in C++ with the same arithmetic as the reference path of
 `latmpc.plan.mppi.MPPI.plan`, an abstract `Rollout` model (`include/latmpc/rollout.hpp`), a CPU

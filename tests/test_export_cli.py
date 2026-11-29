@@ -71,7 +71,7 @@ class TestExportCli(unittest.TestCase):
 
     @unittest.skipUnless(IN_REPO or CKPT.is_file(), _absent(CKPT))
     def test_exports_a_hist_prober(self):
-        # L-39 lifted L-20b's refusal: a P2 checkpoint (prober needs a_hist) now exports
+        # The P2 export lifted the earlier refusal: a P2 checkpoint (prober needs a_hist) now exports
         from latmpc.export import onnx_export
         with tempfile.TemporaryDirectory() as d:
             rows = onnx_export.export_checkpoint(CKPT, [3], d)

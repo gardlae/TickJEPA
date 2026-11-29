@@ -13,10 +13,10 @@ device_mode, precision, out_dir, manifest_path)``
   full :meth:`MPPI.plan` (Fixed(S, U), CUDA graphs off unless ``use_cuda_graphs``).
 * Warm-up calls are run and discarded; only measured calls are written. One trace CSV per
   (S, U) in ``out_dir`` and one ``kind=timing`` manifest row per cell. The CSV columns
-  ``latency_s, S, U, t, device, device_mode, precision`` match the L-09 builder; extra
+  ``latency_s, S, U, t, device, device_mode, precision`` match the runtime's trace builder; extra
   columns ``backend, what, call``.
 
-L-53: ``fast_step=True`` (``what="plan"``) times the planner's fast step (``MPPIConfig.fast_step``); its noise for
+Fast step: ``fast_step=True`` (``what="plan"``) times the planner's fast step (``MPPIConfig.fast_step``); its noise for
 the next rep is prefetched between reps, outside the timed window (the planner's ``prefetch``). Its plan comes
 back on the CPU, so its time includes the plan's device-to-host copy (the reference path returns a CUDA
 tensor). Plan rows also get the planner's stage times (``st_<stage>_p50_s``, ``st_other_p50_s`` = latency
@@ -36,7 +36,7 @@ the fixed-shape networks, but MPPI sampling/cost code is shape-only too.
 to half; the SO(3) integrator in fp16 is numerically poor (accuracy not evaluated here: this
 is a timing tool). Torch-cpu supports fp32 only.
 
-Control cadence (L-21b, TASKS L-13 item 3): ``cadence_s`` (CLI ``--cadence 0.05``) starts calls on a
+Control cadence: ``cadence_s`` (CLI ``--cadence 0.05``) starts calls on a
 grid of that period instead of back-to-back, sleeping between them, as the LIVE loop issues a plan
 every 50 ms; REPLAY indexes a trace by call, so a trace recorded at the control cadence clusters its
 bursts as LIVE does. A call that overruns the period makes the next one start at the next grid point
@@ -182,7 +182,7 @@ def _make_call(what: str, runner, S: int, U: int, device, dtype, use_cuda_graphs
         fn = lambda: mp.plan(x1, a1, ref)  # noqa: E731
         fn.mppi = mp                        # P-04: record_grid reports whether graphs were captured
         if fast_step:
-            fn.between = lambda: mp.prefetch(S, U)   # L-53: next rep's noise, outside the timed window
+            fn.between = lambda: mp.prefetch(S, U)   # next rep's noise, outside the timed window
         return fn
     raise ValueError("what must be 'rollout' or 'plan'")
 
@@ -266,7 +266,7 @@ def _measure(fn, n_reps, sync, cadence=None):
         t1 = time.perf_counter()
         lat.append(t1 - t0)
         ts.append(t0 - t_run0)
-        if stages is not None:              # L-53: outside the timed window
+        if stages is not None:              # outside the timed window
             stages.append(getattr(mp, "last_stages", None))   # None for CppMPPI (no stage timers)
         if between:
             between()
@@ -274,7 +274,7 @@ def _measure(fn, n_reps, sync, cadence=None):
 
 
 def _stage_notes(fn, lat) -> str:
-    """``; st_<stage>_p50_s`` over the measured reps, plus ``st_other_p50_s`` (L-53); "" without timers."""
+    """``; st_<stage>_p50_s`` over the measured reps, plus ``st_other_p50_s``; "" without timers."""
     recs = getattr(fn, "stages", None)
     if not recs or any(r is None for r in recs):
         return ""
@@ -382,7 +382,7 @@ def record_grid(backend: str, model_or_engine, S_list, U_list, n_warmup: int = 2
                        "n_warmup": n_warmup, "n_reps": n_reps,
                        "torch_threads": torch.get_num_threads(),
                        **({"cuda_graphs": True} if use_cuda_graphs else {}),   # old hashes unchanged
-                       **({"fast_step": True} if fast_step else {}),            # L-53, likewise
+                       **({"fast_step": True} if fast_step else {}),            # likewise
                        **({"engine": "fused"} if engine == "fused" else {}),    # L-08c, likewise
                        **({"planner": "cpp"} if planner == "cpp" else {}),      # L-10h, likewise
                        "providers": list(getattr(runner, "providers", []) or [])}

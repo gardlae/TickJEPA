@@ -1,6 +1,6 @@
 """L-06b: PredictiveGRU and NominalPhysics behind the DynamicsModel protocol (CPU).
 
-DESIGN §4 model invariants for the baselines: rollout shapes; NominalPhysics equals the
+Model invariants for the baselines: rollout shapes; NominalPhysics equals the
 simulator for nominal parameters; the attitude stays a rotation; phys_reg changes the
 loss; a short training run lowers the loss.
 """

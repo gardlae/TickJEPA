@@ -1,4 +1,4 @@
-"""L-46: per-stage timers of planner calls, their LIVE manifest notes and the timing-card breakdown.
+"""Per-stage timers of planner calls, their LIVE manifest notes and the timing-card breakdown.
 
 Default suite: CPU only, < 10 s (one short LIVE episode against a sleeping model).
 ``LATMPC_SLOW=1`` adds the overhead check: p50 plan latency with the timers on vs off (criterion 2, < 2 %).
@@ -192,7 +192,7 @@ ROWS = [
     _row("20261115T000003Z-c", "orin-nano", "gpu-vit30", d2h=0.3e-3, rollout=9e-3),
     _row("20261115T000004Z-d", "orin-nano", "cpu12", d2h=0.3e-3, rollout=5e-3),
     _row("20261115T000005Z-e", "pi5", "", model="exact", S=64),
-    _row("20261115T000006Z-f", "pi5", "", keys=False),                     # before L-46: skipped
+    _row("20261115T000006Z-f", "pi5", "", keys=False),                     # before the stage timers: skipped
     {"run_id": "20261115T000007Z-g", "kind": "timing", "device": "pi5", "notes": "st_n=3"},   # not episode
 ]
 
@@ -212,7 +212,7 @@ class TestBreakdown(unittest.TestCase):
         self.assertAlmostEqual(total, o["call_ms"], places=6)   # mean stages add up to the call
         p = bd[3]
         self.assertIsNone(p["d2h_ms"])                          # absent, not zero-filled
-        self.assertEqual(p["n_eps"], 1)                         # the pre-L-46 pi5 row is skipped
+        self.assertEqual(p["n_eps"], 1)                         # the pi5 row from before the stage timers is skipped
         self.assertEqual(tc.build_breakdown(ROWS, stat="p95")[0]["rollout_ms"], 7.5)
 
     def test_key_cells_filter(self):

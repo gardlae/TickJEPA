@@ -176,14 +176,14 @@ class TRTRollout:
 
     ``trt_sync`` (default True) is the reference behaviour, unchanged: shapes set on every call, a fresh
     output tensor, and a stream synchronisation after the enqueue (so a CUDA graph capture around it fails and
-    MPPI stays eager). The MPPI fast step (L-53) sets ``trt_sync = False`` on its runner (rows note
+    MPPI stays eager). The MPPI fast step sets ``trt_sync = False`` on its runner (rows note
     ``trt_sync=0``): no host synchronisation (the enqueue is ordered on the caller's torch stream, so later
     torch ops on that stream see the output), a persistent output buffer per S (TensorRT binds fixed
     addresses), and capturable: the first call at a new shape must be eager (it sets the input shapes and
     enqueues once, as TensorRT asks before a capture); a capture at a shape not enqueued eagerly just before
     raises, so the planner's capture falls back to eager. The returned tensor is a fresh copy either way.
     UNTESTED: no TensorRT on the build machine.
-    TODO(L-53, Orin): confirm a captured graph around ``execute_async_v3`` replays correctly; until then the
+    TODO(Orin): confirm a captured graph around ``execute_async_v3`` replays correctly; until then the
     planner's replay checks (``MPPI._fs_verify``) are the guard: a graph that disagrees with eager is
     dropped and the plan runs eagerly (``graphs_used=0`` in the notes)."""
 
@@ -195,9 +195,9 @@ class TRTRollout:
         rt = trt.Runtime(trt.Logger(trt.Logger.WARNING))  # pragma: no cover
         self.engine = rt.deserialize_cuda_engine(Path(engine_file).read_bytes())  # pragma: no cover
         self.ctx = self.engine.create_execution_context()  # pragma: no cover
-        self.trt_sync = True          # reference behaviour; the fast step turns it off (L-53)
-        self._out: dict = {}          # L-53 (trt_sync off): persistent output buffer per S
-        self._shape = None            # L-53 (trt_sync off): input shapes last set (and enqueued eagerly)
+        self.trt_sync = True          # reference behaviour; the fast step turns it off
+        self._out: dict = {}          # fast step (trt_sync off): persistent output buffer per S
+        self._shape = None            # fast step (trt_sync off): input shapes last set (and enqueued eagerly)
 
     def rollout(self, x_hist, a_hist, a_fut):  # pragma: no cover
         if not self.trt_sync:
@@ -216,7 +216,7 @@ class TRTRollout:
         return out.to(x_hist.dtype)
 
     def _rollout_nosync(self, x_hist, a_hist, a_fut):  # pragma: no cover
-        """L-53 fast step (``trt_sync = False``): see the class docstring."""
+        """Fast step (``trt_sync = False``): see the class docstring."""
         torch = self.torch
         ins = [t.to("cuda", torch.float32).contiguous() for t in (x_hist, a_hist, a_fut)]
         S = ins[0].shape[0]

@@ -5,7 +5,7 @@
 #   scripts/run_timing_card.sh                                 # current power mode only
 #   scripts/run_timing_card.sh --modes "<id> <id>"             # IDs from `python3 -m latmpc.timing.doctor`
 #   scripts/run_timing_card.sh --precisions "fp32 fp16 int8" --S "128 256 512 1024" --U "10 20"
-#   scripts/run_timing_card.sh --modes "<id>" --model jepa_p2          # L-39: the P2-prober JEPA (untrained)
+#   scripts/run_timing_card.sh --modes "<id>" --model jepa_p2          # the P2-prober JEPA (untrained)
 #
 # Per mode: sudo nvpmodel -m <id>, settle, idle baseline, torch-cuda rollout + plan, TensorRT
 # rollout (int8 only if calibration files exist). Traces: traces/<device>/mode<id>/, rows: manifest.csv.
@@ -199,9 +199,9 @@ echo "== summary table"
 if [ "$MODEL" = jepa ]; then
   run "$PY" -m latmpc.analysis.timing_card --manifest "$MANIFEST" --device "$DEVICE" --out runs/timing_card/ || true
 else
-  # L-39 critic R1: the card's cell key has no model, so a $MODEL run would overwrite the
-  # default jepa cells. Skipped until L-25's timing_card.py keys cells by model.
-  echo "   skipped for --model $MODEL (the shared card is keyed without the model; see L-39 notes)"
+  # The card's cell key has no model, so a $MODEL run would overwrite the
+  # default jepa cells. Skipped until timing_card.py keys cells by model.
+  echo "   skipped for --model $MODEL (the shared card is keyed without the model)"
 fi
 echo
 echo "== when you are happy, commit the card yourself (NOT run by this script):"

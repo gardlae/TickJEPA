@@ -204,7 +204,7 @@ PYBIND11_MODULE(latmpc_cpp, m) {
              py::arg("x_hist"), py::arg("a_hist"), py::arg("x_ref"), py::arg("a_ref"), py::arg("z"),
              py::arg("chunk"), py::arg("deadline_s"), py::arg("elapsed0_s"), py::arg("est"),
              py::arg("max_chunks") = 0,
-             "One Anytime MPPI step over the S samples of z in chunks of `chunk` (DESIGN §3.4). deadline_s None = "
+             "One Anytime MPPI step over the S samples of z in chunks of `chunk`. deadline_s None = "
              "run every chunk; elapsed0_s = time already spent since the caller's t_start; est = EWMA of one full "
              "chunk's cost [s] or None (returned updated in info['est']); max_chunks > 0 caps the chunk count "
              "(deterministic stop for tests).");
@@ -240,7 +240,7 @@ PYBIND11_MODULE(latmpc_cpp, m) {
           },
           py::arg("miss_policy"), py::arg("plan"), py::arg("plan_tick"), py::arg("adopted"), py::arg("k"),
           py::arg("last_a"), py::arg("spt") = 5,
-          "latmpc.runtime.loop.select_action in C++ (shift / hold miss policies, DESIGN §3.4)");
+          "latmpc.runtime.loop.select_action in C++ (shift / hold miss policies)");
 
     py::register_exception_translator([](std::exception_ptr p) {
         try {

@@ -1,4 +1,4 @@
-"""Batched quadrotor simulator (DESIGN §3.1). See :mod:`latmpc.sim.quad`."""
+"""Batched quadrotor simulator. See :mod:`latmpc.sim.quad`."""
 
 from latmpc.sim.quad import (DEFAULT_RANGES, NOMINAL_YAML, QuadParams, QuadSim, load_nominal)
 

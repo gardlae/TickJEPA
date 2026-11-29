@@ -1,9 +1,9 @@
 """SE(3) geometric tracking controller (Lee, Leok, McClamroch, CDC 2010), data generation only.
 
-DESIGN §2/§3.2: the controller that tracks the GP reference to make training data.
+The controller that tracks the GP reference to make training data.
 Batched torch, works in the dtype of the state (use float64).
 
-Control law (world z up, FLU body, R body->world, omega in body; DESIGN §1)::
+Control law (world z up, FLU body, R body->world, omega in body)::
 
     e_p = p - p_d,  e_v = v - v_d
     f_w = m (-kx e_p - kv e_v + a_d + g e3) + R diag(drag) R^T v     # desired world force
@@ -50,7 +50,7 @@ from latmpc.utils import hat, vee, vec9_to_mat
 class GeoGains:
     """Normalised gains [assume]: position/velocity per unit mass, attitude/rate per unit inertia.
 
-    Defaults picked by a small probe (L-04 build, 2026-11-06; not a manifest run): 64
+    Defaults picked by a small probe (data-generator build, 2026-11-06; not a manifest run): 64
     Table I vehicles (a quarter forced to motor_tau = 0.1 s), 0.5 m / 0.5 m/s / 20 deg /
     1 rad/s start perturbations, default GP references, 10 s at 100 Hz. (6, 4.5, 60, 12)
     left one tau = 0.1 s vehicle oscillating (1.9 m error at 2 s); (4, 3.5, 40, 10) gave

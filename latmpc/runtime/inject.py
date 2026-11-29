@@ -1,4 +1,4 @@
-"""Seeded synthetic latency traces (DESIGN §2 ``runtime/inject.py``).
+"""Seeded synthetic latency traces .
 
 Every generator returns a :class:`latmpc.runtime.clock.Trace` (write it with
 :func:`latmpc.runtime.clock.write_trace`), so a synthetic trace and a device trace go
@@ -20,8 +20,8 @@ Envelope mapping and its accuracy ([assume], tested in ``tests/test_runtime.py``
 Lambda = p95 latency / deadline and the miss rate m (fraction of calls above the
 deadline) are NOT independent: for the latency *distribution*, p95 > deadline holds iff
 m > 5 %. On a finite trace this holds only up to p95 interpolation at the 5 % boundary
-(e.g. 95 calls at 5 ms + 5 at 1 s give m = 0.05 but Lambda = 5.5; L-09 critic). For the
-envelope fit this means Lambda and m are near-collinear: check VIFs (paper, L-16). :func:`from_envelope`
+(e.g. 95 calls at 5 ms + 5 at 1 s give m = 0.05 but Lambda = 5.5; review finding). For the
+envelope fit this means Lambda and m are near-collinear: check VIFs (paper). :func:`from_envelope`
 therefore refuses ``Lambda > 1`` with ``m <= 0.05`` and ``Lambda <= 1`` with
 ``m > 0.05``. For m > 5 % the p95 of the mixture is the ``1 - 0.05/m`` quantile of the
 bad-state lognormal (sigma ``bad_sigma``, default 0.1), which fixes its centre; for

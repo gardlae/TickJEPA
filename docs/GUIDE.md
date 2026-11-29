@@ -39,9 +39,8 @@ and with the clocks locked it took 6.2–9.2 ms. Take the trace on the boot that
 reboot the same configuration planned up to 12 % slower.
 
 On a Jetson Orin Nano or a Raspberry Pi 5, run `scripts/setup_orin.sh` or `scripts/setup_pi5.sh`
-instead of `make venv` ([HARDWARE.md](HARDWARE.md)). They make `.venv-orin` and
-`~/.venv-youonai`, which `scripts/run_device_point.sh` finds by itself; use that venv's python where
-the commands say `.venv/bin/python`.
+instead of `make venv` ([HARDWARE.md](HARDWARE.md)). `scripts/run_device_point.sh` finds the venv they
+make by itself; use that venv's python where the commands say `.venv/bin/python`.
 
 ```bash
 scripts/run_device_point.sh --device-label mybox --models exact --skip-timing   # 12 short closed-loop episodes, timed for real

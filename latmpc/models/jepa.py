@@ -45,8 +45,8 @@ Window alignment (dataset.py): ``xs = cat(x_hist, x_fut)`` (H+U states) and
     N) and grows like N away from it. ``sigreg(..., n_scaled=False)`` returns the old
     half-line value without N, i.e. half of Eq. 11's literal no-N statistic.
   - Consequence: lambda's effect grows with B. [assume] Keeping lambda * B equal to the G1
-    recipe's 0.02 * 2048 needs lambda = 0.08 at B = 512 (configs/train_g1_cpu.yaml; decision
-    D-035). The alternative has precedent too: LeJEPA keeps lambda fixed across batch
+    recipe's 0.02 * 2048 needs lambda = 0.08 at B = 512 (configs/train_g1_cpu.yaml; a recorded
+    decision). The alternative has precedent too: LeJEPA keeps lambda fixed across batch
     128-1024 (its Table 1c).
 * *Correction 2026-11-09 (DESIGN v1.3):* until then the 2N factor was dropped by an
   [assume]. At lambda = 0.02 that made the term about 1,000x weaker at B = 512. Scratch
@@ -59,7 +59,7 @@ Window alignment (dataset.py): ``xs = cat(x_hist, x_fut)`` (H+U states) and
   - So the fix is necessary; it is not shown sufficient.
 * Projections are redrawn every call. The SIGReg input is the predicted latent tensor
   (T, B, D) of Eq. 12, averaged over T.
-* Optimiser/schedule (DESIGN §3.3): Adam, wd 1e-5, clip 0.5, linear warm-up then cosine.
+* Optimiser/schedule: Adam, wd 1e-5, clip 0.5, linear warm-up then cosine.
 """
 
 from __future__ import annotations

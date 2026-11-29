@@ -1,4 +1,4 @@
-"""L-01: config dataclasses, YAML round-trip and config hash."""
+"""Config dataclasses, YAML round-trip and config hash."""
 
 import dataclasses
 import math

@@ -38,7 +38,7 @@ class _OnDevice:
     def __init__(self, inner, name: str, action_bounds=None):
         self.inner, self.name = inner, name
         self.providers = list(getattr(inner, "providers", []) or [])
-        # the exported model's thrust bounds, so MPPI clamps samples as it does for the torch model (L-45 critic:
+        # the exported model's thrust bounds, so MPPI clamps samples as it does for the torch model (review finding:
         # the wrapper used to drop them, and ORT/TRT planning ran unclamped)
         self.action_bounds = action_bounds
 

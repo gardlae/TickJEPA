@@ -1,4 +1,4 @@
-"""L-53: MPPI fast step (``MPPIConfig.fast_step``) gives the reference path's plans.
+"""MPPI fast step (``MPPIConfig.fast_step``) gives the reference path's plans.
 
 CPU (always): fast vs reference, Fixed and Anytime, both noise spaces, prefetch hit and miss, reset,
 warm-start shifts 1 and 2, the hover warm start, some non-finite costs, all non-finite (raises), cfg changes,
@@ -229,7 +229,7 @@ class TestLoopFastStep(unittest.TestCase):
         self.assertNotEqual(out[False][1]["config_hash"], out[True][1]["config_hash"])
 
     def test_off_leaves_config_hashes_unchanged(self):
-        """Golden hashes computed at 17922bc (before L-53) with latmpc.config.config_hash."""
+        """Golden hashes computed at 17922bc (before the fast step) with latmpc.config.config_hash."""
         from latmpc.config import config_hash, from_dict, to_dict
         from latmpc.data.gen import DataGenConfig
         self.assertEqual(config_hash(MPPIConfig()), "5d9b62010320")

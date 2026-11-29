@@ -1,4 +1,4 @@
-"""L-53: the failure-aware envelope surface and the 2 m crash-rate column (fast, numpy only)."""
+"""The failure-aware envelope surface and the 2 m crash-rate column (fast, numpy only)."""
 
 import csv
 import json

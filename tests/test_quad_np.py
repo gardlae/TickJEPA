@@ -1,6 +1,6 @@
-"""PREREG A4 / D-064: ``QuadSimNP`` (the LIVE plant process's numpy integrator) against ``QuadSim``.
+"""PREREG A4: ``QuadSimNP`` (the LIVE plant process's numpy integrator) against ``QuadSim``.
 
-The LIVE plant on the Orin ran 2.3x slower than real time (torch's per-op cost on the Jetson; D-064). The numpy twin
+The LIVE plant on the Orin ran 2.3x slower than real time (torch's per-op cost on the Jetson). The numpy twin
 must fly the same plant: same start, same clamp, same trajectory to ~1e-14 over long runs, on the nominal plant and
 on Table I draws (A1's randomised arm), with saturating commands; and the LIVE loop must use it and say so.
 """

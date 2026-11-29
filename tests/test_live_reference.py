@@ -1,6 +1,6 @@
-"""L-47: the episode loop flies the calibrated references (D-024 c) unless a config says otherwise.
+"""The episode loop flies the calibrated references unless a config says otherwise.
 
-Before L-47, ``run_from_config`` called ``gp_reference`` without kernels, so every LIVE and
+Before the fix, ``run_from_config`` called ``gp_reference`` without kernels, so every LIVE and
 device-point episode tracked ``DEFAULT_KERNELS`` (mean speed 0.34 m/s) while the training data
 fly ``CALIBRATED_KERNELS`` (2.0 m/s, results/ref_calibration.md).
 """
@@ -45,7 +45,7 @@ class TestEpisodeReference(unittest.TestCase):
 
     def test_default_string_reproduces_the_pre_l47_reference(self):
         ref, label = episode_reference({"ref_seed": 5, "kernels": "default"}, N, NOM)
-        old = gp_reference(5, N, params=NOM, dt=TICK_DT)     # the call the loop made before L-47
+        old = gp_reference(5, N, params=NOM, dt=TICK_DT)     # the call the loop made before the fix
         self.assertEqual(label, "default")
         np.testing.assert_array_equal(ref.x_ref, old.x_ref)
         np.testing.assert_array_equal(ref.x_ref,

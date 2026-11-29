@@ -9,7 +9,7 @@ T_s: 10.0               # [assume] about 10 s episodes
 ref_seed: 0
 miss_policy: shift
 replan_ticks: 5         # 20 Hz replanning
-deadline_s: 0.01        # DESIGN §1: 100 Hz loop
+deadline_s: 0.01        # 100 Hz loop
 H: 10
 dt_sim: 0.001
 model_dt_sim: 0.01      # [assume] ExactQuadModel substep, CUDA: 5 RK4 substeps per 50 ms step
@@ -20,7 +20,7 @@ model: {kind: exact}
 mppi:
   S: 256                # overridden over {128, 256, 512}
   U: 10
-  lam: 100.0            # [assume] as episode_smoke; D-021 (default lam, sigma) is open
+  lam: 100.0            # [assume] as episode_smoke; the default lam, sigma are open
   sigma: [0.6, 0.15, 0.15, 0.05]
   Q: [400, 40, 20, 20]
   R: [0.01, 0.05, 0.05, 0.1]

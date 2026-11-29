@@ -1,4 +1,4 @@
-"""Draft A6 (D-065): latmpc.analysis.sealed_any, a sealed prediction for any held-out unit.
+"""Draft A6: latmpc.analysis.sealed_any, a sealed prediction for any held-out unit.
 
 * ``frozen`` is A3: on synthetic rows it equals ``latmpc.analysis.sealed``; on the real manifest it reproduces
   A3's committed Pi seal (``results/prereg/a3_pi5_sealed.json``, on the manifest prefix whose sha256 the seal
@@ -397,7 +397,7 @@ class TestA6Rows(unittest.TestCase):
 
     def test_description_model_drops_a_constant_regressor(self):
         rows = [dict(r, model="exact", run_id=r["run_id"] + "e", miss_rate="1.0",
-                     # another model is another sweep key (prereg.confirmatory keeps the first row per key, D-068)
+                     # another model is another sweep key (prereg.confirmatory keeps the first row per key)
                      notes=r["notes"].replace(f"sweep_key=k{r['run_id']}", f"sweep_key=k{r['run_id']}e"))
                 for r in self._rows() if r["device"] != "pi5"]
         rec = SX.seal([r for r in self._rows() if r["device"] != "pi5"] + rows, "rtx5070")
@@ -647,7 +647,7 @@ def twocause_ers(n=4000, seed=0):
 
 EXPL = LM / "results" / "exploratory"
 COMMITTED_SEALS = sorted((LM / "results" / "prereg").glob("a6_*_sealed.json"))
-# Scored before the D-067 key n_test_excluded_outside_protocol existed (it is 0 there): the only difference.
+# Scored before the key n_test_excluded_outside_protocol existed (it is 0 there): the only difference.
 OLDER_SCORE_FORMAT = {"a6_v1_rtx5070_frozen", "a6_v1_rtx5070_hurdle"}
 
 
@@ -1085,7 +1085,7 @@ class TestCrashUninformative(unittest.TestCase):
 
 
 class TestOutsideProtocol(unittest.TestCase):
-    """D-067: the loaded pilot_laptop_cpu chunk (60 rows of 3cf82b61) is set aside by run ID."""
+    """The loaded pilot_laptop_cpu chunk (60 rows of 3cf82b61) is set aside by run ID."""
 
     @needs("results/prereg/a6_outside_protocol.json")
     def test_file_lists_the_chunk(self):
@@ -1119,7 +1119,7 @@ class TestEsc2Track(unittest.TestCase):
         self.assertEqual(SX.held_out_units("esc2")[-3:], ("rtx5070", "laptop-cpu", "rtx5080"))
 
     def test_a7_rtx5080_is_an_esc2_unit_only(self):
-        """A7 (D-071 a): the RTX 5080 is held out on the A5 track with its own grid; the v1 track does not change."""
+        """A7: the RTX 5080 is held out on the A5 track with its own grid; the v1 track does not change."""
         self.assertIn("rtx5080", SX.held_out_units("esc2"))
         self.assertNotIn("rtx5080", SX.held_out_units("v1"))
         self.assertNotIn("rtx5080", SX.HELD_OUT_UNITS)

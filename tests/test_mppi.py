@@ -1,6 +1,6 @@
-"""L-08: MPPI planner and budget policies (CPU, float64).
+"""MPPI planner and budget policies (CPU, float64).
 
-DESIGN §4 MPPI invariants:
+MPPI invariants:
 * exact model, zero latency: closed-loop circle tracking error below a threshold;
 * anytime mode never exceeds the deadline by more than one chunk's cost (injected sleep);
 * Fixed(S, U) with any deadline equals no deadline.
@@ -28,18 +28,18 @@ H = 10
 # Circle: radius 1 m at 2 rad/s (2 m/s, 4 m/s^2 centripetal, ~22 deg tilt), 3.2 s.
 RADIUS, OMEGA, N_STEPS = 1.0, 2.0, 64
 # Threshold history (honest record): 0.05 m was set before any run and FAILED with the
-# DESIGN defaults (S=256 tried first, lam=1e-4: RMSE 0.24 m; S=512, lam=1e-4: 0.09 / 0.17 /
+# Initial defaults (S=256 tried first, lam=1e-4: RMSE 0.24 m; S=512, lam=1e-4: 0.09 / 0.17 /
 # 0.33 m for seeds 0/1/2). lam = 1e-4 makes the weights an argmin at these cost scales
-# (~1e2-1e4). L-08 recorded RMSE 0.052 / 0.063 / 0.035 m for lam = 100, S = 512; the
-# L-12 critic re-ran origin/main's planner UNCHANGED and got 0.0977 / 0.1056 / 0.0639 m
-# (seeds 0/1/2), so the L-08 figures were wrong or from another configuration (correction,
+# (~1e2-1e4). The first MPPI build recorded RMSE 0.052 / 0.063 / 0.035 m for lam = 100, S = 512; the
+# a later review re-ran origin/main's planner UNCHANGED and got 0.0977 / 0.1056 / 0.0639 m
+# (seeds 0/1/2), so the first figures were wrong or from another configuration (correction,
 # 2026-11-07). The old 0.10 bound had a 2 % margin on seed 0 and seed 1 exceeded it. New
 # bound: 0.15 m (~1.4x the worst seed, post hoc): it checks the planner works, not that the
-# defaults are tuned. See the L-08 and L-12 README sections.
+# defaults are tuned.
 TEST_S, TEST_LAM = 512, 100.0
 RMSE_THRESHOLD_M = 0.15
-# L-12 / D-021: the default noise space is now "wrench" (sigma, R per channel T, tau_x,
-# tau_y, tau_z). The L-08 test above keeps its meaning by pinning noise_space="motor".
+# The default noise space is now "wrench" (sigma, R per channel T, tau_x,
+# tau_y, tau_z). The circle test above keeps its meaning by pinning noise_space="motor".
 # Under wrench noise with lam = 100 the same circle gave RMSE 0.171 / 0.206 / 0.309 m
 # (seeds 0/1/2; motor, same lam: 0.098 / 0.106 / 0.064, see above). lam = 3000 under
 # wrench noise: 0.033 / 0.053 / 0.095 m (lam 300: 0.089/0.107/0.257; 1e4: 0.31/0.14/0.17;
@@ -163,7 +163,7 @@ class TestCircleTracking(unittest.TestCase):
             errs.append(float((x[0, 0:3] - xr[0, 0:3]).norm()))
         wall = time.perf_counter() - t0
         rmse = math.sqrt(sum(e * e for e in errs) / len(errs))
-        print(f"\n[L-08] circle r={RADIUS} m, {OMEGA} rad/s, {N_STEPS} steps of {STEP} s, "
+        print(f"\n[MPPI] circle r={RADIUS} m, {OMEGA} rad/s, {N_STEPS} steps of {STEP} s, "
               f"S={S}, U={U}, lam={lam}, noise={noise_space}: pos RMSE {rmse:.4f} m (max {max(errs):.4f}); "
               f"threshold {RMSE_THRESHOLD_M} m; wall {wall:.1f} s")
         self.assertLess(rmse, RMSE_THRESHOLD_M)
@@ -405,7 +405,7 @@ class TestWrenchNoise(unittest.TestCase):
         self.assertTrue(torch.equal(mppi._motor_noise(z, sigma), z * sigma))
 
     def test_motor_mode_matches_l08_golden(self):
-        # Golden values were produced by the L-08 planner (git HEAD before L-12) with
+        # Golden values were produced by the first planner (before wrench noise) with
         # exactly this configuration; "motor" must reproduce them.
         xh, ah, xr = hover_inputs(10)
         m = MPPI(ToyModel(), MPPIConfig(S=64, U=10, seed=4, lam=0.01, use_cuda_graphs=False,

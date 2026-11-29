@@ -1,5 +1,5 @@
 """Train one dynamics model on a generated dataset; write a checkpoint and one ``train``
-manifest row (DESIGN §2, §3.3, §3.6).
+manifest row.
 
 CLI::
 
@@ -9,7 +9,7 @@ CLI::
 
 Models: ``jepa`` (JEPA + PI prober, two stages: ``fit_jepa`` then ``fit_prober``, L-06a),
 ``pred`` (PredictiveGRU), ``pred_phys`` (PredictiveGRU with the kinematic regulariser).
-L-23 (D-036 pending): the YAML may carry ``prober_opts: {thrust_gain: true, drag: true, motor_lag: true,
+Prober flags: the YAML may carry ``prober_opts: {thrust_gain: true, drag: true, motor_lag: true,
 zero_latent_residual: false}`` (``latmpc.models.prober``); default empty = the paper-form prober.
 ``--jepa-from CKPT`` skips stage 1: it loads that checkpoint's JEPA (weights and norm buffers) and fits only
 the prober with the config's prober settings (``prober_steps`` or ``steps``, ``prober_lr``, ``batch``,
@@ -38,7 +38,7 @@ checkpoint path and the data path. ``trace_path`` stays empty (no latency trace)
   feed CUDA ``randn`` (SIGReg) directly; ``sigreg`` now draws its projections on the generator's
   device and moves them (models/jepa.py), so the seed is kept on CUDA too (coordinator fix). Formerly: on CUDA ``fit_jepa`` got ``seed=None`` and used the
   global CUDA RNG seeded by ``seed_all``. UNTESTED on a GPU (none on the build machine).
-* L-23: ``prober_opts`` and ``jepa_from`` enter the config hash only when non-empty
+* ``prober_opts`` and ``jepa_from`` enter the config hash only when non-empty
   (``HASH_OMIT_IF_EMPTY``), so existing configs keep their hashes. ``jepa_from`` holds the run ID of the
   ``--jepa-from`` checkpoint (set by ``train`` before hashing). The checkpoint stores ``prober_opts``;
   ``load_model`` rebuilds the prober from it (old checkpoints have none = paper-form). The checkpoint's
@@ -55,7 +55,7 @@ checkpoint path and the data path. ``trace_path`` stays empty (no latency trace)
 * Normalisation buffers are fitted on the training split's states and actions.
 * The row's ``git_commit``/``dirty`` are those at the start of training (``mf.git_state()``
   passed as ``git_start``); if HEAD moved during the run, ``notes`` ends with ``git_moved=``.
-* L-20a resume (time-sliced training, D-031):
+* L-20a resume (time-sliced training):
   - ``--time-budget-min N`` (needs ``--resume-dir``) stops N minutes after ``train`` starts. With a
     resume dir, env ``RUNNER_DEADLINE`` (epoch seconds, set by the runner, A-01b) also stops it at
     ``RUNNER_DEADLINE - 5 min`` if that is earlier; without one the variable is ignored (nothing could be
@@ -121,10 +121,10 @@ class TrainConfig(BaseConfig):
     name: str = "train"
     seed: int = 0
     model: str = "jepa"
-    H: int = 10                     # DESIGN §3.2
-    U: int = 20                     # DESIGN §3.2
-    batch: int = 2048               # DESIGN §3.3
-    steps: int = 20000              # DESIGN §3.3 (cosine end)
+    H: int = 10                     # design value
+    U: int = 20                     # design value
+    batch: int = 2048               # design value
+    steps: int = 20000              # design value (cosine end)
     peak_lr: float = 5e-3
     final_lr: float = 1e-4
     warmup: int = 4000
@@ -135,10 +135,10 @@ class TrainConfig(BaseConfig):
     prober_lr: float = 2e-3         # L-06a fit_prober default [assume]
     pred_hidden: int = 32           # [assume] see models/baselines.py
     lam_phys: float = 1.0           # [assume]
-    lam_sig: float = 0.02           # DESIGN §3.3
-    n_proj: int = 256               # DESIGN §5.2
+    lam_sig: float = 0.02           # design value
+    n_proj: int = 256               # design value
     device: str = "cpu"
-    prober_opts: dict = dataclasses.field(default_factory=dict)   # L-23 flags; {} = paper-form prober
+    prober_opts: dict = dataclasses.field(default_factory=dict)   # prober flags; {} = paper-form prober
     jepa_from: str = ""             # run ID of the --jepa-from checkpoint (stage-2-only refit)
 
     HASH_OMIT_IF_EMPTY: ClassVar[tuple] = ("prober_opts", "jepa_from")

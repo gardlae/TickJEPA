@@ -1,4 +1,4 @@
-"""L-01: seeding and SO(3) helpers (CPU, float64)."""
+"""Seeding and SO(3) helpers (CPU, float64)."""
 
 import math
 import random

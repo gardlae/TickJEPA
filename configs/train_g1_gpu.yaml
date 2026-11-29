@@ -1,4 +1,4 @@
-# G1 model gate (L-07a): the full SkyJEPA recipe, DESIGN §3.3. Needs a GPU (batch 2048 costs 2.0 s/step on the
+# G1 model gate: the full SkyJEPA recipe. Needs a GPU (batch 2048 costs 2.0 s/step on the
 # 4-core CPU, measured; 20k steps would be ~11 h there). GPU run time is UNMEASURED.
 # Use for all three models and 3 seeds (see README L-07a):
 #   python3 -m latmpc.train --config configs/train_g1_gpu.yaml --data runs/data/data_5k.h5 \
@@ -6,20 +6,20 @@
 name: g1
 seed: 0               # overridden by --seed (enters the config hash)
 model: jepa           # overridden by --model
-H: 10                 # DESIGN §3.2
-U: 20                 # DESIGN §3.2 (training horizon)
-batch: 2048           # DESIGN §3.3
-steps: 20000          # DESIGN §3.3
-peak_lr: 0.005        # DESIGN §3.3
-final_lr: 0.0001      # DESIGN §3.3 (cosine end)
-warmup: 4000          # DESIGN §3.3 (linear 0 -> peak)
-total: 20000          # DESIGN §3.3 (cosine reaches final_lr here)
-weight_decay: 1.0e-05 # DESIGN §3.3
-clip: 0.5             # DESIGN §3.3
+H: 10                 # design value
+U: 20                 # design value (training horizon)
+batch: 2048           # design value
+steps: 20000          # design value
+peak_lr: 0.005        # design value
+final_lr: 0.0001      # design value (cosine end)
+warmup: 4000          # design value (linear 0 -> peak)
+total: 20000          # design value (cosine reaches final_lr here)
+weight_decay: 1.0e-05 # design value
+clip: 0.5             # design value
 prober_steps: 5000    # [assume] DESIGN gives no stage-2 length; the prober is a small MLP on frozen latents, 1/4 of stage 1
 prober_lr: 0.002      # [assume] fit_prober default (L-06a); constant lr, no schedule
 pred_hidden: 32       # [assume] 5,772 params vs JEPA 5,656 (parameter-matched, same as train_smoke)
 lam_phys: 1.0         # [assume] weight of the kinematic penalty; only used by pred_phys
-lam_sig: 0.02         # DESIGN §3.3
-n_proj: 256           # DESIGN §5.2
+lam_sig: 0.02         # design value
+n_proj: 256           # design value
 device: cuda          # GPU run; SIGReg projections come from a CPU generator seeded with --seed, then moved to cuda

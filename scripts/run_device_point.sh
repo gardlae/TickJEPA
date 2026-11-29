@@ -28,14 +28,14 @@
 # Nothing is committed or pushed; the last lines print the git commands.
 # Never switches power modes, never calls sudo. --mode-label is a label only (default: the nvpmodel
 # name if the board has one, else "default").
-# Clocks (D-053 b, 2026-11-15): rows are recorded at fixed clocks (Jetson: `sudo jetson_clocks` first; other
+# Clocks (2026-11-15): rows are recorded at fixed clocks (Jetson: `sudo jetson_clocks` first; other
 # Linux: the `performance` governor). `python3 -m latmpc.clocks` reads the state; it goes into run_info.txt and
 # every LIVE row's notes (`clocks=fixed|scaling|unknown`), and a default mode label gets the suffix `-jc` (Jetson)
 # or `-perf` when the clocks are fixed, so fixed- and scaling-clock rows never share a cell. Scaling clocks only
 # warn; --require-fixed-clocks stops instead. A given --mode-label is kept as it is.
 #
 # These rows are a shakedown before PREREG.md is frozen: exploratory, never pooled into the
-# confirmatory sweep (D-046).
+# confirmatory sweep.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -121,14 +121,14 @@ if [ -z "$MODE" ]; then
   fi
 fi
 
-# Clocks (D-053 b; header). On the Orin at default clocks the GPU sat at 306 MHz and the CPU at 730 MHz between
+# Clocks (header). On the Orin at default clocks the GPU sat at 306 MHz and the CPU at 730 MHz between
 # replans: the graphs plan took 15-25 ms, 6-9 ms after jetson_clocks (results/diagnostics/trt-stages-2026-11-15/).
 CLK_INFO="$("$PY" -m latmpc.clocks --root "$CLK_ROOT" 2>/dev/null || echo "clocks=unknown")"
 CLOCKS="$(printf '%s\n' "$CLK_INFO" | sed -n 's/^clocks=//p')"; : "${CLOCKS:=unknown}"
 CLK_TAG="$(printf '%s\n' "$CLK_INFO" | sed -n 's/^clock_tag=//p')"
 if [ "$MODE_AUTO" = 1 ] && [ -n "$CLK_TAG" ]; then MODE="$MODE-$CLK_TAG"; fi
 if [ "$CLOCKS" != fixed ]; then
-  echo "WARNING: clocks=$CLOCKS. D-053 records at fixed clocks: on a Jetson run 'sudo jetson_clocks' first," >&2
+  echo "WARNING: clocks=$CLOCKS. Rows are recorded at fixed clocks: on a Jetson run 'sudo jetson_clocks' first," >&2
   echo "         elsewhere set the 'performance' CPU governor (cloud VMs: unknown, say so when reporting)." >&2
   if [ "$REQ_CLK" = 1 ] && [ "$DRY" = 0 ]; then echo "--require-fixed-clocks: stopping before any step" >&2; exit 2; fi
 fi

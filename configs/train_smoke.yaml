@@ -2,16 +2,16 @@
 # Run: cd experiments/latent-mpc && python3 -m latmpc.train --config configs/train_smoke.yaml \
 #        --data runs/data/<file>.h5 --model jepa|pred|pred_phys
 # Output: runs/train/<name>-<model>-<config hash>-<run id>.pt; one `train` manifest row.
-# DESIGN §3.3 recipe (Adam, wd 1e-5, clip 0.5, warm-up + cosine) with a shortened schedule [assume].
+# The training recipe (Adam, wd 1e-5, clip 0.5, warm-up + cosine) with a shortened schedule [assume].
 name: train_smoke
 seed: 0
 model: jepa
-H: 10                 # DESIGN §3.2
-U: 20                 # DESIGN §3.2
+H: 10                 # design value
+U: 20                 # design value
 batch: 256            # [assume] CPU smoke (DESIGN 2048)
 steps: 200            # [assume] smoke (DESIGN 20k); JEPA ~1.5 min on 2 CPU threads
-peak_lr: 0.005        # DESIGN §3.3
-final_lr: 0.0001      # DESIGN §3.3
+peak_lr: 0.005        # design value
+final_lr: 0.0001      # design value
 warmup: 20            # [assume] smoke (DESIGN 4k)
 total: 200            # [assume] smoke (DESIGN 20k)
 weight_decay: 1.0e-05
@@ -20,6 +20,6 @@ prober_steps: 200     # [assume]
 prober_lr: 0.002      # [assume] L-06a fit_prober default
 pred_hidden: 32       # [assume] 5,772 params vs JEPA 5,656
 lam_phys: 1.0         # [assume]
-lam_sig: 0.02         # DESIGN §3.3 (smoke only; with the 2N-scaled SIGReg its effect grows with batch, here 256)
-n_proj: 256           # DESIGN §5.2
+lam_sig: 0.02         # design value (smoke only; with the 2N-scaled SIGReg its effect grows with batch, here 256)
+n_proj: 256           # design value
 device: cpu

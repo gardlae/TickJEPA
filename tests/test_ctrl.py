@@ -1,4 +1,4 @@
-"""L-04: SE(3) geometric controller (CPU, float64).
+"""SE(3) geometric controller (CPU, float64).
 
 Hover holds, a 1 m position step converges, the mixer matches quad.py's motor
 numbering (restoring torque has the right sign), and GP references are tracked

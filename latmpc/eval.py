@@ -1,4 +1,4 @@
-"""Open-loop evaluation of a dynamics model on held-out windows (DESIGN §3.3 metrics).
+"""Open-loop evaluation of a dynamics model on held-out windows.
 
 CLI::
 
@@ -42,8 +42,8 @@ a ``.md`` table beside it; one ``eval`` manifest row with ``model``, ``U = K``,
   seeds torch for models that might use randomness (none do).
 * The eval config hash covers the checkpoint path (or "nominal" / "nominal_mhat"), data path, split,
   H, K, max_windows and batch.
-* L-42: ``--ckpt nominal_mhat`` evaluates ``NominalMhatPhysics`` (``latmpc.models.baselines``: the
-  nominal platform with the per-window history mass estimate m_hat, D-036 a ablation); its manifest
+* ``--ckpt nominal_mhat`` evaluates ``NominalMhatPhysics`` (``latmpc.models.baselines``: the
+  nominal platform with the per-window history mass estimate m_hat, an ablation); its manifest
   ``model`` is ``nominal_mhat`` and, like ``nominal``, it has no training run.
 * The row's ``git_commit``/``dirty`` are those at the start of the eval (``git_start``); if
   HEAD moved during the run, ``notes`` ends with ``git_moved=<start>..<end>``.

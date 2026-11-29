@@ -1,6 +1,6 @@
-"""L-03: GP reference generator + differential flatness (DESIGN §3.2, §4).
+"""GP reference generator + differential flatness.
 
-DESIGN §4 refgen invariant: the flat reference fed open-loop to the nominal sim
+Refgen invariant: the flat reference fed open-loop to the nominal sim
 tracks within tolerance for 2 s; same seed -> same trajectory.
 
 Open-loop tracking setup (stated, not hidden): the nominal sim (drag ON, motor
@@ -9,7 +9,7 @@ lag-compensated command a_cmd = a_ref + tau * d/dt a_ref is applied. Tolerances:
 * default kernels, command held at sim rate (1 ms): 1 mm. Scratch measurement
   with a numpy port of the sim: ~2e-5 m; the remaining error is the 1 ms hold of
   a command that varies continuously.
-* default kernels, command zero-order-held at the model step (50 ms, the DESIGN §1
+* default kernels, command zero-order-held at the model step (50 ms, the model-step
   hold): 2 cm. Holding the start-of-interval value lags the command by ~25 ms;
   scratch measurement over seeds 0-29: 0.8-6.6 mm, so 2 cm is ~3x the worst seed.
 * aggressive kernels (periods 3-6 s, |omega| up to ~3 rad/s, thrust 1.3-7 N, GP yaw,
@@ -147,9 +147,9 @@ class TestFlatness(unittest.TestCase):
 
 
 class TestOpenLoopTracking(unittest.TestCase):
-    """DESIGN §4: the flat reference fed open-loop to the nominal sim tracks for 2 s.
+    """The flat reference fed open-loop to the nominal sim tracks for 2 s.
 
-    Note (L-03 critic): the default kernels are close to hover (max |a| ~ 0.17 m/s^2,
+    Note (review finding): the default kernels are close to hover (max |a| ~ 0.17 m/s^2,
     max |omega| ~ 0.01 rad/s), so on them even `a_ref` without the motor-lag inverse
     stays under 1 mm. Only the FAST case (and its negative control) exercises the lag
     compensation in `a_cmd`.
@@ -183,7 +183,7 @@ class TestLimits(unittest.TestCase):
 
 
 class TestCalibratedKernels(unittest.TestCase):
-    """D-024 c. Documented result (results/ref_calibration.md, 100 seeds, 10 s):
+    """Calibrated kernels. Documented result (results/ref_calibration.md, 100 seeds, 10 s):
     mean speed 2.945 m/s, p95 |a| 3.396 m/s^2 (targets 2 and 5 are not jointly reachable
     by amplitude alone). Here 30 seeds, tolerance 15 % around the documented values."""
 

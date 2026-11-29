@@ -1,4 +1,4 @@
-"""Contention generators for the edge sweeps (L-12; README §2 bet L2/L4, §3).
+"""Contention generators for the edge sweeps (README §2 bet L2/L4, §3).
 
 * :class:`GpuNeighbour`: a ViT-S/16 inference loop (random weights, batch 1,
   224x224, 30 Hz by default) in a **separate process**, a stand-in for a perception
@@ -37,7 +37,7 @@ Choices where nothing is specified, each [assume]
   and kills only if a worker does not exit in time, so no orphans are left.
 * The ViT neighbour is CUDA-synchronised per inference; on a machine without CUDA it
   falls back to CPU only when ``device="cpu"`` is asked for (never silently).
-* Placement (L-27, off by default): ``GpuNeighbour(..., threads=n, cpus=[...])`` sets the worker's torch
+* Placement (off by default): ``GpuNeighbour(..., threads=n, cpus=[...])`` sets the worker's torch
   threads (and ``OMP_NUM_THREADS=1`` at spawn when ``n == 1``) and its CPU affinity before the model is built;
   the summary records ``threads`` and the realised ``cpus``. A failed ``sched_setaffinity`` fails the start.
   ``label`` names the neighbour in manifest notes (``latmpc.sweep``: ``vit30``).
@@ -57,12 +57,12 @@ from pathlib import Path
 
 import numpy as np
 
-#: L-27 (PREREG amendment A4 draft): contention labels that run a perception neighbour -> its ViT-S/16 rate (Hz).
+#: PREREG amendment A4 draft: contention labels that run a perception neighbour -> its ViT-S/16 rate (Hz).
 NEIGHBOURS = {"vit30": 30.0}
 
 
 def neighbour_placement(ctrl_cpus=None) -> dict:
-    """Where a perception neighbour runs (L-27; ``latmpc.sweep`` and ``latmpc.timing.cli --neighbour``): on CUDA
+    """Where a perception neighbour runs (``latmpc.sweep`` and ``latmpc.timing.cli --neighbour``): on CUDA
     when this host has it (the Orin's GPU and CPU units), else on the CPU; 1 torch thread; pinned to the unit's
     controller CPUs ``ctrl_cpus`` either way ([assume] the CUDA case too, so the plant's CPUs stay free)."""
     import torch
@@ -160,7 +160,7 @@ def _gpu_main(kw: dict) -> None:
     from latmpc.utils import seed_all
     import torch
     seed_all(kw["seed"])
-    if kw.get("cpus"):                       # L-27 placement, before any torch work
+    if kw.get("cpus"):                       # placement, before any torch work
         os.sched_setaffinity(0, [int(c) for c in kw["cpus"]])
     if kw.get("threads"):
         torch.set_num_threads(int(kw["threads"]))
@@ -173,7 +173,7 @@ def _gpu_main(kw: dict) -> None:
     sync = (lambda: torch.cuda.synchronize(dev)) if dev.type == "cuda" else (lambda: None)
     summary = dict(kind="gpu_vit", pid=os.getpid(), seed=kw["seed"], target_hz=kw["rate"],
                    device=str(dev), size=kw["size"], fp16=kw["fp16"], start_time=time.time())
-    if kw.get("cpus") or kw.get("threads"):   # L-27: only when placed, so earlier summaries are unchanged
+    if kw.get("cpus") or kw.get("threads"):   # only when placed, so earlier summaries are unchanged
         summary.update(threads=torch.get_num_threads(),
                        cpus=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None)
     rows, period = [], 1.0 / kw["rate"]
@@ -313,7 +313,7 @@ class GpuNeighbour(_Procs):
         if threads is not None and int(threads) < 1:
             raise ValueError("threads must be >= 1")
         self.kw = dict(rate=float(rate), seed=int(seed), device=device, fp16=bool(fp16), size=size)
-        if threads is not None:                  # L-27 placement (module docstring); absent = as before
+        if threads is not None:                  # placement (module docstring); absent = as before
             self.kw.update(threads=int(threads), one_thread=int(threads) == 1)
         if cpus:
             self.kw["cpus"] = [int(c) for c in cpus]
@@ -328,7 +328,7 @@ class GpuNeighbour(_Procs):
             try:
                 self.wait_ready()
             except BaseException:
-                self.stop()      # never leave half-started workers behind (L-12 critic)
+                self.stop()      # never leave half-started workers behind
                 raise
         return self
 
@@ -355,7 +355,7 @@ class CpuStressor(_Procs):
             try:
                 self.wait_ready()
             except BaseException:
-                self.stop()      # never leave half-started workers behind (L-12 critic)
+                self.stop()      # never leave half-started workers behind
                 raise
         return self
 
@@ -385,7 +385,7 @@ class Stress(_Procs):
                 for p in self.parts:
                     p.wait_ready()
             except BaseException:
-                self.stop()      # never leave half-started workers behind (L-12 critic)
+                self.stop()      # never leave half-started workers behind
                 raise
         return self
 
@@ -405,7 +405,7 @@ class Stress(_Procs):
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="GPU (ViT-S) and CPU contention generators (L-12)")
+    ap = argparse.ArgumentParser(description="GPU (ViT-S) and CPU contention generators")
     ap.add_argument("--gpu-vit", action="store_true")
     ap.add_argument("--rate", type=float, default=30.0)
     ap.add_argument("--cpu-workers", type=int, default=0)

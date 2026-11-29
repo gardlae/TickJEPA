@@ -3,8 +3,8 @@
     python3 -m latmpc.analysis.envelope --manifest manifest.csv [--target rmse_pos] [--out dir]
         [--sensitivity-pos-err 2]
 
-Reads the ``kind=episode`` rows of a manifest (DESIGN §3.6), fits the envelope by ordinary
-least squares and runs the checks bet L1 needs (README §2) plus the L-09 critic's collinearity
+Reads the ``kind=episode`` rows of a manifest, fits the envelope by ordinary
+least squares and runs the checks bet L1 needs (README §2) plus a reviewer's collinearity
 checks:
 
 * :func:`fit` / :func:`predict`: ``log(target) ~ b0 + b1 log B + b2 log Lambda + b3 m``
@@ -13,11 +13,11 @@ checks:
   prediction error against that device's seed-to-seed spread (L1 "within seed noise");
 * :func:`device_variance`: variance explained by (B, Lambda, m) vs by device identity, and the
   partial R^2 of device identity beyond the envelope (L1 kill criterion);
-* :func:`vif` and :func:`leave_one_regressor_out`: Lambda and m are near-collinear (L-09 critic);
+* :func:`vif` and :func:`leave_one_regressor_out`: Lambda and m are near-collinear (review finding);
 * :func:`crash_table`: crashes per config cell and per device, with a Wilson upper bound.
 
-Crashes (:mod:`latmpc.crash`, the L-37 rule: non-finite state, position error > 5 m or tilt > 60 deg)
-enter two surfaces (L-53, user decision 2026-11-17, discussion 2026-11-17-crash-rule-literature):
+Crashes (:mod:`latmpc.crash`, the crash rule: non-finite state, position error > 5 m or tilt > 60 deg)
+enter two surfaces (user decision 2026-11-17, discussion 2026-11-17-crash-rule-literature):
 
 * **failure-aware (primary; the L1 surface and the LODO prediction target)**: every episode is kept;
   a crashed episode enters with its position error set to :data:`FAILURE_PENALTY_M` (= the 5 m crash
@@ -27,14 +27,14 @@ enter two surfaces (L-53, user decision 2026-11-17, discussion 2026-11-17-crash-
   "failure_aware"`` (the default for that target). Survivor-only RMSE improves when the hardest
   episodes crash out; this one worsens.
 * **survivor (sensitivity description)**: the fit on the rows that did not crash (:func:`survivors`),
-  the L-52 surface; with the Wilson-bounded crash rate (:func:`crash_table`) beside it.
+  the survivor surface; with the Wilson-bounded crash rate (:func:`crash_table`) beside it.
 
 :func:`crash_table` also reports a second crash rate at a 2 m position threshold
-(:mod:`latmpc.analysis.crash_table`, from the per-tick logs; every L-37 crash is a 2 m crash). Rows
+(:mod:`latmpc.analysis.crash_table`, from the per-tick logs; every 5 m crash is a 2 m crash). Rows
 whose crash status cannot be read (no ``crashed=`` note, finite RMSEs, no per-tick log) are kept in
 either fit and counted as ``unknown``. The CLI reports the failure-aware surface first as the primary,
 then the survivor surface, then the crash table; its JSON keeps the survivor report at the top level
-(as before L-53) and adds the failure-aware report under ``failure_aware`` with ``primary``.
+(as before the failure-aware target) and adds the failure-aware report under ``failure_aware`` with ``primary``.
 
 Planner stack (L-10h): each row's planner is its ``planner=`` note (``python`` when absent: every row before
 L-10h came from the Python planner). :func:`fit` refuses rows of more than one planner (:class:`MixedPlannerError`)
@@ -43,7 +43,7 @@ the ``base+planner`` / ``interaction+planner`` sets (CLI ``--features``), or the
 cells (:func:`_cell`) and the crash table split by planner too; Python rows' cells are unchanged. Single-planner
 fits are unchanged.
 
-Coordinates (DESIGN §3.5): B = mean S_used*U_used over ticks (column ``B``), Lambda = p95 latency /
+Coordinates: B = mean S_used*U_used over ticks (column ``B``), Lambda = p95 latency /
 0.01 s (column ``lambda``), m = miss rate (column ``miss_rate``).
 
 Modelling choices marked ``[assume]`` are this module's, not the plan's; change them by argument,
@@ -81,7 +81,7 @@ CELL_KEYS = ("device", "device_mode", "model", "policy", "clock", "contention", 
 DEFAULT_REF_RE = re.compile(r"^gp\d+$")
 POOL_KEYS = ("model", "policy", "clock")
 
-# L-53: the failure-aware target. A crashed episode's position error is set to the L-37 position
+# The failure-aware target. A crashed episode's position error is set to the crash rule's position
 # threshold; every other episode's rmse_pos is capped at it (arXiv 2607.18482 §6.1).
 FAILURE_PENALTY_M = _crash.POS_ERR_M
 FA_TARGET = "rmse_fa"           # pseudo-column: failure_aware_value(rmse_pos, crashed)
@@ -173,13 +173,13 @@ def load_episode_rows(source, *, target: str = "rmse_pos", model: str | None = N
     Keeps ``kind == "episode"`` rows (optionally only one ``model`` / ``policy`` / ``clock``) whose B, lambda,
     miss_rate and target parse as finite numbers, with B > 0, target > 0, lambda >= 0 and
     0 <= m <= 1. Every other row goes into ``skipped`` as ``{"run_id", "reason"}``; empty strings
-    are missing values (DESIGN §3.6), never zero.
+    are missing values, never zero.
 
     Each row's ``crashed`` comes from :func:`latmpc.crash.row_status`; relative trace paths are
     resolved against ``trace_base`` (default: the manifest's directory when ``source`` is a path).
     Crashed rows are returned, not skipped: callers choose (:func:`survivors`).
 
-    ``target=FA_TARGET`` (L-53) builds the failure-aware target from ``rmse_pos`` with
+    ``target=FA_TARGET`` builds the failure-aware target from ``rmse_pos`` with
     :func:`failure_aware_value`: a crashed row is kept even when its ``rmse_pos`` is missing or
     non-finite (its y is :data:`FAILURE_PENALTY_M`); B, lambda and miss_rate must still parse.
 
@@ -230,7 +230,7 @@ def load_episode_rows(source, *, target: str = "rmse_pos", model: str | None = N
 
 
 def failure_aware_value(rmse_pos, crashed: bool | None, penalty: float = FAILURE_PENALTY_M):
-    """The failure-aware position error of one episode (L-53): ``penalty`` if it crashed, else
+    """The failure-aware position error of one episode: ``penalty`` if it crashed, else
     ``min(rmse_pos, penalty)``; None when it did not crash and ``rmse_pos`` is missing or non-finite.
     [assume] An unknown status (None) is treated as a survivor and capped too: an RMSE above the
     threshold means some tick crossed it, so the cap can only move such a row towards the penalty."""
@@ -281,7 +281,7 @@ def _load_failure_aware(source, *, model, policy, clock, cell_keys, trace_base, 
 
 
 def failure_aware_rows(source, **kw):
-    """``load_episode_rows(source, target=FA_TARGET, **kw)``: the rows of the primary (L-53) surface."""
+    """``load_episode_rows(source, target=FA_TARGET, **kw)``: the rows of the primary surface."""
     return load_episode_rows(source, target=FA_TARGET, **kw)
 
 
@@ -598,14 +598,14 @@ def _tally(sts) -> dict:
     k = sum(1 for c in sts if c is True)
     unk = sum(1 for c in sts if c is None)
     known = n - unk
-    # rate_lo / rate_hi (L-53): unknowns counted as survivors / as crashes, over all n rows
+    # rate_lo / rate_hi: unknowns counted as survivors / as crashes, over all n rows
     return {"n": n, "n_crashed": k, "n_unknown": unk,
             "rate": k / known if known else float("nan"), "wilson_hi": wilson_upper(k, known),
             "rate_lo": k / n if n else float("nan"), "rate_hi": (k + unk) / n if n else float("nan")}
 
 
 def _tally_bounds(sts) -> dict:
-    """Tally for the 2 m sensitivity column (L-53 critic). Its unknowns are not missing at random:
+    """Tally for the 2 m sensitivity column (review finding). Its unknowns are not missing at random:
     a row without a per-tick log is known only when it crashed (rmse_pos > 2 m), so a rate over known
     rows is biased upward. Rates are bounds over all n rows: ``rate_lo = k/n`` (unknowns survived),
     ``rate_hi = (k+u)/n`` (unknowns crashed); ``rate`` and the Wilson bound over known rows only when
@@ -630,11 +630,11 @@ def crash_table(source, *, model: str | None = None, policy: str | None = None,
     Rates are over rows whose status is known. ``by_source`` says how each row was judged
     (:func:`latmpc.crash.row_status`); ``log_no_tilt`` rows were checked for position only.
 
-    L-53: unless ``sensitivity_pos_err_m`` is None, ``sensitivity`` holds the same tallies (``pos_err_m``,
+    Unless ``sensitivity_pos_err_m`` is None, ``sensitivity`` holds the same tallies (``pos_err_m``,
     ``rule``, n, n_crashed, n_unknown, rate, wilson_hi, by_source, by_device) under the rule with that
     position threshold (:func:`latmpc.analysis.crash_table.row_status_at`; 2 m by default), and each
     entry of ``by_device`` and ``cells`` gets a ``sensitivity`` tally. A row without a per-tick log
-    that survived L-37 is unknown at 2 m unless its rmse_pos exceeds 2 m; the sensitivity tallies
+    that survived the 5 m rule is unknown at 2 m unless its rmse_pos exceeds 2 m; the sensitivity tallies
     therefore report bounds over all rows (:func:`_tally_bounds`), not a rate over known rows.
     """
     raw = _read(source)
@@ -748,8 +748,8 @@ def analyse(rows: Sequence[EpisodeRow], skipped: Sequence[Mapping] = (), feature
     """All L-16a checks in one dict (non-finite numbers as None, with notes); ``crash`` (a
     :func:`crash_table`) is reported beside them.
 
-    ``surface`` (L-53): ``"survivor"`` fits :func:`survivors` only (the default for a plain target,
-    unchanged since L-52); ``"failure_aware"`` fits every row and needs rows from
+    ``surface``: ``"survivor"`` fits :func:`survivors` only (the default for a plain target,
+    unchanged); ``"failure_aware"`` fits every row and needs rows from
     :func:`failure_aware_rows` (``target=FA_TARGET``, for which it is the default)."""
     surface = _surface(surface, target)
     surv = surface_rows(rows, surface)
@@ -802,7 +802,7 @@ _SURFACE_TITLE = {"failure_aware": "failure-aware RMSE", "survivor": "survivor-o
 
 
 def to_markdown(rep: dict) -> str:
-    """Markdown report. A CLI report (``failure_aware`` key, L-53) prints the failure-aware surface
+    """Markdown report. A CLI report (``failure_aware`` key) prints the failure-aware surface
     first as the primary, then the survivor surface as a sensitivity description, then the crashes."""
     L: list[str] = []
     fa = rep.get("failure_aware")
@@ -926,8 +926,8 @@ def main(argv=None) -> int:
     rep = analyse(rows, skipped, a.features, a.target, crash=crash)
     primary = rep
     if a.target == FA_BASE:
-        # L-53: the failure-aware surface is the primary; the survivor report stays at the top level
-        # of the JSON (its layout before L-53) as the sensitivity description.
+        # The failure-aware surface is the primary; the survivor report stays at the top level
+        # of the JSON (its layout before the failure-aware target) as the sensitivity description.
         fa_rows, fa_skipped = failure_aware_rows(a.manifest, **filt)
         primary = rep["failure_aware"] = analyse(fa_rows, fa_skipped, a.features, FA_TARGET)
     rep["primary"] = primary["surface"]

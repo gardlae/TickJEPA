@@ -1,8 +1,8 @@
-"""Seeding and SO(3) helpers (DESIGN §1, §2).
+"""Seeding and SO(3) helpers.
 
 SO(3) functions are torch, batched over any leading dims, and keep the input
 dtype/device (use float64 where precision matters). Rotation matrices are
-body->world; in the 18-number state they are stored row-major (DESIGN §1),
+body->world; in the 18-number state they are stored row-major,
 see :func:`mat_to_vec9` / :func:`vec9_to_mat`.
 """
 
@@ -143,7 +143,7 @@ def orthonormalise(M: Tensor) -> Tensor:
 
 
 def mat_to_vec9(R: Tensor) -> Tensor:
-    """(..., 3, 3) -> (..., 9), row-major (DESIGN §1 state layout)."""
+    """(..., 3, 3) -> (..., 9), row-major (the state layout)."""
     return R.reshape(*R.shape[:-2], 9)
 
 
@@ -155,5 +155,5 @@ def vec9_to_mat(r: Tensor) -> Tensor:
 
 
 def rotation_angle_deg(R_a: Tensor, R_b: Tensor) -> Tensor:
-    """Geodesic angle between rotations, in degrees (attitude error, DESIGN §3.3)."""
+    """Geodesic angle between rotations, in degrees (attitude error)."""
     return torch.rad2deg(so3_log(R_a.transpose(-1, -2) @ R_b).norm(dim=-1))

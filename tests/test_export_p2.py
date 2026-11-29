@@ -1,4 +1,4 @@
-"""L-39: ONNX export of the L-23 probers P2 (jepa_p2) and P4 (jepa_p4), and ``--model jepa_p2`` in
+"""ONNX export of the flagged probers P2 (jepa_p2) and P4 (jepa_p4), and ``--model jepa_p2`` in
 the timing CLI.
 
 The probers get small random weights (an untrained prober has zero last layers, so the gain would be
@@ -94,7 +94,7 @@ class TestExportP2P4(unittest.TestCase):
         self.assertGreater(float(np.max(np.abs(ref - ref_hover))), 1e-3, "a_hist must reach the prober")
 
     def test_default_prober_export_unchanged(self):
-        # the default prober ignores a_hist in integrate(): same file bytes as the pre-L-39 wrapper,
+        # the default prober ignores a_hist in integrate(): same file bytes as the earlier wrapper,
         # which called integrate without a_hist
         from latmpc.export import onnx_export as oe
         from latmpc.models import JEPAModel

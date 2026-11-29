@@ -1,7 +1,7 @@
-"""L-38 (D-036 a): configs/train_g1_cpu_long_p2.yaml, the D-031 long recipe with the L-23 P2 prober.
+"""configs/train_g1_cpu_long_p2.yaml, the long CPU recipe with the P2 prober.
 
 Pins (a) the config loads with the P2 prober_opts, (b) every other field equals train_g1_cpu_long.yaml's
-(so the two recipes cannot drift apart) and D-035 holds, (c) its hash differs from the long config's and
+(so the two recipes cannot drift apart) and the lam_sig * batch rule holds, (c) its hash differs from the long config's and
 no jepa_from is set, (d) a tiny smoke run of that config WITHOUT --jepa-from trains stage 1 and the P2
 prober and records jepa_p2, and (e) a stopped and resumed tiny run keeps prober_opts and matches the
 uninterrupted one. Tiny in-test data (as tests/test_train_resume.py); everything goes to temp dirs.

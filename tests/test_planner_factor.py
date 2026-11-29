@@ -1,4 +1,4 @@
-"""L-10h: the planner stack (``python`` | ``cpp``) as a harness factor (D-026 b, step 3).
+"""The planner stack (``python`` | ``cpp``) as a harness factor (step 3).
 
 * config parsing: ``planner:`` absent / python / cpp / bad; cpp refused before the model is built for a learned
   model, and by ``make_planner`` for fast_step, a CUDA device and a non-physics model (no silent fallback);

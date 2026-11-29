@@ -1,6 +1,6 @@
-"""L-02: batched quadrotor simulator and Table I randomisation (CPU, float64).
+"""Batched quadrotor simulator and Table I randomisation (CPU, float64).
 
-DESIGN §4 sim invariants: hover within 1 cm over 10 s (drag off); energy conserved to
+Sim invariants: hover within 1 cm over 10 s (drag off); energy conserved to
 1e-6 relative over 1 s (drag off, no thrust); ||R^T R - I|| < 1e-9 over 1e4 steps.
 """
 
@@ -278,14 +278,14 @@ class TestThroughput(unittest.TestCase):
         wall = time.perf_counter() - t0
         sim_t = n * 1e-3
         per_env, aggregate = sim_t / wall, B * sim_t / wall
-        print(f"\n[L-02 throughput] B={B}, {n} x 1 ms steps, torch threads={torch.get_num_threads()}: "
+        print(f"\n[sim throughput] B={B}, {n} x 1 ms steps, torch threads={torch.get_num_threads()}: "
               f"wall {wall:.3f} s, per-env RTF {per_env:.2f}x, aggregate RTF {aggregate:.0f}x")
         self.assertTrue(torch.isfinite(sim.state).all())
         self.assertGreater(aggregate, 10.0)
 
 
 class TestInertiaTriangle(unittest.TestCase):
-    """D-024 b: reject-and-resample inertia so Ixx+Iyy >= Izz and permutations hold."""
+    """Reject-and-resample inertia so Ixx+Iyy >= Izz and permutations hold."""
 
     @staticmethod
     def _ok(J):

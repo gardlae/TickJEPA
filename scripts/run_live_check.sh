@@ -90,6 +90,6 @@ fi
 echo
 echo "== commit yourself when happy (NOT run by this script):"
 echo "   git add manifest.csv $TRACES/"
-echo "   git commit -m \"L-11: Orin LIVE check\""
+echo "   git commit -m \"Orin LIVE check\""
 echo "   git push"
 [ "${#FAILED[@]}" -eq 0 ]

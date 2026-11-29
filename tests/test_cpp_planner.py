@@ -326,7 +326,7 @@ class TestAnytimeParity(unittest.TestCase):
         self.assertEqual(ib.chunks_done, 5)
 
     def test_overshoot_at_most_about_one_chunk(self):
-        """DESIGN §4 invariant, real clock, C++: with a learned EWMA the call ends near the deadline."""
+        """Anytime invariant, real clock, C++: with a learned EWMA the call ends near the deadline."""
         cfg = MPPIConfig(S=4096, U=10, chunk=64, use_cuda_graphs=False, seed=1)
         cc = cppw.CppMPPI(ExactQuadModel(NOM), cfg)
         args = inputs(60, cfg.U)

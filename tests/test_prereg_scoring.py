@@ -1,4 +1,4 @@
-"""L-26: PREREG v1 scoring (latmpc.analysis.prereg) on synthetic confirmatory rows with planted answers."""
+"""PREREG v1 scoring (latmpc.analysis.prereg) on synthetic confirmatory rows with planted answers."""
 
 import csv
 import json

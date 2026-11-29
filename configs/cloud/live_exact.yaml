@@ -1,4 +1,4 @@
-# L-41: LIVE closed loop on the cloud x86 VM, exact simulator model on CPU, Fixed(S, U).
+# LIVE closed loop on the cloud x86 VM, exact simulator model on CPU, Fixed(S, U).
 # This is configs/orin/live_exact.yaml with Q-018's `--set` chain applied (device=cpu,
 # device_name=cloud-x86, device_mode=omp1, sim_cpus/ctrl_cpus=null, model_dt_sim=0.025, T_s=5.0,
 # mppi.chunk=64); only `name` differs, so the episode log is not named after the Orin.
@@ -7,8 +7,8 @@
 #       --log-dir results/episodes/cloud-x86/S<S>/seed<s> --set mppi.S=<S> --set policy.S=<S> --set seed=<s>
 # Q-018's grid: S in {16, 32, 64, 128} x seeds {0, 1}. Give each cell its own --log-dir: the log is
 # named <name>_<seed>.csv, so cells sharing a dir overwrite each other (Q-018's did).
-# Reference: no `kernels:` key, so the loop flies CALIBRATED_KERNELS (L-47). Q-018's rows ran before
-# L-47 and flew DEFAULT_KERNELS; add `--set kernels=default` to reproduce them exactly.
+# Reference: no `kernels:` key, so the loop flies CALIBRATED_KERNELS. Q-018's rows ran before
+# the calibration and flew DEFAULT_KERNELS; add `--set kernels=default` to reproduce them exactly.
 # `omp1`: the cloud runner runs every worker with OMP_NUM_THREADS=1 (runner/cloud.py), so this is a
 # one-thread point until the runner has a thread option.
 name: cloud_live_exact
@@ -17,7 +17,7 @@ T_s: 5.0                # Q-018
 ref_seed: 0
 miss_policy: shift
 replan_ticks: 5         # 20 Hz replanning
-deadline_s: 0.01        # DESIGN §1: 100 Hz loop
+deadline_s: 0.01        # 100 Hz loop
 H: 10
 dt_sim: 0.001
 model_dt_sim: 0.025     # Q-018: the exact model's substep on CPU (devpoint-v0 uses the same)

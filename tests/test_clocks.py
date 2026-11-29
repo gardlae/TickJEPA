@@ -1,4 +1,4 @@
-"""latmpc.clocks: the host's clock state from a fake sysfs (D-053). Values as read on the Orin Nano, 2026-11-15."""
+"""latmpc.clocks: the host's clock state from a fake sysfs. Values as read on the Orin Nano, 2026-11-15."""
 
 import tempfile
 import unittest

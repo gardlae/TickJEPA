@@ -1,11 +1,11 @@
-"""Timing-card summary (L-10c; cell key widened by L-44, review fix A).
+"""Timing-card summary (cell key widened by review fix A).
 
     python3 -m latmpc.analysis.timing_card --manifest manifest.csv --device orin-nano --out runs/timing_card/
 
 Reads the ``kind=timing`` rows of one device and writes ``timing_card.{csv,md,tex}``.
 Rows (:data:`KEY_FIELDS`): (device, mode, backend, precision, what, model, CUDA graphs, exact substep,
 torch threads, trace root, S, U); columns: p50, p95, p99 in ms, Lambda at 100 Hz (= p95 / 10 ms, the
-L-09 definition for a 10 ms deadline), J per call (from the row notes; NOT idle-subtracted), idle W of
+the runtime definition for a 10 ms deadline), J per call (from the row notes; NOT idle-subtracted), idle W of
 the same device and power mode (from the ``policy=idle`` row) and the run_id.
 A cell recorded more than once keeps the latest run (run_ids start with a timestamp). CUDA graphs is
 the ``graphs_used`` note (what ran, not what was asked), the substep the ``exact_dt_sim`` note and the
@@ -19,7 +19,7 @@ Planner stack (L-10h): a plan row with ``planner=cpp`` in its notes is shown wit
 ``planner=python`` keep their backend label and cells as before.
 Pure python (no torch), so the paper generator can import it anywhere.
 
-Stage breakdown (L-46): ``--breakdown`` writes ``timing_breakdown.{csv,md}`` from LIVE ``episode`` rows whose
+Stage breakdown: ``--breakdown`` writes ``timing_breakdown.{csv,md}`` from LIVE ``episode`` rows whose
 notes carry the ``st_*`` stage keys (:func:`build_breakdown`; rows without them are skipped, never zero-filled).
 """
 
@@ -33,7 +33,7 @@ from pathlib import Path
 
 from latmpc.manifest import parse_notes
 
-DEADLINE_S = 0.010   # DESIGN §1: 100 Hz loop
+DEADLINE_S = 0.010   # 100 Hz loop
 KEY_FIELDS = ("device", "mode", "backend", "precision", "what", "model", "graphs", "substep", "threads",
               "root", "S", "U")
 ID_FIELDS = KEY_FIELDS[:-2]
@@ -216,7 +216,7 @@ def live_markdown(cells) -> str:
     return "\n".join(lines + ["| " + " | ".join(c) + " |" for c in cells]) + "\n"
 
 
-# ---- L-46: per-stage breakdown of LIVE calls (keys written by latmpc.runtime.loop.stage_notes)
+# ---- per-stage breakdown of LIVE calls (keys written by latmpc.runtime.loop.stage_notes)
 
 BD_STAGES = ("prep", "rollout", "cost", "d2h", "other")   # inside the charged latency; they add up to it
 BD_OUTSIDE = ("state_in", "action_out")                    # measured, outside the charged latency
@@ -241,7 +241,7 @@ def build_breakdown(rows, cells=None, stat: str = "mean") -> list[dict]:
     Each stage is the mean (``stat=mean``) or median (p50/p95) over the cell's episodes of the per-episode ``st_<stage>_<stat>_s``
     (``stat`` mean | p50 | p95; with ``mean`` the stages add up to ``call_ms``, the charged latency, since
     ``other`` is per call the rest). ``cells`` (optional): (model, S, U) tuples to keep, the card's key
-    cells; default every cell with stage keys. Rows without ``st_n`` are skipped (rows recorded before L-46
+    cells; default every cell with stage keys. Rows without ``st_n`` are skipped (rows recorded before the stage timers
     stay as they were). A stage no row of the cell recorded (``d2h`` on the CPU) stays empty."""
     import statistics as _st
     if stat not in ("mean", "p50", "p95"):
@@ -354,7 +354,7 @@ def main(argv=None) -> int:
                     help="print the LIVE closed-loop evidence table (episode rows) instead of the timing card")
     ap.add_argument("--trace-prefix", default="", help="with --live: keep rows whose log path starts with this")
     ap.add_argument("--breakdown", action="store_true",
-                    help="write the L-46 stage breakdown of LIVE episode rows (st_* notes) instead of the card")
+                    help="write the stage breakdown of LIVE episode rows (st_* notes) instead of the card")
     ap.add_argument("--cells", default="", help="with --breakdown: key cells model:S:U[,model:S:U...] (default all)")
     ap.add_argument("--stat", default="mean", choices=("mean", "p50", "p95"), help="with --breakdown")
     a = ap.parse_args(argv)

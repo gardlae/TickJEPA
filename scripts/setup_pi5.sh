@@ -12,7 +12,7 @@
 # DEFAULTS AND SOURCES (accessed 2026-11-11 by the A-03 researcher; written without a Pi and
 # without web access, never run on a Pi).
 #   [verified]   = stated by the cited source as read on 2026-11-11 (findings recorded in
-#                  notes/outputs/projects/latent-mpc-orin/HARDWARE-RUNBOOK.md, "Sources").
+#                  the project's hardware runbook).
 #   [unverified] = not confirmed; the fallback the script tries is named.
 # 1. venv: $HOME/.venv-youonai, the same default as job:pi5_setup (PI5_VENV). Override with VENV.
 #    [unverified] Raspberry Pi OS ships `python3 -m venv` without an extra apt package; if it

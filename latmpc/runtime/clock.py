@@ -1,4 +1,4 @@
-"""The four clocks and the latency-trace CSV format (DESIGN §3.5, §4 "Clocks").
+"""The four clocks and the latency-trace CSV format.
 
 A clock answers one question for the closed loop: *what latency is charged to the
 simulated plant for this planner call?*
@@ -138,7 +138,7 @@ def read_trace(path: str | Path) -> Trace:
     """Read a trace CSV written by :func:`write_trace`, by the L-10a timing recorder
     (``latmpc.timing``; its extra columns ``backend``, ``what``, ``call`` are ignored), or by hand.
 
-    Recorder interop (L-09 critic): the recorder writes ONE (S, U) cell per file, so a single
+    Recorder interop (review finding): the recorder writes ONE (S, U) cell per file, so a single
     recorder file cannot fit the non-LIVE cost model (Anytime under REPLAY is then refused);
     concatenate cells of the same ``what`` first. ``what`` = ``rollout`` (model only) and
     ``plan`` (a whole MPPI call, what a tick pays) must not be mixed: a ValueError is raised.
@@ -204,7 +204,7 @@ class CostModel:
 
 @runtime_checkable
 class Clock(Protocol):
-    """DESIGN §3.5."""
+    """A control-loop clock: plant time, latency charged per call."""
 
     mode: str   # LIVE | REPLAY | CONSTANT | QUANTILE
 

@@ -1,4 +1,4 @@
-"""Training windows from a generated HDF5 file: ``windows(h5, H, U)`` (DESIGN §2, §3.2).
+"""Training windows from a generated HDF5 file: ``windows(h5, H, U)``.
 
 Each item is ``(x_hist (H,18), a_hist (H,4), a_fut (U,4), x_fut (U,18))``; a
 ``DataLoader`` batches them to ``(B,H,18), (B,H,4), (B,U,4), (B,U,18)``.
@@ -71,7 +71,7 @@ def read_splits(f: h5py.File) -> dict[str, np.ndarray]:
 
 def windows(h5: str | Path | h5py.File, H: int = 10, U: int = 20, *, split: str | None = None,
             dtype: torch.dtype = torch.float32, include_diverged: bool = True) -> WindowDataset:
-    """Dataset of ``(x_hist, a_hist, a_fut, x_fut)`` windows from one HDF5 file (DESIGN §3.2)."""
+    """Dataset of ``(x_hist, a_hist, a_fut, x_fut)`` windows from one HDF5 file."""
     own = not isinstance(h5, h5py.File)
     f = h5py.File(h5, "r") if own else h5
     try:

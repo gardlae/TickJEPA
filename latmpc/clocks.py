@@ -1,11 +1,11 @@
-"""Clock state of the host: are the CPU and GPU clocks fixed? (D-053, 2026-11-15)
+"""Clock state of the host: are the CPU and GPU clocks fixed? (2026-11-15)
 
     python3 -m latmpc.clocks            # key=value lines; run_device_point.sh appends them to run_info.txt
 
 On the Orin Nano the clock governors, not the network, set LIVE latency: at default clocks the GPU stays at its
 306 MHz minimum (``nvhost_podgov``) and ``schedutil`` drops the CPU to 730 MHz between replans, so the CUDA-graphs
 plan takes 15-25 ms; after ``sudo jetson_clocks`` it takes 6-9 ms (results/diagnostics/trt-stages-2026-11-15/).
-D-053 (b) runs every device at fixed clocks, so each row must say which clocks it ran at.
+The project runs every device at fixed clocks, so each row must say which clocks it ran at.
 
 Reads sysfs only (stdlib, no torch, never sudo). Rules:
 

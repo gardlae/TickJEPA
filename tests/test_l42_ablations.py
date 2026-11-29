@@ -1,6 +1,6 @@
-"""L-42 (D-036 a ablations): the ``nominal_mhat`` eval model and the long-recipe P4 refit config.
+"""Ablations: the ``nominal_mhat`` eval model and the long-recipe P4 refit config.
 
-(a) ``mass_from_history`` is L-23's scratch m_hat (mean over H of the summed commands, / g): it returns the
+(a) ``mass_from_history`` is the prober diagnosis' scratch m_hat (mean over H of the summed commands, / g): it returns the
     vehicle's mass on a hover-thrust history, per window; (b) ``NominalMhatPhysics`` equals the exact model
     of the nominal platform with only the mass replaced by m_hat (inertia etc. nominal), and leaves its own
     nominal simulator in place; (c) ``latmpc.eval --ckpt nominal_mhat`` runs like ``--ckpt nominal`` on a

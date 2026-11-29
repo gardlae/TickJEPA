@@ -1,1 +1,1 @@
-"""Result tables and paper generators (L-10c: timing card; L-16 adds the rest)."""
+"""Result tables and paper generators (timing card, envelope, paper tables and figures)."""

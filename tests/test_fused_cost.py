@@ -1,7 +1,7 @@
 """L-08c: the fused rollout + MPPI cost ONNX graph, the planner's engine path and the timing card's
 ``engine="fused"``.
 
-Models: the JEPA with the default prober and with the L-23 P2 prober (D-036 a), small random prober weights
+Models: the JEPA with the default prober and with the P2 prober, small random prober weights
 as in test_export_p2.py. Cost parity is max |d| / max(1, |c|) (the costs are O(1e4) on these near-hover
 inputs, so an absolute 1e-5 is below float32 resolution); tol 1e-5, both noise spaces.
 """

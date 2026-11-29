@@ -1,4 +1,4 @@
-"""L-37: the hover first-plan warm start. The G1 amendment and the closed-loop smoke are in test_l37_gates.py."""
+"""The hover first-plan warm start. The G1 amendment and the closed-loop smoke are in test_l37_gates.py."""
 
 import unittest
 

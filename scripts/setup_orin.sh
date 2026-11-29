@@ -10,7 +10,7 @@
 # Ends by printing the next step: scripts/run_device_point.sh with this venv's python.
 #
 # DEFAULTS AND SOURCES (items 1-8 accessed 2026-11-11 by the A-03 research pass, whose findings are
-# recorded in notes/outputs/projects/latent-mpc-orin/HARDWARE-RUNBOOK.md, "Sources"; the script itself
+# recorded in the project's hardware runbook; the script itself
 # was written without a Jetson and without web access). First run on a device 2026-11-14: the Orin Nano of
 # the V2 device session, JetPack 6.2.3 (results/logs/orin-nano-window/), which needed manual steps; items
 # 9-11, the checksums in item 4 and R36.5 in item 1 fold them in. This version re-ran over that board's venv the

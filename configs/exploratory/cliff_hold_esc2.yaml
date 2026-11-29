@@ -2,7 +2,7 @@
 # plan lands) instead of shift, to see whether the plan-age cliff is a property of the shift policy.
 # CONSTANT clock charged Lambda x 10 ms, replan_ticks 5, jepa_p2, fixed S 128-512, seeds 0-2: 162 rows.
 # Rows carry exploratory=sim-cliff (never prereg=v1), device_name sim-cpu, device_mode cliff-hold.
-# Note: notes/outputs/discussions/2026-11-25-refined-thesis.md. Grid format: latmpc/sweep.py docstring.
+# Grid format: latmpc/sweep.py docstring.
 # Run from experiments/latent-mpc with the vio python (torch).
 name: cliff_hold_esc2
 base: configs/prereg/base_episode.yaml

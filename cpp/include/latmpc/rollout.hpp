@@ -1,4 +1,4 @@
-// Abstract dynamics model for the C++ MPPI core (L-10fa; DESIGN §3.3 DynamicsModel.rollout).
+// Abstract dynamics model for the C++ MPPI core (the Python DynamicsModel.rollout).
 //
 // One vehicle's history, n action samples: the planner never needs a batched history, so the
 // Python protocol's (B,H,18) / (B,H,4) expanded inputs become a single (H,18) / (H,4) window here.
@@ -12,7 +12,7 @@ public:
     virtual ~Rollout() = default;
 
     // x_hist (H,18), a_hist (H,4), a_fut (n,U,4) -> out (n,U,18): out[i,j] is the state after
-    // a_fut[i,j] has been applied for one model step (DESIGN §3.2 alignment, mppi.py docstring).
+    // a_fut[i,j] has been applied for one model step (see the mppi.py docstring).
     virtual void rollout(const double* x_hist, const double* a_hist, int H,
                          const double* a_fut, int n, int U, double* out) const = 0;
 

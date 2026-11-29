@@ -78,7 +78,7 @@ def analyse(source, target: str = "rmse_pos") -> dict:
            "run_ids": [i for p in pts for i in p["run_ids"]], "notes": []}
     if not pts:
         rep["notes"].append("no episode rows with j_per_s: nothing to plot (J/s comes from "
-                            "tegrastats on Jetsons, DESIGN §3.5)")
+                            "tegrastats on Jetsons)")
     for dev in sorted({p["device"] for p in pts}):
         P = [p for p in pts if p["device"] == dev]
         y = [p["target"] for p in P]

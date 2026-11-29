@@ -1,5 +1,5 @@
 """run_device_point.sh: OMP_NUM_THREADS defaults to the controller CPU count (the Pi 5's omp3 re-run, 2026-11-14);
-the clock state is recorded and checked (D-053, 2026-11-15)."""
+the clock state is recorded and checked (2026-11-15)."""
 
 import os
 import shutil

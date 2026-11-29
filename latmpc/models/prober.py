@@ -4,10 +4,10 @@
   integrator of Eq. 15-16 on SO(3).
 * :func:`fit_prober` stage 2: encoders and predictor frozen, latents detached
   (stop-gradient), loss Eq. 17 on the integrated states.
-* :class:`JEPAModel` the DESIGN §3.3 ``DynamicsModel`` wrapper (``name = "jepa"``; a flagged
+* :class:`JEPAModel` the ``DynamicsModel`` wrapper (``name = "jepa"``; a flagged
   prober renames it, see :func:`variant_name`).
 
-Integrator (state x = [p, v, R(9, row-major), w(body)], DESIGN §1), for one step
+Integrator (state x = [p, v, R(9, row-major), w(body)]), for one step
 with motor thrusts f = a_k (4,) and probe outputs from the latent that precedes the
 step::
 
@@ -33,9 +33,9 @@ Euler, as Eq. 16). R' stays orthonormal up to float error because exp is exact.
 * The last layer of psi is zero-initialised so an untrained prober is the nominal
   physics integrator. Hidden activation GELU.
 * The prober loss is the unweighted sum of squares over the 18 state numbers (Eq. 17).
-* **L-23 deviation from SkyJEPA's Eq. 14-15, behind flags (D-036 pending; every flag defaults to
+* **Deviation from SkyJEPA's Eq. 14-15, behind flags (every flag defaults to
   off, and with all of them off the outputs are those above, bit for bit).**
-  Evidence: ``notes/outputs/discussions/2026-11-09-g1-preview-diagnosis.md``. The paper's psi sees only the
+  Evidence: the G1 preview diagnosis (2026-11-09). The paper's psi sees only the
   state latent, and in this project's data the platform mass is not in the states, only in the
   expert's thrust level. The flags add, per window, information the data do carry:
 
@@ -59,7 +59,7 @@ Euler, as Eq. 16). R' stays orthonormal up to float error because exp is exact.
     motor_lag), ``jepa_p4`` (P2 + zero_latent_residual), else ``jepa_`` + the flags.
   - ``integrate`` needs ``a_hist`` (and s_t, taken from ``s_seq[:, 0]``) when thrust_gain or motor_lag
     is on; it raises without it. ``latmpc.runtime`` and ``latmpc.export`` call ``integrate`` without
-    a_hist, so they accept only unflagged probers (they are out of L-23's scope).
+    a_hist, so they accept only unflagged probers (they are out of this deviation's scope).
 * FLOPs: counted as 2 x multiply-accumulates of the layers, plus ~120 flops for the
   integrator per step; encoders are a one-off cost per rollout, reported separately.
 """
@@ -78,7 +78,7 @@ from latmpc.utils import hat, so3_exp, vec9_to_mat
 
 MODEL_DT = 0.05
 
-#: L-23 prober options (module docstring); all default off.
+#: Prober options (module docstring); all default off.
 PROBER_FLAGS = ("thrust_gain", "drag", "motor_lag", "zero_latent_residual")
 _P2 = frozenset(("thrust_gain", "drag", "motor_lag"))
 _P4 = _P2 | {"zero_latent_residual"}
@@ -116,7 +116,7 @@ def _mlp(c: int, hidden: tuple[int, ...]) -> tuple[nn.Sequential, int]:
 
 
 class PIProber(nn.Module):
-    """psi (Eq. 14) and the SO(3) integrator (Eq. 15-16). Keyword options (L-23, module docstring):
+    """psi (Eq. 14) and the SO(3) integrator (Eq. 15-16). Keyword options (module docstring):
     ``thrust_gain``, ``drag``, ``motor_lag``, ``zero_latent_residual``; all False = the paper-form prober."""
 
     def __init__(self, params: QuadParams | None = None, hidden: tuple[int, ...] = (64, 64),
@@ -142,7 +142,7 @@ class PIProber(nn.Module):
         self.register_buffer("mix", torch.tensor(_MIX))             # [F_z, tau_x/d, tau_y/d, tau_z/km] = mix f
         self.register_buffer("mix_scale", torch.tensor([1.0, d, d, p.km], dtype=torch.float32))
         self.register_buffer("e3", torch.tensor([0.0, 0.0, 1.0]))
-        # L-23 parts are created only when asked for, so a default prober's state dict is unchanged.
+        # The flagged parts are created only when asked for, so a default prober's state dict is unchanged.
         if self.thrust_gain:
             self.gain_mlp, c = _mlp(latent_dim + 1, gain_hidden)
             self.gain_out = nn.Linear(c, 1)
@@ -159,7 +159,7 @@ class PIProber(nn.Module):
         return self.thrust_gain or self.drag or self.motor_lag or self.zero_latent_residual
 
     def opts(self) -> dict[str, bool]:
-        """The enabled L-23 flags ({} for the paper-form prober); inverse of the keyword options."""
+        """The enabled flags ({} for the paper-form prober); inverse of the keyword options."""
         return {f: True for f in PROBER_FLAGS if getattr(self, f)}
 
     def name(self) -> str:
@@ -189,7 +189,7 @@ class PIProber(nn.Module):
         """x0 (B,18), a_fut (B,U,4), s_seq (B,>=U,D) latents preceding each step -> (B,U,18).
 
         ``a_hist`` (B,H,4) and ``s0`` (B,D, the encoder latent of the history; default
-        ``s_seq[:, 0]``) are used only by the L-23 options and may be omitted when they are off."""
+        ``s_seq[:, 0]``) are used only by the flagged options and may be omitted when they are off."""
         if self.thrust_gain or self.motor_lag:
             if a_hist is None:
                 raise ValueError("this prober (thrust_gain / motor_lag) needs a_hist in integrate()")
@@ -259,7 +259,7 @@ def fit_prober(jepa: JEPA, prober: PIProber, batches: Iterable, steps: int, *, l
 
 
 class JEPAModel:
-    """DESIGN §3.3 model 1: JEPA latent rollout + PI prober -> metric states."""
+    """Model 1: JEPA latent rollout + PI prober -> metric states."""
 
     name = "jepa"       # instance attribute: variant_name(prober options) ("jepa" unless flagged)
 

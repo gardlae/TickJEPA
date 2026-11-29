@@ -1,6 +1,6 @@
-"""Batched rigid-body quadrotor simulator with motor lag (DESIGN §1, §3.1, §4).
+"""Batched rigid-body quadrotor simulator with motor lag.
 
-Conventions (DESIGN §1)
+Conventions
 -----------------------
 * State ``x = [p(3), v(3), R(9, row-major, body->world), w(3, body)]``, shape (B, 18).
 * World z up, gravity ``-g e3`` with g = 9.81; body frame FLU (x forward, y left, z up).
@@ -107,7 +107,7 @@ def _inertia_ok(J) -> bool:
 
 @dataclasses.dataclass
 class QuadParams:
-    """One platform (DESIGN §3.1). Batched sims take a sequence of these."""
+    """One platform. Batched sims take a sequence of these."""
 
     mass: float
     inertia: tuple[float, float, float]
@@ -133,7 +133,7 @@ class QuadParams:
 
 
 def load_nominal(path: str | Path | None = None) -> QuadParams:
-    """Nominal platform from ``configs/platform_nominal.yaml`` (DESIGN §5.1)."""
+    """Nominal platform from ``configs/platform_nominal.yaml``."""
     return QuadParams.from_yaml(NOMINAL_YAML if path is None else path)
 
 
@@ -293,7 +293,7 @@ class QuadSim:
         Deterministic in ``seed`` with no global RNG state: each field has its
         own numpy Generator seeded by ``(seed, field index)``.
 
-        ``inertia_triangle=True`` (D-024 b) rejects and resamples inertia draws
+        ``inertia_triangle=True`` rejects and resamples inertia draws
         violating the triangle inequality (Ixx+Iyy >= Izz and permutations), which
         about 25 % of independent per-axis draws do. Resamples of draw ``j`` come from
         the stream ``(seed, inertia index, 1, j)``, so the result is deterministic and

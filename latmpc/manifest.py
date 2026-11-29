@@ -1,6 +1,6 @@
-"""Append-only run manifest (DESIGN §3.6, collaboration/FACTORY.md).
+"""Append-only run manifest.
 
-One CSV row per episode or per run, columns exactly as DESIGN §3.6. The only
+One CSV row per episode or per run, columns exactly as :data:`COLUMNS`. The only
 write operations are :func:`init_manifest` (header, if the file is missing)
 and :func:`append_row`. There is deliberately no update or delete API: a
 wrong row is superseded by a new run, never edited.
@@ -149,7 +149,7 @@ def init_manifest(path: str | Path = DEFAULT_MANIFEST) -> Path:
             csv.writer(fh, lineterminator="\n").writerow(COLUMNS)
     elif tuple(header) != COLUMNS:
         raise ValueError(
-            f"Manifest header mismatch in {path}; columns must be exactly DESIGN §3.6. "
+            f"Manifest header mismatch in {path}; columns must be exactly COLUMNS. "
             "Start a new manifest or migrate it explicitly (a recorded change)."
         )
     return path

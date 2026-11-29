@@ -2,7 +2,7 @@
 
     python3 -m latmpc.analysis.ranking --manifest manifest.csv [--target rmse_pos] [--out dir]
 
-Reads the ``kind=episode`` rows of a manifest (DESIGN §3.6) with
+Reads the ``kind=episode`` rows of a manifest with
 :func:`latmpc.analysis.envelope.load_episode_rows` and
 
 * :func:`config_means`: groups rows into *configurations* (the envelope cell minus ``clock``) and
@@ -38,13 +38,13 @@ from latmpc.analysis.envelope import _f, _jsonable, _n, _read, load_episode_rows
 
 REFERENCE_CLOCK = "LIVE"
 PROXY_ORDER = ("CONSTANT", "QUANTILE", "REPLAY")   # report order; other clocks follow, sorted
-# [assume] (final key set fixed by L-13 PREREG) A configuration is matched across clocks on
+# [assume] (final key set fixed by PREREG) A configuration is matched across clocks on
 # configuration-level fields only, plus a named ref_id: not on S / U (per-episode means of
 # S_used / U_used, so they differ between clocks) and not on device (proxy rows carry their own
 # label, e.g. synthetic-injector). device_mode is left out too: proxy rows leave it empty.
 # Override with ``config_keys``; tie proxy device labels to LIVE devices with ``device_map``.
 CONFIG_KEYS = ("model", "policy", "contention")
-# [assume] The manifest has no mean-latency column (DESIGN §3.6 lists p50/p95/p99), so the first
+# [assume] The manifest has no mean-latency column (it lists p50/p95/p99), so the first
 # of these that parses stands in for "mean latency"; with today's schema that is p50 (median).
 MEAN_LATENCY_COLUMNS = ("lat_mean", "mean_latency", "p50")
 DEFAULT_RESULTS = Path(__file__).resolve().parents[2] / "results"
@@ -209,7 +209,7 @@ def _p95(raw: Mapping):
     v = _f(raw.get("p95"))
     if v is not None and v > 0:
         return v
-    lam = _f(raw.get("lambda"))      # Lambda = p95 / 0.01 s (DESIGN §3.5)
+    lam = _f(raw.get("lambda"))      # Lambda = p95 / 0.01 s
     return lam * 0.01 if lam is not None and lam > 0 else None
 
 

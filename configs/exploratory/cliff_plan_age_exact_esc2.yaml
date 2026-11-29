@@ -3,7 +3,7 @@
 # the plant; no learned weights), so the released harness can reproduce the cliff without the JEPA checkpoint.
 # In-between track, fixed S 128-512, refs lem0-lem1, seeds 0-2: 10 schedules x 3 x 2 x 3 = 180 rows.
 # Rows carry exploratory=sim-cliff, cause=plan-age-exact (never prereg=v1), device_name sim-cpu, device_mode cliff-exact.
-# Note: notes/outputs/discussions/2026-11-25-refined-thesis.md. Run from experiments/latent-mpc.
+# Run from experiments/latent-mpc.
 name: cliff_plan_age_exact_esc2
 base: configs/prereg/base_episode.yaml
 set:

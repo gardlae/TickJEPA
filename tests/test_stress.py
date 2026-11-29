@@ -1,4 +1,4 @@
-"""L-12: contention generators (CPU only; CUDA paths are skipped)."""
+"""Contention generators (CPU only; CUDA paths are skipped)."""
 
 import json
 import os

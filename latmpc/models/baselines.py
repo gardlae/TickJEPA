@@ -1,4 +1,4 @@
-"""Baseline dynamics models (DESIGN §3.3 models 2 and 3): PredictiveGRU and NominalPhysics.
+"""Baseline dynamics models (models 2 and 3): PredictiveGRU and NominalPhysics.
 
 Both implement the ``DynamicsModel`` protocol of :mod:`latmpc.models.api` with the
 same alignment as ``latmpc.plan.mppi`` and ``latmpc.data.dataset``: ``x_hist[:, -1]``
@@ -54,9 +54,9 @@ motor thrust state is estimated by running the first-order lag over ``a_hist`` f
 [assume] ``dt_sim`` = 5 ms (10 RK4 substeps per 50 ms step), the same as ExactQuadModel's
 default, for rollout cost; the plant uses 1 ms. No learning, no parameters.
 
-NominalMhatPhysics (L-42, D-036 a ablation; manifest/eval model ``nominal_mhat``)
+NominalMhatPhysics (ablation; manifest/eval model ``nominal_mhat``)
 ---------------------------------------------------------------------------------
-NominalPhysics with the mass replaced, per window, by the history estimate of L-23's scratch
+NominalPhysics with the mass replaced, per window, by the history estimate of the prober diagnosis' scratch
 model (``diagnostics/2026-11-09-l23-step2/S1-bounds/bounds.py``, variant B7)::
 
     m_hat = mean_{h=1..H} ( sum_i a_hist[h, i] ) / g
@@ -65,7 +65,7 @@ i.e. the summed commanded motor thrust per history step, averaged over the H ste
 (the hover-thrust mass: a vehicle holding hover commands m g / 4 per motor gives m_hat = m).
 Only ``mass`` changes, as in the scratch's ``nomlist`` (``dataclasses.replace(nom, mass=m_hat)``):
 inertia, arm, kf, km, motor tau, drag and the action bounds stay nominal. [assume] Inertia is NOT
-rescaled with m_hat: DESIGN §3.1's "inertia scales linearly with mass" describes how the nominal
+rescaled with m_hat: the platform rule "inertia scales linearly with mass" describes how the nominal
 platform file was built from its reference vehicle, not a model rule, and the scratch model kept
 nominal inertia. The commands enter unclamped, as in the scratch. The rollout is otherwise
 ExactQuadModel's (the motor state is the lag run over ``a_hist`` from the hover thrust of m_hat).
@@ -107,7 +107,7 @@ def apply_delta(x: Tensor, d: Tensor) -> Tensor:
 
 
 class PredictiveGRU(nn.Module):
-    """DESIGN §3.3 model 2 (``name`` "pred" or "pred_phys"). Module docstring has the wiring."""
+    """Model 2 (``name`` "pred" or "pred_phys"). Module docstring has the wiring."""
 
     def __init__(self, hidden: int = PRED_HIDDEN, phys_reg: bool = False, lam_phys: float = 1.0,
                  dt: float = MODEL_DT):
@@ -121,7 +121,7 @@ class PredictiveGRU(nn.Module):
         self.register_buffer("a_mean", torch.full((ACT_DIM,), A_MID))
         self.register_buffer("a_std", torch.full((ACT_DIM,), A_MID))
         self.register_buffer("d_std", torch.ones(DELTA_DIM))
-        # The thrust bounds MPPI clamps its samples to, as JEPAModel and ExactQuadModel declare them (L-45, critic):
+        # The thrust bounds MPPI clamps its samples to, as JEPAModel and ExactQuadModel declare them (critic):
         # without them the GRU planned over out-of-bounds thrusts (27-32 % of samples) that the plant then clamps.
         p = load_nominal()
         self.action_bounds = (p.a_min, p.a_max)
@@ -205,7 +205,7 @@ def fit_predictive(model: PredictiveGRU, batches: Iterable, steps: int, *, peak_
                    final_lr: float = 1e-4, warmup: int = 4000, total: int | None = None,
                    weight_decay: float = 1e-5, clip: float = 0.5, start_step: int = 0,
                    state: dict | None = None, stop: Callable[[int], bool] | None = None) -> list[float]:
-    """Train ``model`` on its loss with the DESIGN §3.3 recipe (same as ``fit_jepa``).
+    """Train ``model`` on its loss with the JEPA training recipe (same as ``fit_jepa``).
     ``batches`` yields (x_hist, a_hist, a_fut, x_fut) and is cycled. Returns the loss history.
 
     L-20a resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
@@ -221,7 +221,7 @@ def fit_predictive(model: PredictiveGRU, batches: Iterable, steps: int, *, peak_
 
 
 class NominalPhysics(ExactQuadModel):
-    """DESIGN §3.3 model 3: QuadSim equations with the nominal platform, batched, no learning."""
+    """Model 3: QuadSim equations with the nominal platform, batched, no learning."""
 
     name = "nominal"
 
@@ -244,14 +244,14 @@ MHAT_FLOOR = 1e-3      # kg; [assume] module docstring (NominalMhatPhysics)
 
 
 def mass_from_history(a_hist: Tensor) -> Tensor:
-    """L-23 scratch m_hat (B,): per-step sum of the commanded motor thrusts, mean over the H history
+    """Prober-diagnosis scratch m_hat (B,): per-step sum of the commanded motor thrusts, mean over the H history
     steps, divided by g. ``a_hist`` is (B, H, 4) in newtons per motor. The commands enter unclamped
     (as in the scratch) while the rollout clamps them to a_max, so a saturated history overestimates m_hat."""
     return a_hist.sum(-1).mean(-1) / G
 
 
 class NominalMhatPhysics(NominalPhysics):
-    """L-42: NominalPhysics with the per-window history mass estimate m_hat (module docstring)."""
+    """NominalPhysics with the per-window history mass estimate m_hat (module docstring)."""
 
     name = "nominal_mhat"
 

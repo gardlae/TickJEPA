@@ -3,7 +3,7 @@
 # on a faster track.
 # CONSTANT clock charged Lambda x 10 ms, replan_ticks 5, jepa_p2, fixed S 64-512, seeds 0-2: 192 rows.
 # Rows carry exploratory=sim-cliff (never prereg=v1), device_name sim-cpu, device_mode cliff-esc.
-# Note: notes/outputs/discussions/2026-11-25-refined-thesis.md. Grid format: latmpc/sweep.py docstring.
+# Grid format: latmpc/sweep.py docstring.
 # Run from experiments/latent-mpc with the vio python (torch).
 name: cliff_lambda_const_esc
 base: configs/prereg/base_episode.yaml

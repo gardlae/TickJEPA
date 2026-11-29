@@ -1,4 +1,4 @@
-"""L-13: the frozen PREREG configs (configs/prereg/*.yaml) against configs/PREREG.md.
+"""The frozen PREREG configs (configs/prereg/*.yaml) against configs/PREREG.md.
 
 * every frozen YAML is listed in PREREG.md's hash table and every listed file exists;
 * each file's config hash (``latmpc.config.config_hash`` of the parsed YAML, the value a sweep row
@@ -9,7 +9,7 @@
 * amendment A1 (L-13b): the L3 randomised-plant grids set ``plant: {randomise: table1}``, cross
   {jepa_p2, nominal, exact} with GP refs only (the delay guard), and copy the device axis of the frozen
   pilot of the same unit; their smoke rows carry the plant notes.
-* amendment A4 (L-27): the ``esc_*`` grids are listed in PREREG.md section 10 (A4)'s hash table
+* amendment A4: the ``esc_*`` grids are listed in PREREG.md section 10 (A4)'s hash table
   (read beside PREREG.md's, same row format, never twice); ``tests/test_escalation.py`` checks their content.
 
 The smoke overrides only what a CPU-only host cannot run: ``device=cpu``, no CPU pinning, no CUDA
@@ -33,7 +33,7 @@ from tests._release import needs, needs_run_log  # noqa: E402
 
 LM = Path(__file__).resolve().parents[1]
 PREREG = LM / "configs" / "PREREG.md"
-DRAFTS = sorted((LM / "configs").glob("PREREG-A*-draft.md"))   # L-27: an amendment draft carries its own hash table until it
+DRAFTS = sorted((LM / "configs").glob("PREREG-A*-draft.md"))   # an amendment draft carries its own hash table until it
                                                                # moves into PREREG.md section 10 (A4, A6, A7 did; none open)
 FROZEN = LM / "configs" / "prereg"
 BASE = FROZEN / "base_episode.yaml"
@@ -99,7 +99,7 @@ class TestPreregTable(unittest.TestCase):
         self.assertEqual(b["warm_start"], "hover")
         self.assertEqual(b["deadline_s"], 0.01)
         self.assertEqual(b["replan_ticks"], 5)
-        self.assertNotIn("kernels", b)             # calibrated references (L-47)
+        self.assertNotIn("kernels", b)             # calibrated references
         self.assertIn("prereg=v1", b["notes"])
 
 

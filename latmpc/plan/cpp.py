@@ -1,4 +1,4 @@
-"""Thin Python wrapper over the C++ MPPI core ``latmpc_cpp`` (L-10fa, L-10fb; D-026 b step 1).
+"""Thin Python wrapper over the C++ MPPI core ``latmpc_cpp``.
 
 :class:`CppMPPI` has the signature and return of :meth:`latmpc.plan.mppi.MPPI.plan` (reference path,
 ``fast_step`` off): ``plan(x_hist, a_hist, ref_window, deadline_s=None, policy=None) -> (actions (U,4)
@@ -7,13 +7,13 @@ standard-normal draws come from :func:`latmpc.plan.mppi.draw_noise` with the sam
 seeding, so the C++ and Python planners see paired noise. Inputs are parsed by ``MPPI._parse`` (same
 reference-window rules).
 
-Anytime (L-10fb, DESIGN §3.4): the C++ core rolls out ``cfg.chunk`` samples at a time and, before each
+Anytime: the C++ core rolls out ``cfg.chunk`` samples at a time and, before each
 chunk after the first, stops when ``deadline_s`` minus the time since ``t_start`` (the wrapper passes the
 Python-side time already spent) is less than the EWMA of one full chunk's cost. As in MPPI, that EWMA is
 kept per horizon ``U`` in ``chunk_cost_s`` (seconds, alpha 0.3, full chunks only; ``reset`` keeps it), and
 ``deadline_s=None`` runs every chunk. After each call ``last_chunk_s`` holds the measured time of each
-chunk and ``last_costs`` the rollout cost of each finished sample (extra attributes; PlanInfo is the
-DESIGN §3.4 list). ``stop_after_chunks`` (default None) is a TEST hook: an int caps the chunks of an
+chunk and ``last_costs`` the rollout cost of each finished sample (extra attributes; PlanInfo's fields are
+fixed). ``stop_after_chunks`` (default None) is a TEST hook: an int caps the chunks of an
 Anytime call, which gives a deterministic early stop for the parity tests; the time rule still runs.
 
 Supported models: :class:`~latmpc.plan.mppi.ExactQuadModel` and subclasses that keep its ``rollout``

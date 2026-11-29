@@ -3,8 +3,8 @@
 # note d admits the 5080 only by REPLAY) on the in-between track. Two jepa_p2 setups, eager (trace p95 about 0.8 x
 # the deadline) and CUDA graphs (about 0.2 x), and the exact model, S 64-512, refs lem0-lem1, seeds 0-2: the same
 # 6 (ref, seed) pairs as the LIVE pilot grids. These rows are the timing-only prediction of the 5080's flights, with
-# no fitted coefficient; once committed before the 5080 flies, they are a sealed prediction (CRASH-PREDICTOR-V2.md,
-# D-071). A device-swapped copy of configs/prereg/esc2_replay_pi5.yaml in form (replay_rtx5080.yaml's traces plus the
+# no fitted coefficient; once committed before the 5080 flies, they are a sealed prediction.
+# A device-swapped copy of configs/prereg/esc2_replay_pi5.yaml in form (replay_rtx5080.yaml's traces plus the
 # eager jepa_p2 traces). Rows carry exploratory=replay-5080 until an amendment registers the grid (never prereg=v1).
 # Grid format: latmpc/sweep.py docstring. Run from experiments/latent-mpc.
 # Traces (sha256):

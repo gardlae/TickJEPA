@@ -6,7 +6,7 @@ This note records where the code in `latmpc/` comes from, which outside sources 
 
 - **Licence: MIT** (`LICENSE` at the root, "Copyright (c) 2026 Gard Laeskogen"). It covers the whole tree; the source files carry no per-file headers. Snapshots published before 2026-11-27 were under Apache-2.0; the author changed the licence to MIT on that day so that the code is as easy to reuse as possible.
 - **Dependencies** keep their own licences ([THIRD_PARTY.md](THIRD_PARTY.md)). Nothing is vendored.
-- **How the tree is made.** This repository is exported from a private research repository by a script that copies an allowlist of source folders, then the release-only files, and scans every file for secrets and private context before it is committed.
+- **How the tree is made.** This repository is exported from a private research repository by a script that copies an allowlist of source folders, then the release-only files, and scans every file for secrets and private context before it is committed. The pre-registration record `configs/PREREG.md`, the frozen configs in `configs/prereg/` and the sweep grids in `configs/sweep/` that equal them are kept byte for byte as they were run, because their sha256 hashes are recorded in the pre-registration and checked against it. Their comments therefore still cite the private log they were written in: work-package and decision identifiers, design-note sections and note paths. Those references are kept as recorded and are not needed to use or reproduce anything here.
 
 ## 2. Sources by module
 

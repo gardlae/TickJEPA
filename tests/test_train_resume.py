@@ -1,5 +1,5 @@
 """L-20a: resumable, time-sliced training (train.py --time-budget-min / --resume-dir / RUNNER_DEADLINE),
-the g1long config (D-031, D-035) and the paper generators on g1long eval rows.
+the g1long config and the paper generators on g1long eval rows.
 
 Tiny in-test dataset (10 episodes x 2.5 s, 160 train windows, 2 batches of 64 per epoch) and a few steps;
 stops are placed by step count (``stop_hook``), not wall time. Everything goes to temp dirs and a temp
@@ -180,7 +180,7 @@ class TestLongConfig(unittest.TestCase):
         self.assertEqual(c.warmup, 4000 * c.steps // 20000)            # the recipe's warm-up fraction
 
     def test_d035_lambda_times_batch(self):
-        """D-035: reduced-batch configs keep the G1 recipe's lam_sig * batch = 0.02 * 2048."""
+        """Reduced-batch configs keep the G1 recipe's lam_sig * batch = 0.02 * 2048."""
         for path in (LONG, CPU):
             c = load_yaml(path, TrainConfig)
             self.assertAlmostEqual(c.lam_sig * c.batch, 0.02 * 2048, places=9, msg=path.name)
@@ -208,7 +208,7 @@ class TestPaperOnG1Long(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
             man = d / "m.csv"
-            # D-056 (a), L-42b: the paper's open-loop numbers cite the g1gpu recipe; g1long (CPU recipe, G1
+            # The paper's open-loop numbers cite the g1gpu recipe; g1long (CPU recipe, G1
             # evidence) and the g1cpu preview are excluded.
             keep = {(m, s): _synth(d, man, m, s, p, f"weights/ckpt/g1gpu-{m}-s{s}.pt")
                     for m, s, p in [("jepa", 0, 1.0), ("jepa", 1, 1.2), ("jepa", 2, 1.1), ("pred", 0, 2.0)]}

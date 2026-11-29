@@ -1,4 +1,4 @@
-# L-41: synthetic-injector clocks (Q-019). This is configs/episode_smoke.yaml with Q-019's shared
+# synthetic-injector clocks. This is configs/episode_smoke.yaml with Q-019's shared
 # `--set`s applied (device_name=synthetic-injector, T_s=5.0); only `name` differs. Per (Lambda, m)
 # point and clock, still on the command line (Q-019's four points: seed k = 1..4 with
 # (lam, m) = (0.5, 0.0), (1.0, 0.05), (2.0, 0.2), (3.0, 0.4) and clock.synth.seed = k):
@@ -9,7 +9,7 @@
 # The label is `synthetic-injector`, never a device. Under CONSTANT and QUANTILE every call is
 # charged one value (trace mean / p95), so their miss rate is 0 or 1 by construction; see
 # runner/README.md, "Why Q-019's QUANTILE rows miss every deadline".
-# Reference: CALIBRATED_KERNELS by default (L-47); Q-019's rows flew DEFAULT_KERNELS
+# Reference: CALIBRATED_KERNELS by default; Q-019's rows flew DEFAULT_KERNELS
 # (`--set kernels=default` reproduces them).
 name: synth_clocks
 seed: 0

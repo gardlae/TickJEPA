@@ -1,4 +1,4 @@
-// C++ MPPI core, Fixed budget (L-10fa) and Anytime chunking (L-10fb), D-026 b step 1. Same step as the
+// C++ MPPI core, Fixed budget and Anytime chunking. Same step as the
 // reference path of latmpc.plan.mppi.MPPI.plan (fast_step off):
 //
 //   nominal  = warm start shifted by shift_steps and fitted to U rows (cut, or pad with its last row),
@@ -11,10 +11,10 @@
 //   plan     = weighted mean of the samples, kept as the next warm start.
 //
 // The standard-normal draws z (S,U,4) come from the caller (Python's draw_noise), so the C++ and Python
-// planners see paired noise. The miss policy lives in the loop (DESIGN §3.4); select_action mirrors
+// planners see paired noise. The miss policy lives in the loop; select_action mirrors
 // latmpc.runtime.loop.select_action for C++ callers.
 //
-// Anytime (plan_anytime, DESIGN §3.4): the samples are rolled out and costed in chunks of `chunk` rows, in
+// Anytime (plan_anytime): the samples are rolled out and costed in chunks of `chunk` rows, in
 // sample order. Before each chunk after the first, with a deadline, the core stops when the time left
 // (deadline - elapsed, elapsed counted from the caller's t_start: `elapsed0_s` at entry plus the steady
 // clock since) is less than `est`, the EWMA (alpha 0.3, full chunks only) of one full chunk's measured cost.
@@ -35,8 +35,8 @@ struct MPPIParams {
     double sigma[4] = {0.60, 0.15, 0.15, 0.05};
     double Q[4] = {400, 40, 20, 20};
     double R[4] = {0.01, 0.05, 0.05, 0.10};
-    bool wrench = true;          // noise_space "wrench" (D-021) or "motor"
-    bool cost_norm = true;       // D-025(a)
+    bool wrench = true;          // noise_space "wrench" or "motor"
+    bool cost_norm = true;       // cost normalisation (MPPI tuning)
     double sigma_scale = 1.0;
     double mix_arm = 0.17;       // nominal arm and km of the X mixer M (Python: load_nominal())
     double mix_km = 0.016;

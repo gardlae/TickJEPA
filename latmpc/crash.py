@@ -1,4 +1,4 @@
-"""Closed-loop crash rule (L-37), shared by every module that judges an episode.
+"""Closed-loop crash rule, shared by every module that judges an episode.
 
 A rollout *fails* (crashes) at the first executed tick with
 
@@ -7,9 +7,9 @@ A rollout *fails* (crashes) at the first executed tick with
 * a tilt ``arccos(R[2,2])`` above :data:`TILT_DEG` (60 deg).
 
 At one tick the reason is ``nonfinite`` before ``pos_err`` before ``tilt``. A harness exception is
-not a crash (L-37 critic R1); the smoke records it apart as ``error``.
+not a crash (review finding R1); the smoke records it apart as ``error``.
 
-The thresholds are ``configs/data_5k.yaml``'s ``max_pos_err`` / ``max_tilt_deg``, the rule of L-37's
+The thresholds are ``configs/data_5k.yaml``'s ``max_pos_err`` / ``max_tilt_deg``, the rule of the G1 amendment's
 smoke (G1). They mark loss of control, not poor tracking: tracking quality is the RMSE of the
 episodes that did not crash, and a spec on it (G2's 1 m) is applied separately. Deadline misses are
 envelope coordinates (B, Lambda, m), never a failure (discussion 2026-11-16-rollout-failure-definition).

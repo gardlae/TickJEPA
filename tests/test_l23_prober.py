@@ -1,4 +1,4 @@
-"""L-23 (D-036 pending): the prober options (thrust gain, drag, motor lag, zero latents), the config
+"""The prober options (thrust gain, drag, motor lag, zero latents), the config
 and checkpoint plumbing and the stage-2-only refit (the action-response check is in test_l23_response.py).
 
 The defaults must leave behaviour unchanged, so the first tests pin that. Manifests go to temp dirs.

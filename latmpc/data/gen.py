@@ -1,17 +1,17 @@
-"""Training-data generator: ``generate(cfg) -> HDF5 file + sidecar`` (DESIGN §2, §3.2, §4, §5.4).
+"""Training-data generator: ``generate(cfg) -> HDF5 file + sidecar``.
 
 Each episode: one Table I vehicle (``QuadSim.randomize``), one GP reference
 (``gp_reference``), a perturbed start, and a tracking controller: the SE(3)
 geometric controller (:mod:`latmpc.ctrl.geometric`) for a fraction ``1 - p_mppi``
-of the episodes, MPPI (``latmpc.plan.MPPI`` over ``ExactQuadModel``) for ``p_mppi``
-(DESIGN §5.4). By default the MPPI expert is built from the NOMINAL platform, not
-the episode's; with ``mppi_expert = "true_params"`` (D-020 a, used by
+of the episodes, MPPI (``latmpc.plan.MPPI`` over ``ExactQuadModel``) for ``p_mppi``.
+By default the MPPI expert is built from the NOMINAL platform, not
+the episode's; with ``mppi_expert = "true_params"`` (used by
 ``configs/data_5k.yaml``) it is built from the episode's own parameters and its flat reference
 follows the same parameters (see the L-04b additions below).
 The plant is simulated at ``dt_sim`` (1 ms, RK4), logged at every control tick
 and resampled to the model step ``dt`` = 0.05 s.
 
-HDF5 layout (DESIGN §3.2; float64)::
+HDF5 layout (float64)::
 
     /episodes/<k:05d>/t (T,) x (T,18) a (T,4) x_ref (T,18)   attrs: params, controller, seeds, ...
     /meta    attrs: config_yaml, config_hash, git_commit, dirty, seed, generator_version, run_id, ...
@@ -24,21 +24,21 @@ Time alignment (the same as ``latmpc.plan.mppi`` and ``latmpc.data.dataset``):
 ``x[k]`` is the state at ``t[k] = k dt``; ``a[k]`` is the action applied over
 ``[t[k], t[k+1])``, so ``x[k+1]`` results from ``x[k]`` and ``a[k]``.
 
-L-04b additions (all opt-in; configs without them reproduce the L-04.1 datasets)
+L-04b additions (all opt-in; configs without them reproduce the first datasets)
 -------------------------------------------------------------------------------
-* ``mppi_expert = "true_params"`` (D-020 a): the MPPI episodes plan with an
+* ``mppi_expert = "true_params"``: the MPPI episodes plan with an
   ``ExactQuadModel`` built from THE EPISODE'S randomised parameters and the flat
   reference for those parameters (a privileged expert). This DEVIATES from SkyJEPA's
   nominal-model NMPC + MPPI (the paper's data come from a tracker that does not see
   the randomised parameters): a model trained on this data sees sampling-based action
   statistics without divergence (nominal MPPI diverged in 17 of 30 episodes in the
   smoke run), at the price of fidelity to the paper's L3 comparison (state it in the
-  paper's Limitations). ``"nominal"`` (default) keeps the L-04.1 behaviour. The
+  paper's Limitations). ``"nominal"`` (default) keeps the original behaviour. The
   expert's MPPI settings must be pinned in the config (``noise_space: motor``,
   ``lam: 100``, ``cost_norm: false``, ``S``, ``U``): the planner defaults change with
   other work packages and generation must not follow them (``noise_space=wrench`` at
   lam = 100 tracks badly).
-* ``inertia_triangle = true`` (D-024 b): randomised inertia is rejected and resampled
+* ``inertia_triangle = true``: randomised inertia is rejected and resampled
   until Ixx+Iyy >= Izz and permutations hold (:meth:`QuadSim.randomize`); the
   rejected fraction is logged (sidecar ``inertia``, episode attr ``inertia_rejected``).
 * ``--shard i/n`` (0-based i): episodes with ``k % n == i`` only. Every per-episode
@@ -59,7 +59,7 @@ L-04b additions (all opt-in; configs without them reproduce the L-04.1 datasets)
 
 Choices where DESIGN is silent, each [assume]
 ---------------------------------------------
-* [assume] Control rate ``ctrl_dt`` = 10 ms (DESIGN §1's 100 Hz loop) for the
+* [assume] Control rate ``ctrl_dt`` = 10 ms (the 100 Hz loop) for the
   geometric controller; the command is held between ticks. MPPI replans every
   ``mppi_replan_steps`` model steps (default 1, i.e. 20 Hz) and its action is held
   for the whole model step.
@@ -143,10 +143,10 @@ def _default_kernels() -> dict:
 
 
 def _default_mppi() -> MPPIConfig:
-    # [assume] lam = 100 (L-08 finding: the DESIGN default 1e-4 acts as an argmin and
+    # [assume] lam = 100 (MPPI tuning finding: the default 1e-4 acts as an argmin and
     # tracks poorly), S = 256 for CPU cost; CUDA graphs off (CPU generation).
     # Pinned (review 2026-11-09): L-08b made U = 15, cost_norm = True the planner defaults; the
-    # data expert keeps its L-04 meaning (lam = 100 in raw cost units, per-motor noise, U = 20).
+    # data expert keeps its original meaning (lam = 100 in raw cost units, per-motor noise, U = 20).
     return MPPIConfig(S=256, U=20, lam=100.0, use_cuda_graphs=False, noise_space="motor",
                       cost_norm=False, sigma_scale=1.0)
 
@@ -157,10 +157,10 @@ class DataGenConfig(BaseConfig):
     seed: int = 0
     n_episodes: int = 100
     episode_s: float = 10.0          # [assume] episode length
-    dt: float = 0.05                 # model step (DESIGN §1)
-    dt_sim: float = 1e-3             # plant RK4 step (DESIGN §1)
+    dt: float = 0.05                 # model step
+    dt_sim: float = 1e-3             # plant RK4 step
     ctrl_dt: float = 0.01            # [assume] geometric control period (100 Hz)
-    p_mppi: float = 0.3              # DESIGN §5.4
+    p_mppi: float = 0.3              # design value
     platform: str = "configs/platform_nominal.yaml"   # relative to the package root
     ranges: dict = dataclasses.field(default_factory=_default_ranges)    # Table I
     kernels: dict = dataclasses.field(default_factory=_default_kernels)  # refgen defaults
@@ -170,7 +170,7 @@ class DataGenConfig(BaseConfig):
     x0_rate: float = 0.5             # [assume] rad/s, uniform +-
     gains: GeoGains = dataclasses.field(default_factory=GeoGains)
     mppi: MPPIConfig = dataclasses.field(default_factory=_default_mppi)
-    mppi_H: int = 10                 # history passed to the MPPI model (DESIGN §3.2 H)
+    mppi_H: int = 10                 # history passed to the MPPI model (H)
     mppi_model_dt_sim: float = 0.01  # [assume] ExactQuadModel substep (CPU cost)
     mppi_replan_steps: int = 1       # [assume] replan every model step (20 Hz)
     max_pos_err: float = 5.0         # [assume] m, divergence guard
@@ -179,8 +179,8 @@ class DataGenConfig(BaseConfig):
     split_fracs: tuple = (0.8, 0.1, 0.1)
     action_resample: str = "mean"    # [assume] "mean" | "spline"
     geo_batch: int = 256             # [assume] vehicles per batched geometric sim
-    mppi_expert: str = "nominal"     # L-04b: "nominal" (L-04.1) | "true_params" (D-020 a)
-    inertia_triangle: bool = False   # L-04b: D-024 b reject-and-resample
+    mppi_expert: str = "nominal"     # L-04b: "nominal" | "true_params"
+    inertia_triangle: bool = False   # L-04b: reject-and-resample
 
     def validate(self) -> None:
         spd = self.dt / self.ctrl_dt
@@ -342,7 +342,7 @@ def _run_mppi(e: _Episode, cfg: DataGenConfig, nominal: QuadParams, n_ticks: int
               spd: int, T_ext: int) -> None:
     sim = QuadSim(e.params, dt_sim=cfg.dt_sim)
     mcfg = dataclasses.replace(cfg.mppi, seed=e.mppi_seed)
-    mp = expert_params(e, nominal, cfg)          # nominal, or the episode's own (D-020 a)
+    mp = expert_params(e, nominal, cfg)          # nominal, or the episode's own
     planner = MPPI(ExactQuadModel(mp, dt=cfg.dt, dt_sim=cfg.mppi_model_dt_sim), mcfg)
     planner.shift_steps = int(cfg.mppi_replan_steps)
     # Flat reference for the model's parameters on the model grid (same GP path: same
@@ -384,7 +384,7 @@ def _finish(e: _Episode, cfg: DataGenConfig, T: int, spd: int) -> dict[str, Any]
         a = e.a_tick[:T * spd].reshape(T, spd, 4).mean(1)
     else:
         a = cubic_spline_resample(t_tick[:-1], e.a_tick, t)
-    bad = _crash.breaches(x, x_ref, cfg.max_pos_err, cfg.max_tilt_deg)["bad"]   # the L-37 rule, cfg thresholds
+    bad = _crash.breaches(x, x_ref, cfg.max_pos_err, cfg.max_tilt_deg)["bad"]   # the crash rule, cfg thresholds
     diverged = bool(bad.any())
     T_k = int(np.argmax(bad)) if diverged else T
     return {"t": t[:T_k], "x": x[:T_k], "a": a[:T_k], "x_ref": x_ref[:T_k], "diverged": diverged}
@@ -588,7 +588,7 @@ def generate(cfg: DataGenConfig, out_path: str | Path | None = None, *,
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Generate a plan-L training dataset (DESIGN §3.2).")
+    ap = argparse.ArgumentParser(description="Generate a training dataset.")
     ap.add_argument("--config", required=True, help="DataGenConfig YAML")
     ap.add_argument("--out", default=None, help="output .h5 (default runs/data/<name>-<hash>-<run>.h5)")
     ap.add_argument("--manifest", default=str(mf.DEFAULT_MANIFEST), help="manifest CSV to append to")

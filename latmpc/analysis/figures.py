@@ -352,8 +352,8 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 def fig_replay_cells(flights: list, out, formats: Sequence[str] = FORMATS, name: str = "fig_replay_cells"):
     """Flights with a prediction committed before them, their budgets pooled: crash fraction flown and predicted by the
     replayed trace and by the trace's mean, each with its 95 % Wilson interval, grouped by the flight's side of the
-    lateness cliff. ``flights``: [(side, label, (k, n) flown, (k, n) replay, (k, n) mean), ...] with side "below",
-    "on" or "past", in drawing order."""
+    lateness cliff. ``flights``: [(side, label, (k, n) flown, (k, n) replay, (k, n) mean[, bench]), ...] with side
+    "below", "on" or "past", in drawing order; a true ``bench`` adds a "bench" line to its label."""
     import numpy as np
     with matplotlib.rc_context(PAPER_RC):
         fig, axes = _new(1, width_per=3.46, height=2.35)
@@ -385,7 +385,7 @@ def fig_replay_cells(flights: list, out, formats: Sequence[str] = FORMATS, name:
                 if side == "on":
                     ax.axvspan(min(xs) - 0.5, max(xs) + 0.5, color=TJ["line"], lw=0, zorder=0)
         ax.set_xticks(x)
-        ax.set_xticklabels([f[1] for f in flights], fontsize=6, rotation=0)
+        ax.set_xticklabels([f[1] + ("\nbench" if len(f) > 5 and f[5] else "") for f in flights], fontsize=6, rotation=0)
         ax.set_ylim(0, 1.16)
         ax.set_yticks([0, 0.5, 1])
         ax.set_ylabel("fraction of runs crashed")

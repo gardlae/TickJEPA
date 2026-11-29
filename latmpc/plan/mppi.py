@@ -1,4 +1,4 @@
-"""Batched MPPI over a :class:`DynamicsModel`, fixed or anytime budget (DESIGN §3.4, §4).
+"""Batched MPPI over a :class:`DynamicsModel`, fixed or anytime budget.
 
 One call of :meth:`MPPI.plan`:
 
@@ -9,23 +9,23 @@ One call of :meth:`MPPI.plan`:
 3. roll all samples out through ``model.rollout`` **as one batch** (Fixed) or in
    batches of ``cfg.chunk`` until the deadline is near (Anytime);
 4. cost each rollout (Q blockwise on position, velocity, SO(3) log attitude error,
-   body rate; R per motor, DESIGN §5.3), weight ``w ∝ exp(-(c - c_min) / lam)``
+   body rate; R per motor), weight ``w ∝ exp(-(c - c_min) / lam)``
    over the samples that finished, and return the weighted mean sequence.
 
-Anytime rule (DESIGN §3.4): before each chunk after the first, the planner reads
+Anytime rule: before each chunk after the first, the planner reads
 the wall clock and stops when the time left is less than the EWMA of the measured
 cost of one full chunk (kept per horizon ``U`` across calls). The first chunk always
 runs, so a plan exists even when the deadline is shorter than one chunk; the
-overshoot is then at most about one chunk's cost (the DESIGN §4 invariant).
+overshoot is then at most about one chunk's cost (a tested invariant).
 
 Return value: ``(actions, info)`` where ``actions`` is the **full** planned sequence,
 shape ``(U_used, 4)`` (unbatched), ``actions[0]`` to be applied now and
 ``actions[k]`` k model steps (k * 0.05 s) later. The miss policy ``shift`` of the
-loop (L-09) executes ``actions[1]``, ``actions[2]``, ... of the last finished plan.
+loop executes ``actions[1]``, ``actions[2]``, ... of the last finished plan.
 
 Choices where DESIGN is silent, each [assume]
 ---------------------------------------------
-* [assume] Time alignment (same as a dataset window, DESIGN §3.2): ``x_hist[:, -1]``
+* [assume] Time alignment (same as a dataset window): ``x_hist[:, -1]``
   is the current state; ``a_hist[:, k]`` is the action applied during the model step
   that ended at ``x_hist[:, k]``; ``a_fut[:, j]`` is applied during step ``j`` and
   produces ``x_fut[:, j]``. Reference row ``j`` is compared with ``x_fut[:, j]``,
@@ -40,7 +40,7 @@ Choices where DESIGN is silent, each [assume]
   without ``a_ref`` it penalises the deviation from the last applied action
   ``a_hist[:, -1]``. No importance-sampling control-cost term (with lam = 1e-4 it is
   negligible) and no separate terminal cost.
-* D-021 (L-12, answered by the user): SkyJEPA's platform takes collective thrust and
+* Noise space (answered by the user): SkyJEPA's platform takes collective thrust and
   body-rate commands (§V-A), so ``sigma`` and ``R`` are PER CHANNEL (T, tau_x, tau_y,
   tau_z), not per motor. ``MPPIConfig.noise_space`` (default ``"wrench"``):
   - ``"wrench"``: noise is drawn in (T [N], tau [N m]) with std ``sigma``, mapped to
@@ -49,9 +49,9 @@ Choices where DESIGN is silent, each [assume]
     action deviation (the same mixer, forward). [assume] units N and N m.
     [assume] ``Rb = [T, tau_x, tau_y, tau_z]`` is applied to the mixer output, so
     the R cost is ``sum_ch R_ch * (M da)_ch^2``.
-  - ``"motor"``: the L-08 behaviour, sigma and R per motor (bit-identical).
+  - ``"motor"``: the original behaviour, sigma and R per motor (bit-identical).
   The action interface stays the four motor forces.
-* [assume] ``MPPIConfig.cost_norm`` (default True since L-08b / D-025(a); False = Table II literal):
+* [assume] ``MPPIConfig.cost_norm`` (default True since the MPPI tuning; False = Table II literal):
   per call, the rollout costs are divided by their spread (std over the finite
   samples that finished, 1 if zero) before the softmax, so lam is dimensionless and
   the weights do not change if all costs are scaled. ``sigma_scale`` (L-08b, default 1)
@@ -77,13 +77,13 @@ Choices where DESIGN is silent, each [assume]
 * CUDA graphs (``cfg.use_cuda_graphs``): only on a CUDA device; a no-op on CPU.
   The rollout + cost of each (batch, U) shape is captured once and replayed; if the
   capture fails the planner warns once and stays eager. UNTESTED: no GPU was
-  available when this was written (L-08, 2026-11-06).
+  available when this was written (2026-11-06).
 
-Stage timers (L-46)
+Stage timers
 -------------------
 After each call ``MPPI.last_stages`` holds the wall time of each stage of that call, in seconds, summed
 over chunks (None when the timers are off). It is a planner attribute, not a PlanInfo field: PlanInfo's
-fields are the DESIGN §3.4 list, pinned by tests/test_mppi.py. Timers are on when ``MPPI.stage_timers``
+fields are pinned by tests/test_mppi.py. Timers are on when ``MPPI.stage_timers``
 is True (default; env ``LATMPC_STAGE_TIMERS=0`` turns them off, for the with/without overhead check). Stages:
 
 * ``prep``: from ``t_start`` to the clamped samples: input parsing, cost-weight buffers, warm start,
@@ -112,7 +112,7 @@ space, None in motor space; returns (n,)), e.g. :class:`latmpc.export.fused.OrtF
 one call instead of ``model.rollout`` + :func:`trajectory_cost` (stage ``rollout`` then holds both). The
 weighting stays the reference's. A model without the method runs exactly as before.
 
-Fast step (L-53, ``MPPIConfig.fast_step``, default off)
+Fast step (``MPPIConfig.fast_step``, default off)
 -------------------------------------------------------
 Same plan, less host work per call (Orin LIVE: prep ~4 ms and ~2 ms of weighting were host-side). Off, the
 path above runs unchanged (it is the reference). On:
@@ -173,18 +173,18 @@ from latmpc.utils import derive_seed, so3_log, vec9_to_mat
 if TYPE_CHECKING:
     from latmpc.models.api import DynamicsModel
 
-MODEL_DT = 0.05  # s, DESIGN §1
+MODEL_DT = 0.05  # s
 _EWMA_ALPHA = 0.3
-STAGE_TIMERS_ENV = "LATMPC_STAGE_TIMERS"   # L-46: "0" turns the stage timers off
+STAGE_TIMERS_ENV = "LATMPC_STAGE_TIMERS"   # "0" turns the stage timers off
 
 
 def stage_timers_default() -> bool:
-    """True unless ``LATMPC_STAGE_TIMERS`` is 0/false/no/off (L-46)."""
+    """True unless ``LATMPC_STAGE_TIMERS`` is 0/false/no/off."""
     return os.environ.get(STAGE_TIMERS_ENV, "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 class _StageTimer:
-    """Marks the end of each stage of one plan call (L-46; module docstring, "Stage timers").
+    """Marks the end of each stage of one plan call (module docstring, "Stage timers").
 
     ``mark(name)`` ends stage ``name`` at this point; :meth:`durations` (call it only after the
     call's final sync) sums the intervals per name. CPU: ``perf_counter`` floats; CUDA: timing events
@@ -225,16 +225,16 @@ class MPPIConfig:
     lam: float = 1e-4
     sigma: tuple = (0.60, 0.15, 0.15, 0.05)   # [S§V-D Table II]; per motor [assume]
     Q: tuple = (400, 40, 20, 20)              # position, velocity, attitude (SO(3) log), omega
-    R: tuple = (0.01, 0.05, 0.05, 0.10)       # per motor (DESIGN §5.3)
+    R: tuple = (0.01, 0.05, 0.05, 0.10)       # per motor
     chunk: int = 64                           # anytime granularity
     use_cuda_graphs: bool = True
     seed: int = 0                             # [assume] added (module docstring)
-    noise_space: str = "wrench"               # D-021: "wrench" (T, tau) | "motor" (L-08)
-    cost_norm: bool = True                    # D-025(a): costs / spread per call (lam dimensionless)
-    sigma_scale: float = 1.0                  # L-08b: multiplies sigma (Table II units unknown, D-025)
-    fast_step: bool = False                   # L-53: staged inputs, sync-free weighting, one graph (docstring)
-    # L-53: off, fast_step is left out of to_dict, so every hash that holds an MPPIConfig (episode rows,
-    # DataGenConfig shards, tune rows) is the pre-L-53 one
+    noise_space: str = "wrench"               # "wrench" (T, tau) | "motor"
+    cost_norm: bool = True                    # costs / spread per call (lam dimensionless)
+    sigma_scale: float = 1.0                  # L-08b: multiplies sigma (Table II units unknown)
+    fast_step: bool = False                   # staged inputs, sync-free weighting, one graph (docstring)
+    # When off, fast_step is left out of to_dict, so every hash that holds an MPPIConfig (episode rows,
+    # DataGenConfig shards, tune rows) is the one from before the fast step existed
     SERIALISE_OMIT_IF_FALSE: ClassVar[tuple] = ("fast_step",)
 
 
@@ -275,7 +275,7 @@ def draw_noise(seed: int, call: int, S: int, U: int) -> Tensor:
 
 
 def _draw_noise_into(seed: int, call: int, out: np.ndarray) -> None:
-    """L-53: :func:`draw_noise` written into ``out`` (float64, C-contiguous (S, U, 4)); same values."""
+    """:func:`draw_noise` written into ``out`` (float64, C-contiguous (S, U, 4)); same values."""
     np.random.default_rng(derive_seed(seed, call)).standard_normal(out=out)
 
 
@@ -290,7 +290,7 @@ def trajectory_cost(X: Tensor, a: Tensor, x_ref: Tensor, a_ref: Tensor, q: Tenso
                     MT: Tensor | None = None) -> Tensor:
     """The MPPI rollout cost (n,) of predicted states ``X`` (n,U,18) and actions ``a`` (n,U,4) against
     ``x_ref`` (U,18) / ``a_ref`` (U,4): Q blockwise on position, velocity, SO(3) log attitude error and
-    body rate, R on the action deviation (``MT`` = M^T maps it to the wrench, D-021; None in motor space),
+    body rate, R on the action deviation (``MT`` = M^T maps it to the wrench; None in motor space),
     summed over U. The reference planner's math (moved out of ``MPPI._rollout_cost`` unchanged, L-08c) so
     the fused ONNX graph (:mod:`latmpc.export.fused`) traces the same function."""
     e_p = X[..., 0:3] - x_ref[:, 0:3]
@@ -303,7 +303,7 @@ def trajectory_cost(X: Tensor, a: Tensor, x_ref: Tensor, a_ref: Tensor, q: Tenso
          + q[2] * (e_R * e_R).sum(-1) + q[3] * (e_w * e_w).sum(-1))
     da = a - a_ref
     if MT is not None:
-        da = da @ MT                               # (n,U,4) wrench of the deviation (D-021)
+        da = da @ MT                               # (n,U,4) wrench of the deviation
     c = c + (r * da * da).sum(-1)
     return c.sum(-1)
 
@@ -328,12 +328,12 @@ class MPPI:
         self.chunk_cost_s: dict[int, float] = {}  # EWMA of one full chunk, per U
         self._graphs: dict[tuple, Any] = {}
         self._graph_failed = False
-        self.stage_timers = stage_timers_default()   # L-46
+        self.stage_timers = stage_timers_default()
         self._timer: _StageTimer | None = None
         self._capturing = False
-        self._last_timer: _StageTimer | None = None  # L-46: timer of the last call, read lazily
-        self._last_stages: dict | None = None        # L-46: per-stage seconds of the last call (cache)
-        # L-53 fast step state (module docstring, "Fast step")
+        self._last_timer: _StageTimer | None = None  # timer of the last call, read lazily
+        self._last_stages: dict | None = None        # per-stage seconds of the last call (cache)
+        # fast step state (module docstring, "Fast step")
         self._fs_slots: dict[tuple, _FastSlot] = {}   # staging + static device buffers per shape
         self._fs_su: dict[tuple, _FastSlot] = {}      # (S, U) -> last slot used, for prefetch
         self._fs_consts: dict[torch.dtype, _FastConsts] = {}
@@ -348,7 +348,7 @@ class MPPI:
 
     @property
     def last_stages(self) -> dict | None:
-        """Per-stage seconds of the last call (L-46), computed on first access after plan() returns."""
+        """Per-stage seconds of the last call, computed on first access after plan() returns."""
         if self._last_stages is None and self._last_timer is not None:
             self._last_stages = self._last_timer.durations()
             self._last_timer = None
@@ -360,7 +360,7 @@ class MPPI:
             self.cfg = dataclasses.replace(self.cfg, seed=int(seed))
         self._u_prev: Tensor | None = None
         self._calls = 0
-        self._fs_pref = None                          # L-53: prefetched noise, invalid after a reset
+        self._fs_pref = None                          # prefetched noise, invalid after a reset
 
     # ------------------------------------------------------------------ inputs
 
@@ -369,7 +369,7 @@ class MPPI:
 
     @staticmethod
     def _as_keep(a, dtype=None) -> Tensor:
-        """L-53: a tensor stays on its device; anything else becomes a CPU tensor (the reference's ``_as``
+        """A tensor stays on its device; anything else becomes a CPU tensor (the reference's ``_as``
         copies it to the planner device; the fast step stages it instead)."""
         return torch.as_tensor(a, dtype=dtype)
 
@@ -424,7 +424,7 @@ class MPPI:
 
     def _rollout_cost(self, xh: Tensor, ah: Tensor, a: Tensor, x_ref: Tensor, a_ref: Tensor,
                       consts: "_FastConsts | None" = None) -> Tensor:
-        """Rollout cost (n,) of action samples a (n,U,4). ``consts`` (L-53 fast step) supplies the cached
+        """Rollout cost (n,) of action samples a (n,U,4). ``consts`` (fast step) supplies the cached
         Q, R and mixer; None reads the reference's per-call buffers (unchanged). A model with a
         ``rollout_cost`` method (L-08c fused engine) takes :meth:`_engine_cost` instead."""
         fused = getattr(self.model, "rollout_cost", None)
@@ -436,7 +436,7 @@ class MPPI:
         if X.shape != (n, a.shape[1], 18):
             raise ValueError(f"model.rollout returned {tuple(X.shape)}, expected {(n, a.shape[1], 18)}")
         if self._timer is not None and not self._capturing:
-            self._timer.mark("rollout")    # L-46 (eager only: never inside a graph capture or its warm-up)
+            self._timer.mark("rollout")    # (eager only: never inside a graph capture or its warm-up)
         if X.dtype in (torch.float16, torch.bfloat16):
             # P-04: the cost is summed in fp32. In fp16 it overflowed (> 65504) once the warm start drifted,
             # and the plan failed with "all costs non-finite" (fp16 plan timing on the RTX 5080).
@@ -481,10 +481,10 @@ class MPPI:
 
     def _cost(self, xh, ah, a, x_ref, a_ref, consts=None) -> Tensor:
         fn = self._rollout_cost if consts is None else (
-            lambda *t: self._rollout_cost(*t, consts=consts))           # L-53 fast step: cached constants
+            lambda *t: self._rollout_cost(*t, consts=consts))           # fast step: cached constants
         if not self.use_graphs or self._graph_failed:
             c = fn(xh, ah, a, x_ref, a_ref)
-            self._stage("cost")             # L-46: trajectory cost (the rollout was marked inside)
+            self._stage("cost")             # trajectory cost (the rollout was marked inside)
             return c
         key = (a.shape[0], a.shape[1], xh.shape[1], a.dtype)
         if consts is not None:
@@ -505,11 +505,11 @@ class MPPI:
                 self._capturing = False
             self._graphs[key] = g
         c = g(xh, ah, a, x_ref, a_ref)  # pragma: no cover - CUDA only
-        self._stage("rollout")          # L-46: fused graph = rollout + trajectory cost, not separable
+        self._stage("rollout")          # fused graph = rollout + trajectory cost, not separable
         return c
 
     def _motor_noise(self, z: Tensor, sigma: Tensor) -> Tensor:
-        """Standard-normal ``z`` (S,U,4) -> motor-force deltas (S,U,4) (D-021).
+        """Standard-normal ``z`` (S,U,4) -> motor-force deltas (S,U,4).
 
         ``"motor"``: ``z * sigma`` per motor. ``"wrench"``: ``z * sigma`` is the wrench
         noise (T, tau_x, tau_y, tau_z), mapped to motor forces by the inverse X mixer.
@@ -530,7 +530,7 @@ class MPPI:
              policy: BudgetPolicy | None = None) -> tuple[Tensor, PlanInfo]:
         """Plan one action sequence. Returns ``(actions (U_used,4), PlanInfo)``."""
         if self.cfg.fast_step:
-            return self._plan_fast(x_hist, a_hist, ref_window, deadline_s, policy)   # L-53
+            return self._plan_fast(x_hist, a_hist, ref_window, deadline_s, policy)
         t_start = time.perf_counter()
         self._timer = _StageTimer(self.device, t_start) if self.stage_timers else None
         cfg = self.cfg
@@ -613,10 +613,10 @@ class MPPI:
         w = torch.softmax(-(c - c_min) / lam, dim=0)
         u_new = (w[:, None, None] * a_done).sum(0)
         self._u_prev = u_new
-        self._stage("cost")                 # L-46: weighting (added to the trajectory cost)
+        self._stage("cost")                 # weighting (added to the trajectory cost)
         self._sync()
         t_end = time.perf_counter()
-        # L-46: keep the timer; ``last_stages`` reads its events lazily, on first access after plan()
+        # Keep the timer; ``last_stages`` reads its events lazily, on first access after plan()
         # returns, so the per-event host reads never land inside the caller's measured latency
         # (on CUDA the loop takes ``measured`` only after the plan's device-to-host copy).
         self._last_timer, self._timer = self._timer, None
@@ -628,10 +628,10 @@ class MPPI:
                         cost_mean=float(cf.mean()) if cf.numel() else float("nan"))
         return u_new.clone(), info
 
-    # ------------------------------------------------------------------ fast step (L-53)
+    # ------------------------------------------------------------------ fast step
 
     def prefetch(self, S: int, U: int) -> None:
-        """L-53: draw the NEXT call's noise now, between calls (``draw_noise(seed, call, S, U)``, the same
+        """Draw the NEXT call's noise now, between calls (``draw_noise(seed, call, S, U)``, the same
         values), into that shape's staging buffer. ``plan`` uses it when (seed, call, S, U) match, else
         draws on demand. A no-op unless ``cfg.fast_step``."""
         if not self.cfg.fast_step:
@@ -675,7 +675,7 @@ class MPPI:
 
     def _fs_sync(self) -> None:
         if self.device.type == "cuda":
-            self._fs_stream.synchronize()          # only the fast step's stream (L-53)
+            self._fs_stream.synchronize()          # only the fast step's stream
 
     def _plan_fast(self, x_hist, a_hist, ref_window, deadline_s, policy):
         t_start = time.perf_counter()
@@ -688,7 +688,7 @@ class MPPI:
             return self._plan_fast_on(t_start, x_hist, a_hist, ref_window, deadline_s, policy)
 
     def _fs_runner_nosync(self) -> None:
-        """L-53: a TensorRT runner (the model, or the ``inner`` of its on-device wrapper) syncs its stream after
+        """A TensorRT runner (the model, or the ``inner`` of its on-device wrapper) syncs its stream after
         every enqueue by default; the fast step turns that off (``TRTRollout.trt_sync``)."""
         self._fs_runner_of = self.model
         for obj in (self.model, getattr(self.model, "inner", None)):
@@ -782,7 +782,7 @@ class MPPI:
                 if saved is not None and not self._fs_verify(g, sl, key, prev, saved):
                     g = None                       # the graph disagreed with eager: this call runs eagerly
                 else:
-                    self._stage("rollout")         # L-46/L-53: the fused graph, not separable
+                    self._stage("rollout")         # the fused graph, not separable
             if g is None:
                 self._fs_fixed_body(sl, k, prev, True, marks=True)   # its prep adds to the staging's
             done, chunks = S, 1
@@ -844,7 +844,7 @@ class MPPI:
         self._graph_failed = True
 
     def _fs_check_perturbed(self, g: "_FastGraph", sl: "_FastSlot", k: "_FastConsts", prev: Tensor, key) -> bool:
-        """L-53 capture-time check, in the capturing call (the loop's warm-up), never in a later one: with
+        """Fast-step capture-time check, in the capturing call (the loop's warm-up), never in a later one: with
         DIFFERENT inputs (state, references, noise and warm start shifted), one eager run and one replay must
         agree; then every buffer is restored. Guards a graph that replays the capture-time values (e.g. a
         TensorRT enqueue that baked its inputs)."""
@@ -870,7 +870,7 @@ class MPPI:
         return ok
 
     def _fs_verify(self, g: "_FastGraph", sl: "_FastSlot", key, prev: Tensor, saved: Tensor) -> bool:
-        """L-53 first-replay check: the graph's output must match the eager warm-up's for the same staged
+        """Fast-step first-replay check: the graph's output must match the eager warm-up's for the same staged
         inputs (guards a capture that "succeeds" but computes something else, e.g. a TensorRT enqueue that
         does not replay). On a mismatch: warn, restore the warm start, drop graphs (eager from now on)."""
         self._fs_sync()
@@ -944,7 +944,7 @@ def _aligned(n: int) -> int:
 
 
 class _FastSlot:
-    """L-53: staging (pinned on CUDA) and static device buffers of one (S, U, H, dtype) shape."""
+    """Staging (pinned on CUDA) and static device buffers of one (S, U, H, dtype) shape."""
 
     def __init__(self, S, U, H, dtype, device, wrench: bool, cost_norm: bool, bounds):
         self.S, self.U, self.H, self.dtype = S, U, H, dtype
@@ -972,7 +972,7 @@ class _FastSlot:
 
 
 class _FastConsts:
-    """L-53: the planner's cost/noise constants for one dtype, built with the reference's expressions."""
+    """The planner's cost/noise constants for one dtype, built with the reference's expressions."""
 
     def __init__(self, mp: MPPI, dtype: torch.dtype, vals: tuple):
         cfg, dev = mp.cfg, mp.device
@@ -1004,7 +1004,7 @@ class _FastConsts:
 
 
 class _FastGraph:  # pragma: no cover - CUDA only
-    """L-53: capture of ``body(final=True)`` (no inputs: it reads the slot's static buffers). The warm-up
+    """Capture of ``body(final=True)`` (no inputs: it reads the slot's static buffers). The warm-up
     runs ``body(final=False)`` eagerly first (it initialises lazy state; a TensorRT runner gets its eager
     enqueue at this shape before the capture) without touching the warm-start buffer. ``check`` keeps the
     warm-up's output for the planner's first-replay check (``MPPI._fs_verify``)."""
@@ -1027,7 +1027,7 @@ class _FastGraph:  # pragma: no cover - CUDA only
         self.graph.replay()
 
 
-class _GraphedCost:  # pragma: no cover - CUDA only, UNTESTED (no GPU at L-08)
+class _GraphedCost:  # pragma: no cover - CUDA only, UNTESTED (no GPU when written)
     """CUDA-graph capture of ``fn(*static_inputs)`` for one fixed set of shapes."""
 
     def __init__(self, fn, example: Sequence[Tensor]):
@@ -1052,7 +1052,7 @@ class _GraphedCost:  # pragma: no cover - CUDA only, UNTESTED (no GPU at L-08)
 class ExactQuadModel:
     """REFERENCE / TEST USE: the simulator's own equations as a DynamicsModel.
 
-    Not one of the DESIGN §3.3 models (``NominalPhysics`` is L-06's). It wraps
+    Not one of the three compared models (``NominalPhysics`` lives in models/baselines.py). It wraps
     :class:`QuadSim` with the same ``params``, batched over B, stepping
     ``a_fut[:, j]`` for ``dt`` each. [assume] ``dt_sim`` defaults to 5 ms (10 RK4
     substeps per 50 ms step) instead of the plant's 1 ms, to keep MPPI tests fast;

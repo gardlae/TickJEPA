@@ -1,7 +1,7 @@
 # SkyJEPA Table II, literal values (L-08b). Kept as a named baseline; the tuned
-# values are in configs/mppi_tuned.yaml (D-025 a: Sigma's units are unknown).
+# values are in configs/mppi_tuned.yaml (Sigma's units are unknown).
 # dt 0.05 s, T = 15, S = 512, lam = 1e-4, Sigma, Q, R as printed.
-# D-021: sigma and R per channel (T, tau_x, tau_y, tau_z), wrench space [assume N, N m].
+# sigma and R per channel (T, tau_x, tau_y, tau_z), wrench space [assume N, N m].
 # cost_norm off: lam is in raw cost units, as in the paper.
 mppi:
   S: 512

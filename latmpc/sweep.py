@@ -56,7 +56,7 @@ independent of which keys are already done.
 :mod:`latmpc.manifest`; the per-tick log goes to ``<log-dir>/<name>-<key>_<seed>.csv``. REPLAY episodes are
 bit-reproducible (the loop's invariant; tested here on the smoke grid).
 
-(6) Perception neighbour (L-27, PREREG amendment A4 draft; off unless a cell's ``contention`` is a label of
+(6) Perception neighbour (PREREG amendment A4 draft; off unless a cell's ``contention`` is a label of
 :data:`NEIGHBOURS`). A LIVE cell labelled ``vit30`` runs inside a :class:`latmpc.runtime.stress.GpuNeighbour`
 (ViT-S/16, batch 1, 30 Hz schedule, seed = the episode seed), placed by :func:`neighbour_placement`: on CUDA
 when this host has it (the Orin's GPU and CPU units), else on the CPU with 1 torch thread; pinned to the
@@ -90,7 +90,7 @@ import yaml
 
 from latmpc import manifest as _manifest
 from latmpc.config import canonical_json, config_hash
-from latmpc.runtime.stress import NEIGHBOURS   # L-27 (A4): contention label -> neighbour rate (Hz); numpy only
+from latmpc.runtime.stress import NEIGHBOURS   # A4: contention label -> neighbour rate (Hz); numpy only
 
 AXES = ("device", "model", "policy", "clock", "contention", "ref", "seed")
 KEY_LEN = 16

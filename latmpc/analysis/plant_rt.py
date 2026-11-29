@@ -28,7 +28,7 @@ What this module does
   A3 result; (ii) which rows the A5 rule would exclude. Written by ``python3 -m latmpc.analysis.plant_rt``.
 
 [assume] ``PLANT_RT_MIN`` = 0.95: a plant more than 5 % slow is not real time (the healthy units read 0.97-1.004,
-the slow ones 0.37-0.55). The rule itself would be a PREREG amendment (A5, D-064); it is a sensitivity, not applied by
+the slow ones 0.37-0.55). The rule itself would be a PREREG amendment (A5); it is a sensitivity, not applied by
 default anywhere, and the user kept v1's Orin rows as recorded.
 """
 

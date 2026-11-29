@@ -1,7 +1,7 @@
 """A5 draft (2026-11-22): the LIVE plant's realised real-time factor, in rows, scoring and the sweep.
 
 Covers: ``plant_rt_of`` from the note and from the loop stamps; plant-time correction of a slow row; the A5
-exclusion and the first-row-per-key rule (D-068) in ``prereg.confirmatory``; ``sweep.done_keys`` with ``plant_rt_min``; ``Anytime(deadline_s=...)``;
+exclusion and the first-row-per-key rule in ``prereg.confirmatory``; ``sweep.done_keys`` with ``plant_rt_min``; ``Anytime(deadline_s=...)``;
 and a LIVE episode end to end on the numpy plant (QuadSimNP), whose notes carry ``plant_rt`` beside ``plant_impl``.
 """
 
@@ -101,7 +101,7 @@ class TestPlantRtOf(unittest.TestCase):
 
 
 class TestFirstRowPerKey(unittest.TestCase):
-    """D-068: a re-fly of a key (``--plant-rt-min``) never enters the pre-registered verdict; it enters only the
+    """A re-fly of a key (``--plant-rt-min``) never enters the pre-registered verdict; it enters only the
     plant-rate sensitivity, where the first *real-time* row of the key is the one kept."""
 
     def test_refly_rows_never_enter_the_frozen_verdict(self):
@@ -116,7 +116,7 @@ class TestFirstRowPerKey(unittest.TestCase):
         self.assertEqual([r["run_id"] for r in keep], ["first", "other"])
         self.assertEqual([e["run_id"] for e in excl], ["refly", "refly2"])
         self.assertTrue(excl[0]["reason"].startswith("re-fly of sweep_key=first"))
-        self.assertEqual(P._excluded_md(excl), "2 re-fly (first row per key kept, D-068)")
+        self.assertEqual(P._excluded_md(excl), "2 re-fly (first row per key kept)")
         keep, excl = P.confirmatory(rows, [GRID_NAME], plant_rt_min=0.95)     # sensitivity: first real-time row
         self.assertEqual([r["run_id"] for r in keep], ["refly", "other"])
         self.assertEqual([e["run_id"] for e in excl], ["first", "refly2"])

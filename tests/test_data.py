@@ -1,6 +1,6 @@
-"""L-04: data generator, HDF5 schema, splits, manifest row, determinism, windows (CPU).
+"""Data generator, HDF5 schema, splits, manifest row, determinism, windows (CPU).
 
-DESIGN §4 data invariants: splits are disjoint by episode; HDF5 round-trips;
+Data invariants: splits are disjoint by episode; HDF5 round-trips;
 config hash recorded. Every dataset and manifest row here goes to a temp dir,
 never to runs/ or the tracked manifest.csv.
 """
@@ -387,7 +387,7 @@ class TestL04b(unittest.TestCase):
             self.assertEqual([tuple(k) for k in c5.kernels[ax]], [tuple(k) for k in CALIBRATED_KERNELS[ax]], ax)
         old = load_yaml(root / "data_smoke.yaml", DataGenConfig)       # old dataset's meaning
         self.assertEqual((old.mppi.noise_space, old.mppi.cost_norm, old.mppi.U, old.mppi.lam),
-                         ("motor", False, 20, 100.0))   # the Nov 6 L-04 smoke run predates wrench noise (L-12)
+                         ("motor", False, 20, 100.0))   # the Nov 6 smoke run predates wrench noise
         self.assertEqual((old.mppi_expert, old.inertia_triangle), ("nominal", False))
         self.assertEqual({a: [tuple(k) for k in ks] for a, ks in old.kernels.items()},
                          {a: [tuple(k) for k in ks] for a, ks in DEFAULT_KERNELS.items()})

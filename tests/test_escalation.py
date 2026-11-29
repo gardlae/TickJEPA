@@ -1,7 +1,7 @@
-"""L-27 (PREREG amendment A4 draft, escalation; D-059 a): lemniscate reference, perception neighbour, A4 grids.
+"""PREREG amendment A4 draft (escalation): lemniscate reference, perception neighbour, A4 grids.
 
 * off by default: GP references, an existing config's row (config hash, notes, ref_id, metrics) and every
-  frozen grid's run keys are as recorded on the code before L-27 (git 48d7c2c0, 2026-11-22, clean tree);
+  frozen grid's run keys are as recorded on the code before A4 (git 48d7c2c0, 2026-11-22, clean tree);
 * ``lemniscate_reference``: start at rest, steady peak speed, exact jets (finite differences), the figure-eight
   geometry, seeded parameters, actuator limits on the nominal plant and on Table I draws;
 * the loop's ``reference:`` key and neighbour contract (refusals, notes, stop on error);
@@ -37,7 +37,7 @@ ESC = ("esc_pilot_orin_gpu", "esc_pilot_orin_cpu", "esc_pilot_pi5", "esc_pilot_c
 ESC_REPLAY = ("esc_replay_pi5", "esc_replay_cloud_x86",       # A4: frozen with the amendment (2026-11-22)
               "esc_replay_orin_nano")                         # and from the Orin's 15W-jc traces (dated A4 line)
 
-# Recorded 2026-11-22 on git 48d7c2c0 (clean tree), before any L-27 change. sha256[:16] of the float64 bytes of
+# Recorded 2026-11-22 on git 48d7c2c0 (clean tree), before any A4 change. sha256[:16] of the float64 bytes of
 # (x_ref, a_ref, a_cmd, p, v, a, j, s) of gp_reference(seed, 200, CALIBRATED_KERNELS, params=nominal, dt=0.01).
 PIN_GP = {0: "4b21d1af52c6a4e4", 1: "8d91746b10ae9ed7"}
 # run_from_config(base_episode.yaml, T_s=0.3, CONST, model nominal, ref_seed=1), same code and date.
@@ -663,7 +663,7 @@ class TestPreregEscalation(unittest.TestCase):
             r["run_id"] = r["run_id"] + (f"-{contention}" if contention else "")
             r["contention"] = contention
             if contention:   # a real sweep key hashes the whole point, contention included: another contention level is
-                # another key (prereg.confirmatory keeps the first row per key, D-068)
+                # another key (prereg.confirmatory keeps the first row per key)
                 r["notes"] = r["notes"].replace("sweep_key=k", f"sweep_key=k{contention}", 1)
             out.append(r)
         return out

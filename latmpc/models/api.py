@@ -1,6 +1,6 @@
-"""The DynamicsModel protocol, verbatim from DESIGN §3.3.
+"""The DynamicsModel protocol, verbatim from the design notes.
 
-Alignment (DESIGN §3.2, same as ``latmpc.plan.mppi``): ``x_hist[:, -1]`` is the
+Alignment (same as ``latmpc.plan.mppi``): ``x_hist[:, -1]`` is the
 current state; ``a_hist[:, j]`` produced ``x_hist[:, j]``; ``a_fut[:, j]`` is applied
 during step ``j`` and produces output state ``j``.
 """

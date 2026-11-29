@@ -1,6 +1,6 @@
 """L-06a: JEPA + SIGReg + PI prober behind the DynamicsModel protocol (CPU).
 
-DESIGN §4 model invariants: rollout shapes, SIGReg at its null value on N(0, I) (about 1 when
+Model invariants: rollout shapes, SIGReg at its null value on N(0, I) (about 1 when
 2N-scaled, ~0 unscaled) and large on collapsed inputs, stop-gradient keeps encoder/predictor (and latents) unchanged during prober
 training. Plus a short training smoke on windows built in-test from QuadSim.
 """

@@ -1,8 +1,8 @@
-"""L-41: the cloud x86 configs reproduce the --set chains of Q-018 and Q-019 (the x86 traces: test_repo_only.py).
+"""The cloud x86 configs reproduce the --set chains of Q-018 and Q-019 (the x86 traces: test_repo_only.py).
 
 Run (from the package root): python3 -m unittest tests.test_cloud_configs -v
 
-The chains are copied verbatim from collaboration/QUEUE.md (Q-018, Q-019; done 2026-11-10) so the test
+The chains are copied verbatim from the project's run queue (done 2026-11-10) so the test
 does not depend on where the build moves those rows. Configs load the way the episode CLI loads them
 (``yaml.safe_load`` + :func:`latmpc.runtime.loop.apply_overrides`, as in ``run_from_config``).
 """
@@ -60,7 +60,7 @@ class TestLiveExact(unittest.TestCase):
         self.assertEqual(c["clock"], {"mode": "LIVE"})
         self.assertIsNone(c["sim_cpus"])
         self.assertIsNone(c["ctrl_cpus"])
-        self.assertNotIn("kernels", c)        # L-47: calibrated references unless a row says otherwise
+        self.assertNotIn("kernels", c)        # calibrated references unless a row says otherwise
         self.assertNotEqual(c["name"], "orin_live_exact")
 
 

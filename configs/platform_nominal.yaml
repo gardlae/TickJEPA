@@ -1,4 +1,4 @@
-# Nominal quadrotor platform for plan L [assume] (DESIGN §3.1, §5.1; decided in L-00, 2026-11-04).
+# Nominal quadrotor platform [assume] (decided 2026-11-04).
 # Loaded by latmpc.sim.quad.load_nominal() / QuadParams.from_yaml(): only the `params` block is read;
 # everything else in this file is provenance.
 #
@@ -11,15 +11,15 @@
 #   motor_constant 8.54858e-06 N/(rad/s)^2; moment_constant 0.016 m;
 #   time_constant_up 0.0125 s, time_constant_down 0.025 s; rotor layout "+".
 #
-# Scaling (DESIGN §3.1): inertia scales linearly with mass, factor 1.3 / 0.68 = 1.911765;
+# Scaling: inertia scales linearly with mass, factor 1.3 / 0.68 = 1.911765;
 #   inertia = (0.007, 0.007, 0.012) * 1.911765 = (0.013382, 0.013382, 0.022941). Arm length kept.
 # Choices marked [assume]:
-#   - X configuration with the RotorS arm length (RotorS hummingbird is "+") [assume, DESIGN §3.1].
+#   - X configuration with the RotorS arm length (RotorS hummingbird is "+") [assume].
 #   - motor_tau = RotorS time_constant_up; single-tau first-order lag (RotorS has separate up/down) [assume].
 #   - drag = 0.3 per axis, midpoint of Table I range [0.1, 0.5]; RotorS has no body linear drag [assume].
 #   - kf, km taken unscaled from RotorS (kf does not enter the thrust-input dynamics).
 #   - a_min 0; a_max = 4 * 1.3 * 9.81 / 4 = 12.753 N per motor (T/W 4:1) [S§V-A].
-# Swap in the lab's numbers if Loianno's group shares them (DESIGN §3.1).
+# Swap in the lab's numbers if Loianno's group shares them.
 
 provenance:
   status: assume

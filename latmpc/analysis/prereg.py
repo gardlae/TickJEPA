@@ -1,4 +1,4 @@
-"""PREREG v1 scoring (L-26): the functions ``configs/PREREG.md`` names as "new", computing its rules.
+"""PREREG v1 scoring: the functions ``configs/PREREG.md`` names as "new", computing its rules.
 
     python3 -m latmpc.analysis.prereg --manifest manifest.csv --stage pilot   # G3: results/g3.{md,json}
     python3 -m latmpc.analysis.prereg --manifest manifest.csv --stage sweep   # results/prereg_scorecard.{md,json}
@@ -22,7 +22,7 @@ Readings of PREREG that the text leaves open are marked ``[reading]`` here and r
   when any model on it has a paired mean difference <= 0.
 * A ``dirty=true`` row is not confirmatory (it cannot be reproduced from its commit).
 
-Amendment A4 (L-27, escalation; ``configs/PREREG.md`` section 10) re-scores G3 with the same
+Amendment A4 (escalation; ``configs/PREREG.md`` section 10) re-scores G3 with the same
 rules on its own grids (:data:`ESC_GRIDS`): ``stage="escalation"`` (CLI ``--escalation``) maps each v1 pilot grid to
 its ``esc_`` copy (:func:`stage_grids`); the v1 stages never read an A4 row, and A4 rows never enter a v1 stage. Two
 keys gain the row's ``contention`` (L3's anytime pairs, L4's pairs, L2's configurations), a no-op on v1 rows (all
@@ -30,7 +30,7 @@ keys gain the row's ``contention`` (L3's anytime pairs, L4's pairs, L2's configu
 (``tools/esc_replay_grids.py``) and frozen before any REPLAY episode; until their hashes are in
 :data:`ESC_REPLAY_GRIDS`, L2 is reported as not run there.
 
-Amendment A5 (L-27, in-between track) scores A4's grids at a lower lemniscate speed the same way: ``stage="esc2"`` (CLI
+Amendment A5 (in-between track) scores A4's grids at a lower lemniscate speed the same way: ``stage="esc2"`` (CLI
 ``--esc2``, ``results/g3_esc2.{md,json}``) maps each v1 pilot grid to its ``esc2_`` copy (:data:`ESC2_GRIDS`).
 
 Pure numpy and the standard library at import time; L6 imports :mod:`latmpc.sweep` (and so torch) only when
@@ -92,7 +92,7 @@ REPLAY_GRIDS = ("replay_orin_nano", "replay_orin_nano_cpu", "replay_cloud_x86", 
                 "replay_lenovo_cpu")
 STAGES = ("pilot", "sweep")
 
-# A4 (L-27, D-059 a; draft until posted): the escalation pilot grids. Tests check these against the hash table of
+# A4 (draft until posted): the escalation pilot grids. Tests check these against the hash table of
 # configs/PREREG.md (section 10, A4). Each is the v1 pilot of the same name without "esc_".
 ESC_GRIDS = {   # config hash -> grid name
     "bcc5ed7a7f68": "esc_pilot_orin_gpu",
@@ -122,7 +122,7 @@ ESC_L2_LIVE_MODE = {"orin-nano": "15W-jc", "orin-nano-cpu": "15W-jc"}   # A4: th
 ESCALATION = "escalation"
 _ESC_OF = {name[len("esc_"):]: name for name in ESC_GRID_JOBS}        # v1 pilot name -> its A4 copy
 
-# A5 (L-27, in-between track): A4's grids with only the lemniscate speed lowered, the speed chosen by a rule declared before
+# A5 (in-between track): A4's grids with only the lemniscate speed lowered, the speed chosen by a rule declared before
 # any calibration episode (configs/PREREG.md section 10, A5). Each esc2_ grid is its esc_ grid with only the name, the
 # speed and the header comment changed (tested); the stage runs A4's rules and readings on them.
 ESC2_GRIDS = {   # config hash -> grid name (A5 at 3.0 m/s, frozen 2026-11-22)
@@ -160,7 +160,7 @@ ESC2_L2_UNITS = tuple(u for u in ESC_L2_UNITS if u != "orin-nano-cpu")
 # its LIVE label (ctrl1) for the same configuration, so the cloud matches on the unit alone.
 L2_LIVE_MODE = {"orin-nano": "MAXN_SUPER-jc", "orin-nano-cpu": "MAXN_SUPER-jc"}
 L3_UNITS = ("orin-nano", "cloud-x86")
-PRIMARY_MODEL = "jepa_p2"                                                   # D-036
+PRIMARY_MODEL = "jepa_p2"                                                   # the learned model
 DESCRIPTION_MODELS = ("exact",)
 FIXED = "fixed/shift"
 ANYTIME = "anytime/shift"
@@ -248,7 +248,7 @@ def stage_grids(stage: str, grids: Sequence[str]) -> tuple:
 
 
 _DEFAULT = object()
-#: A5 draft (D-064): when set to a number, ``confirmatory`` excludes LIVE rows whose plant ran below it
+#: A5 draft: when set to a number, ``confirmatory`` excludes LIVE rows whose plant ran below it
 #: (:func:`latmpc.analysis.plant_rt.plant_rt_of`). None = the frozen v1 rule (no plant check), the default.
 PLANT_RT_RULE: float | None = None
 
@@ -264,7 +264,7 @@ def confirmatory(raw: Sequence[Mapping], grids: Sequence[str], plant_rt_min=_DEF
     ``plant_rt_min`` (A5 draft): a LIVE row whose plant did not keep real time (realised rate below the bound,
     or unknown) is excluded with the reason ``plant_rt=...``; default :data:`PLANT_RT_RULE` (None: no check).
 
-    First row per key (D-068, 2026-11-26): of several rows with the same ``sweep_grid`` and ``sweep_key`` only the
+    First row per key (2026-11-26): of several rows with the same ``sweep_grid`` and ``sweep_key`` only the
     first in manifest order (the manifest is append-only, so the first recorded) is confirmatory; the later ones
     (a re-fly, e.g. ``latmpc.sweep --plant-rt-min``) are excluded with the reason ``re-fly ...``. The check runs
     after the plant-rate rule, so with ``plant_rt_min`` the first *real-time* row of a key is the one kept: the
@@ -297,7 +297,7 @@ def confirmatory(raw: Sequence[Mapping], grids: Sequence[str], plant_rt_min=_DEF
         if key[1]:
             if key in seen:
                 excl.append({"run_id": r.get("run_id", ""),
-                             "reason": f"re-fly of sweep_key={key[1]} (D-068: the first row of a key is the confirmatory one)"})
+                             "reason": f"re-fly of sweep_key={key[1]} (the first row of a key is the confirmatory one)"})
                 continue
             seen.add(key)
         keep.append(dict(r))
@@ -314,7 +314,7 @@ def _is_a1(r: Mapping) -> bool:
 
 
 def _fa(rows: Sequence[Mapping], trace_base=None):
-    """Failure-aware EpisodeRows of raw rows (L-53), plus ``{run_id: raw}``."""
+    """Failure-aware EpisodeRows of raw rows, plus ``{run_id: raw}``."""
     ers, skipped = env.failure_aware_rows(list(rows), trace_base=trace_base)
     return ers, skipped, {r.get("run_id", ""): r for r in rows}
 
@@ -1030,7 +1030,7 @@ def g3_outcome(results: Mapping, coverage: Mapping | None = None, escalation: bo
 def score_all(raw: Sequence[Mapping], stage: str, n_boot: int = N_BOOT, seed: int = BOOT_SEED,
               trace_base=None, trace_dirs: Sequence | None = None, plant_rt_min: float | None = None,
               plant_time: bool = False) -> dict:
-    """Every bet on ``stage``. A5-draft sensitivities (D-064), both off by default: ``plant_rt_min`` excludes
+    """Every bet on ``stage``. A5-draft sensitivities, both off by default: ``plant_rt_min`` excludes
     LIVE rows whose plant ran below the bound (the A5 rule); ``plant_time`` instead moves such rows to the
     plant-time coordinates they were flown at (:func:`latmpc.analysis.plant_rt.plant_time_corrected`)."""
     global PLANT_RT_RULE
@@ -1102,7 +1102,7 @@ def _excluded_md(excl) -> str:
         why = e.get("reason", "") if isinstance(e, Mapping) else str(e)
         key = ("dirty tree" if why.startswith("dirty") else "slow plant (A5)" if why.startswith("plant_rt=")
                else "plant rate unknown (A5)" if why.startswith("plant_rt unknown")
-               else "re-fly (first row per key kept, D-068)" if why.startswith("re-fly") else why)
+               else "re-fly (first row per key kept)" if why.startswith("re-fly") else why)
         tally[key] = tally.get(key, 0) + 1
     return ", ".join(f"{n} {k}" for k, n in tally.items())
 
@@ -1114,7 +1114,7 @@ def to_markdown(rep: Mapping, title: str) -> str:
         g = rep["g3"]
         L += [f"**G3 rule outcome: {'PASS' if g['passes'] else 'no bet off M0'} ({g['rule_outcome']}); pilot "
               f"{'complete' if g['complete'] else 'INCOMPLETE'}. Recommendation: {g['recommendation']}.** "
-              f"Off M0: {', '.join(g['off_m0']) or 'none'}. G3 is a science call (D-033): a recommendation on a "
+              f"Off M0: {', '.join(g['off_m0']) or 'none'}. G3 is a science call: a recommendation on a "
               "complete pilot applies after 48 h without the user's reply.", ""]
         if not g["complete"]:
             L += ["Missing before the verdict is final: " + "; ".join(g["short_grids"] + g["gaps"]) + ".", ""]
@@ -1156,7 +1156,7 @@ def to_markdown(rep: Mapping, title: str) -> str:
                 f"{n} {_f3(c)}" for n, c in zip(sf["names"], sf["coef"])) + f"; R^2 {_f3(sf.get('r2'))}, n {sf.get('n')}.", ""]
         ct = d.get("crash_table") or {}
         if ct.get("by_device"):
-            L += ["| Unit | episodes | crashed (L-37, 5 m) | rate | Wilson 95 % upper | 2 m column: rate bounds | 2 m Wilson upper |",
+            L += ["| Unit | episodes | crashed (5 m) | rate | Wilson 95 % upper | 2 m column: rate bounds | 2 m Wilson upper |",
                   "| --- | --- | --- | --- | --- | --- | --- |"]
             for u, t in ct["by_device"].items():
                 s2 = t.get("sensitivity") or {}
@@ -1233,16 +1233,16 @@ def main(argv=None) -> int:
     ap.add_argument("--manifest", default=str(here / "manifest.csv"))
     ap.add_argument("--stage", choices=STAGES, default="pilot")
     ap.add_argument("--escalation", action="store_true",
-                    help="A4 (L-27): score the escalation pilot grids (ESC_GRIDS) with the same rules; "
+                    help="A4: score the escalation pilot grids (ESC_GRIDS) with the same rules; "
                          "writes g3_escalation.{md,json}; overrides --stage")
     ap.add_argument("--esc2", action="store_true",
-                    help="A5 (L-27): score the in-between track's pilot grids (ESC2_GRIDS) with A4's rules; "
+                    help="A5: score the in-between track's pilot grids (ESC2_GRIDS) with A4's rules; "
                          "writes g3_esc2.{md,json}; overrides --stage and --escalation")
     ap.add_argument("--out", default=str(here / "results"))
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--no-cost-model", action="store_true")
     ap.add_argument("--plant-rt-min", type=float, default=None,
-                    help="A5 draft (D-064): exclude LIVE rows whose plant ran below this real-time factor; "
+                    help="A5 draft: exclude LIVE rows whose plant ran below this real-time factor; "
                          "output files get the suffix _a5")
     ap.add_argument("--plant-time", action="store_true",
                     help="A5 sensitivity: score slow-plant LIVE rows at their plant-time coordinates instead; "
@@ -1257,9 +1257,9 @@ def main(argv=None) -> int:
     rep = score_all(raw, stage, n_boot=a.n_boot, trace_base=Path(a.manifest).resolve().parent, trace_dirs=tdirs,
                     plant_rt_min=a.plant_rt_min, plant_time=a.plant_time)
     name = {"pilot": "g3", "sweep": "prereg_scorecard", ESCALATION: "g3_escalation", ESC2: "g3_esc2"}[stage]
-    title = {"pilot": "G3: PREREG v1 pilot scored against M0 (L-26)", "sweep": "PREREG v1 scorecard (sweep)",
-             ESCALATION: "G3 after escalation: PREREG amendment A4 pilot scored against M0 (L-27, L-26 rules)",
-             ESC2: "G3 on the in-between track: PREREG amendment A5 pilot scored against M0 (L-27, L-26 rules)"}[stage]
+    title = {"pilot": "G3: PREREG v1 pilot scored against M0", "sweep": "PREREG v1 scorecard (sweep)",
+             ESCALATION: "G3 after escalation: PREREG amendment A4 pilot scored against M0 (G3 pilot rules)",
+             ESC2: "G3 on the in-between track: PREREG amendment A5 pilot scored against M0 (G3 pilot rules)"}[stage]
     if a.plant_rt_min is not None:
         name, title = name + "_a5", title + f" -- A5 draft: LIVE rows need plant_rt >= {a.plant_rt_min}"
     if a.plant_time:

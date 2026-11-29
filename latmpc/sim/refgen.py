@@ -1,4 +1,4 @@
-"""GP reference trajectories and their differentially flat state/thrust (DESIGN §3.2, §4).
+"""GP reference trajectories and their differentially flat state/thrust.
 
 ``gp_reference(seed, T, kernels) -> RefTraj``: each world axis of the position
 reference is one sample of a zero-mean Gaussian process whose covariance is a
@@ -40,12 +40,12 @@ anisotropic drag (Table I randomises drag per axis) the force depends on R; it
 is solved by fixed-point iteration on the jets (converges geometrically because
 the drag term is small next to m g; raises if it does not).
 
-``lemniscate_reference(seed, T, speed=7.0, period=6.0, ramp_s=1.5) -> RefTraj`` (L-27, PREREG A4 draft): a
+``lemniscate_reference(seed, T, speed=7.0, period=6.0, ramp_s=1.5) -> RefTraj`` (PREREG A4 draft): a
 figure-eight of steady peak speed ``speed`` from rest, through the same flat map (section at the end).
 
 Choices where DESIGN is silent, each [assume]
 ---------------------------------------------
-* [assume] ``T`` counts model steps (DESIGN §1): samples at ``t_k = t0 + k dt``,
+* [assume] ``T`` counts model steps: samples at ``t_k = t0 + k dt``,
   ``k = 0..T-1``, ``dt = 0.05`` s by default (pass ``dt=1e-3`` for sim-rate refs).
 * [assume] ``kernels`` is a mapping ``{"x": [...], "y": [...], "z": [...]}`` (and
   optionally ``"yaw"``) of :class:`PeriodicKernel` ``(period, length_scale, sigma)``
@@ -58,12 +58,12 @@ Choices where DESIGN is silent, each [assume]
   the reference starts at ``p0`` but generally with nonzero velocity.
 * [assume] Yaw ``psi = 0`` by default; a ``"yaw"`` kernel list (sigma in rad)
   gives a smooth GP yaw, shifted so ``psi(t0) = 0``.
-* [assume] ``a_ref`` is the four motor thrusts in N (the action space, DESIGN §1)
+* [assume] ``a_ref`` is the four motor thrusts in N (the action space)
   the model needs to follow the reference exactly; ``a_cmd`` additionally undoes
   the first-order motor lag. Neither is clamped: check them with
   :meth:`RefTraj.within_limits` (default kernels stay far inside [a_min, a_max]).
 * [assume] Outputs are numpy float64 arrays, unbatched (``(T, D)``), the layout of
-  the HDF5 episode schema (DESIGN §3.2); use ``torch.as_tensor`` for the sim.
+  the HDF5 episode schema; use ``torch.as_tensor`` for the sim.
 * Randomness: one numpy Generator per axis, seeded by ``SeedSequence([seed, axis])``
   (axis order x, y, z, yaw); no global RNG state is read or changed.
 """
@@ -97,7 +97,7 @@ DEFAULT_KERNELS: dict[str, tuple[PeriodicKernel, ...]] = {
     "z": tuple(PeriodicKernel(P, l, 0.5) for P, l in zip((19.0, 29.0, 53.0), _LS)),
 }
 
-#: D-024 (c) calibrated amplitudes, speed-only (chosen 2026-11-09 after review): DEFAULT_KERNELS
+#: Calibrated amplitudes, speed-only (chosen 2026-11-09 after review): DEFAULT_KERNELS
 #: with sigma x 6.2793 (x, y) and x 3.1396 (z), from ``tools/calibrate_refs.py --mode speed``
 #: (results/ref_calibration.md: mean speed 2.000 m/s, p95 |a| 2.31 m/s^2 over 100 seeds). Mean
 #: speed matches SkyJEPA's real-flight tests (~2 m/s); the joint (2 m/s, 5 m/s^2) targets are not
@@ -387,9 +387,9 @@ def _flat_traj(pd: np.ndarray, psi: np.ndarray, params: QuadParams, t: np.ndarra
                    omega_dot=om[1].copy(), thrust=F[0].copy(), dt=float(dt), seed=seed)
 
 
-# --------------------------------------------------------------------------- lemniscate (L-27, PREREG A4)
+# --------------------------------------------------------------------------- lemniscate (PREREG A4)
 #
-# The escalation reference (D-059 a, 2026-11-22): a Gerono figure-eight in the horizontal plane at the start
+# The escalation reference (2026-11-22): a Gerono figure-eight in the horizontal plane at the start
 # altitude, x = A sin u, y = (A / 2) sin 2u, so |dp/du| = A sqrt(cos^2 u + cos^2 2u) peaks at sqrt(2) A
 # (u = 0 mod pi). With A = speed / (sqrt(2) omega) and omega = 2 pi / period the steady peak speed is
 # ``speed``. The phase u(t) = u0 + dir omega tau(t), where tau' is the C^4 smoothstep
@@ -401,7 +401,7 @@ def _flat_traj(pd: np.ndarray, psi: np.ndarray, params: QuadParams, t: np.ndarra
 # shifted so p(0) = p0; yaw is 0. Every derivative is an exact jet (_jcos_sin), never a finite difference.
 
 LEMNISCATE_STREAM = 0x4C454D          # "LEM": distinct from the GP axis streams [seed, 0..3]
-#: The A4 design (D-059 a): steady peak speed (m/s), lap period (s), ramp from rest (s); the defaults of
+#: The A4 design: steady peak speed (m/s), lap period (s), ramp from rest (s); the defaults of
 #: :func:`lemniscate_reference` and of a ``reference: {kind: lemniscate}`` config block.
 LEMNISCATE_DEFAULTS = {"speed": 7.0, "period": 6.0, "ramp_s": 1.5}
 _SMOOTHSTEP4 = (0.0, 0.0, 0.0, 0.0, 0.0, 126.0, -420.0, 540.0, -315.0, 70.0)

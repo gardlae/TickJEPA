@@ -1,4 +1,4 @@
-"""Dynamics models behind the DESIGN §3.3 protocol. L-06a: JEPA + PI prober."""
+"""Dynamics models behind the ``DynamicsModel`` protocol: JEPA + PI prober and baselines."""
 
 from latmpc.models.api import DynamicsModel
 from latmpc.models.jepa import JEPA, ActEncoder, Encoder, Predictor, fit_jepa, lr_at, sigreg

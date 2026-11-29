@@ -1,4 +1,4 @@
-"""Data-generation controllers (DESIGN §2). See :mod:`latmpc.ctrl.geometric`."""
+"""Data-generation controllers. See :mod:`latmpc.ctrl.geometric`."""
 
 from latmpc.ctrl.geometric import GeoGains, GeometricController
 

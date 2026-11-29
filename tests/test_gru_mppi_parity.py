@@ -1,4 +1,4 @@
-"""L-45: the GRU under MPPI sees and predicts what it sees and predicts open-loop (review finding E).
+"""The GRU under MPPI sees and predicts what it sees and predicts open-loop (review finding E).
 
 Open-loop the predictive GRUs beat JEPA-P2 (k = 60), yet in closed loop they crash (G1 smoke 24/24; RTX 5080
 LIVE 6-73 m). Before that becomes a paper finding, this rules out the interface explanations:

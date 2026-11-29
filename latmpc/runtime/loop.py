@@ -6,7 +6,7 @@
 
 Time structure
 --------------
-* The plant (:class:`QuadSim`, ``dt_sim``; in LIVE its numpy twin, A4 / D-064 below) advances in control ticks of 10 ms. Tick ``k``
+* The plant (:class:`QuadSim`, ``dt_sim``; in LIVE its numpy twin, A4 below) advances in control ticks of 10 ms. Tick ``k``
   starts at ``t = k * 0.01``; ``x_k`` is the state at its start, ``a_k`` the action applied
   over it.
 * The planner works in model steps of 50 ms (5 ticks). A call is *issued* at tick ``k``
@@ -28,10 +28,10 @@ Time structure
   plant's hover thrust (the action executed before the first plan and seeded into the history),
   so it does not depend on a nominal-parameter ``a_ref``. Later calls warm-start from the shifted
   previous plan either way. Use ``"hover"`` on a randomised plant with a nominal reference: the
-  ``"ref"`` start (up to 1.8x hover) crashed even the true-parameter oracle (L-23 step 3; L-37).
+  ``"ref"`` start (up to 1.8x hover) crashed even the true-parameter oracle (prober diagnosis, step 3).
 
 Per-tick log columns: ``tick, t, deadline_met, latency_s, S_used, U_used, pos_err,
-att_err`` as in DESIGN §3.5, plus ``call`` (1 when a call was issued at this tick),
+att_err``, plus ``call`` (1 when a call was issued at this tick),
 ``plan_tick`` (tick whose state the executing plan was computed from, -1 none) and
 ``stale`` (no plan, or the executed plan is more than ``replan_ticks`` old: a replan boundary passed without a fresh plan; on-time calls add nothing, but the start-up ticks before the first plan lands count). ``deadline_met``, ``latency_s``,
 ``S_used``, ``U_used`` are filled only on ticks where a call was issued (NaN elsewhere);
@@ -43,7 +43,7 @@ Per-episode metrics (:func:`envelope_metrics`): all over calls, with a call "mis
 lengths, latency p50/p95/p99 (numpy linear quantiles), ``B`` = mean ``S_used * U_used``,
 ``Lambda`` = p95 / ``deadline_s``. Skipped replan boundaries are NOT counted as misses;
 the fraction of stale ticks is reported separately (``stale_frac``). Crash (:mod:`latmpc.crash`,
-the L-37 rule: non-finite state, position error > 5 m or tilt > 60 deg at a logged tick): ``crashed``,
+the crash rule: non-finite state, position error > 5 m or tilt > 60 deg at a logged tick): ``crashed``,
 ``t_fail_s`` and ``fail_reason``, also in the manifest notes. The episode is not stopped at a crash;
 its RMSEs are still written, and the envelope fit leaves crashed rows out (:mod:`latmpc.analysis.envelope`).
 PREREG A2 (2026-11-19): when the planner raises "all MPPI rollout costs are non-finite" (a diverged state),
@@ -64,7 +64,7 @@ is wall time, the charged latency is the measured one, misses arise from real wa
 Not guaranteed: hard real time (Python, no RT scheduler; the plant process counts
 ``sim_overruns`` when a tick's work exceeds 10 ms and the result reports them), exact
 cross-run reproducibility (timing varies), or isolation beyond the pinning requested.
-PREREG A4 / D-064 (2026-11-22): the plant process integrates with :class:`latmpc.sim.quad_np.QuadSimNP`, QuadSim's
+PREREG A4 (2026-11-22): the plant process integrates with :class:`latmpc.sim.quad_np.QuadSimNP`, QuadSim's
 numpy twin (same integrator, agrees to about 1e-14), because QuadSim's per-op torch cost on the Jetson made a 10 ms
 tick take 23 ms at 15W-jc and the plant ran 2.3x slower than real time. LIVE rows' notes add
 ``plant_impl=numpy; sim_overruns=<n>`` (n = ticks that ended after the next tick was due).
@@ -93,7 +93,7 @@ Choices where DESIGN is silent, each [assume]
   clocks / policies that make the same calls are paired; ``seed_all(seed)`` is also called.
 * [assume] LIVE: seqlock reads on x86-64 memory ordering; no explicit memory fences.
 
-Stage times (L-46, LIVE only)
+Stage times (LIVE only)
 -----------------------------
 Each logged LIVE call records its stages (``info["stages"]``, one dict per call) and the row's notes get
 ``st_<stage>_{p50,p95,mean}_s`` over the episode's calls, after every existing key. Inside the charged
@@ -109,13 +109,13 @@ cost), ``st_encode=in_rollout`` (no model encodes its history apart from ``rollo
 ``st_outside=state_in,action_out``. Non-LIVE clocks charge a trace, not this host's time, so their
 rows get no stage keys. ``LATMPC_STAGE_TIMERS=0`` turns the planner's timers off (then no keys).
 
-Fast step (L-53, ``mppi.fast_step``): the planner returns a CPU plan whose device-to-host copy is inside
+Fast step (``mppi.fast_step``): the planner returns a CPU plan whose device-to-host copy is inside
 ``plan()`` (its stage ``d2h``, before ``t_end``), so the charged latency is ``t_end - t_start`` and ``st_d2h``
 comes from the planner's timer. After the plan is published the loop calls ``planner.prefetch(S, U)`` for the
 next call's budget, outside the charged latency (outside stage ``prefetch``; ``st_outside`` lists it). Rows get
 ``fast_step=1`` in the notes; with fast_step off the config hash is unchanged (``to_dict`` leaves the key out).
 
-Board power (L-21b, DESIGN §3.5 "On a Jetson, add J/s", bet L5)
+Board power (on a Jetson, energy per second; bet L5)
 ---------------------------------------------------------------
 ``power`` (a :class:`latmpc.timing.tegrastats.PowerSampler`, or None) is used by LIVE episodes only.
 The episode starts it before the plant process (so tegrastats has samples by the first tick) and stops
@@ -144,7 +144,7 @@ max_hold_ticks=<n>`` (:func:`max_hold_ticks`: the longest run of ticks executing
 ``replan_ticks`` old, the realised hold). Without the key nothing changes: rows, notes and config hashes are
 byte-identical to before (``tests/test_plant_randomise.py``).
 
-Escalation reference and perception neighbour (L-27, PREREG amendment A4 draft, D-059 a)
+Escalation reference and perception neighbour (PREREG amendment A4 draft)
 -----------------------------------------------------------------------------------------
 Off by default. A top-level ``reference: {kind: lemniscate, speed, period, ramp_s}`` in a :func:`run_from_config`
 config flies :func:`latmpc.sim.refgen.lemniscate_reference` (seed ``ref_seed``; missing keys take its defaults
@@ -159,7 +159,7 @@ for a LIVE cell whose ``contention`` is a label of :data:`latmpc.sweep.NEIGHBOUR
 not run. Without the keys nothing changes: rows, notes and config hashes are byte-identical to before
 (``tests/test_escalation.py``).
 
-Planner stack (L-10h, D-026 b step 3)
+Planner stack
 -------------------------------------
 ``run_episode(..., planner="python" | "cpp")`` and a top-level ``planner:`` key in a :func:`run_from_config`
 config (absent = ``python``) pick the planner: ``python`` is :class:`latmpc.plan.mppi.MPPI` (unchanged),
@@ -171,7 +171,7 @@ ValueError and no fallback, for: a model other than ExactQuadModel / NominalPhys
 (learned models, ORT/TRT runners: the C++ TensorRT runner is L-10g), a non-CPU ``device``, and
 ``mppi.fast_step`` (a Python-planner feature: staged inputs and ``prefetch``). It is a RuntimeError when
 ``latmpc_cpp`` is not built or stale (``cpp.UNAVAILABLE_REASON``). No-ops under ``cpp``, documented:
-``use_cuda_graphs`` (CPU only), the L-46 stage timers (the C++ core has no stage marks, so LIVE ``cpp`` rows
+``use_cuda_graphs`` (CPU only), the stage timers (the C++ core has no stage marks, so LIVE ``cpp`` rows
 get no ``st_*`` keys) and ``LATMPC_STAGE_TIMERS``. Everything else in the loop (clocks, miss policies, warm
 start, Anytime, A2's non-finite stop, the plant arm) is the same code for both planners.
 """
@@ -293,7 +293,7 @@ def make_planner(planner: str, model, cfg: MPPIConfig, device="cpu"):
 
 def seed_hover_warm_start(planner: MPPI, hover: np.ndarray, U: int) -> None:
     """Make the planner's next (first) call start its nominal sequence from ``hover`` (4,) thrusts
-    instead of the reference feed-forward (L-37; the TASKS warm-start item). One extra row is
+    instead of the reference feed-forward (the TASKS warm-start item). One extra row is
     seeded because MPPI shifts the warm start by ``shift_steps`` (1) before using it."""
     planner._u_prev = torch.as_tensor(np.asarray(hover, dtype=np.float64), device=planner.device
                                       ).expand(int(U) + 1, 4).clone()
@@ -305,8 +305,8 @@ def ref_window(plan_ref, k: int, U: int, spt: int = STEP_TICKS) -> dict:
 
 
 PLANT_RANDOMISE = ("table1",)                  # L-13b: values of ``plant.randomise``
-REFERENCE_KINDS = ("lemniscate",)              # L-27 (A4): values of ``reference.kind``
-NEIGHBOUR_LABELS = ("vit30",)                  # L-27 (A4): contention labels that need a running neighbour
+REFERENCE_KINDS = ("lemniscate",)              # A4: values of ``reference.kind``
+NEIGHBOUR_LABELS = ("vit30",)                  # A4: contention labels that need a running neighbour
 A_REF_BELIEFS = ("plant", "nominal", "mhat")   # L-13b: whose mass scales a_ref (module docstring)
 
 
@@ -440,7 +440,7 @@ def _sim_worker(name: str, n: int, Umax: int, params: QuadParams, x0: np.ndarray
         try:
             applied = pin_cpus(cpus, "sim")
             v.hdr[_H_AFF_SIM] = float(sum(1 << c for c in applied)) if applied else 0.0
-            # PREREG A4 / D-064: QuadSim's numpy twin (agrees to ~1e-14); torch's per-op cost made the Orin's
+            # PREREG A4: QuadSim's numpy twin (agrees to ~1e-14); torch's per-op cost made the Orin's
             # plant 2.3x slower than real time. REPLAY/CONSTANT/QUANTILE keep QuadSim (_run_trace).
             sim = QuadSimNP(params, dt_sim=dt_sim)
             sim.reset(x0)
@@ -537,20 +537,20 @@ def _cuda_notes(planner, info: dict) -> str:
     return out
 
 
-STAGES_IN = ("prep", "rollout", "cost", "d2h")      # L-46: stages inside the charged latency
-STAGES_OUT = ("state_in", "action_out", "prefetch")  # measured, outside the charged latency (prefetch: L-53)
+STAGES_IN = ("prep", "rollout", "cost", "d2h")      # stages inside the charged latency
+STAGES_OUT = ("state_in", "action_out", "prefetch")  # measured, outside the charged latency (prefetch: fast step)
 
 
 def _stage_record(st: dict | None, lat: float, d2h: float | None, state_in: float,
                   action_out: float) -> dict | None:
-    """One LIVE call's stage times (s) from ``MPPI.last_stages`` ``st``; None when the timers were off (L-46)."""
+    """One LIVE call's stage times (s) from ``MPPI.last_stages`` ``st``; None when the timers were off."""
     if st is None:
         return None
     rec = {k: float(st.get(k, 0.0)) for k in ("prep", "rollout", "cost")}
     if d2h is not None:
         rec["d2h"] = float(d2h)
     elif "d2h" in st:
-        rec["d2h"] = float(st["d2h"])   # L-53 fast step: the copy is inside plan(), on the planner's timer
+        rec["d2h"] = float(st["d2h"])   # fast step: the copy is inside plan(), on the planner's timer
     rec["other"] = float(lat) - sum(rec.values())
     rec.update(call=float(lat), state_in=float(state_in), action_out=float(action_out))
     return rec
@@ -600,10 +600,10 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
     ``power`` (``PowerSampler | None``): board power of a LIVE episode into ``j_per_s`` (module docstring).
     ``plant_arm`` (L-13b, None = off): ``{randomise, draw, plant_mass, nominal_mass, belief}``; ``params`` must
     then be the drawn plant. It scales ``a_ref`` per call and adds the row's plant cfg key and notes.
-    ``planner`` (L-10h): ``python`` (default, :class:`MPPI`) or ``cpp`` (:class:`latmpc.plan.cpp.CppMPPI`;
+    ``planner``: ``python`` (default, :class:`MPPI`) or ``cpp`` (:class:`latmpc.plan.cpp.CppMPPI`;
     :func:`make_planner` refuses unsupported models, devices and options); the row's notes get ``planner=``.
-    ``ref_cfg`` (L-27, None = off): the resolved ``reference`` block, added to the row cfg. ``neighbour`` (L-27,
-    None = off): a started :class:`latmpc.runtime.stress.GpuNeighbour` (``label`` attribute), stopped here when the
+    ``ref_cfg`` (None = off): the resolved ``reference`` block, added to the row cfg. ``neighbour``
+    (None = off): a started :class:`latmpc.runtime.stress.GpuNeighbour` (``label`` attribute), stopped here when the
     loop ends; its summary goes into the notes (module docstring "Escalation reference").
     """
     check_planner(planner)
@@ -656,7 +656,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
     neighbour_note = "" if neighbour is None else neighbour_notes(neighbour, nb_summaries)
     wall_s = time.perf_counter() - t_wall
     info.update(wall_s=wall_s, clock=clock.mode, planner=planner_name)
-    if info.get("sim_overruns", 0) > 0:      # A4 / D-064: the plant fell behind wall time; also in the row's notes
+    if info.get("sim_overruns", 0) > 0:      # A4: the plant fell behind wall time; also in the row's notes
         log.warning("LIVE plant: %d of %d ticks ended after the next tick was due (sim_overruns)", info["sim_overruns"], n)
 
     # ---- per-tick log
@@ -680,7 +680,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
     lg["call"][ck[ok]] = 1
     # stale: the executed action comes from a plan more than one replan period old, i.e. a
     # replan boundary passed with no fresh plan. On-time calls (L <= 10 ms) score 0; a call of
-    # 120 ms scores the blocked time that the per-call miss rate m does not show (L-09 critic).
+    # 120 ms scores the blocked time that the per-call miss rate m does not show (review finding).
     lg["stale"] = ((lg["plan_tick"] < 0) | (k - lg["plan_tick"] > replan_ticks)).astype(np.int64)
     lg["tilt_deg"] = _crash.tilt_deg(xs[:n])
 
@@ -711,7 +711,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
             row_cfg["warm_start"] = warm_start
         if planner_name != DEFAULT_PLANNER:   # L-10h: likewise, Python rows keep their config hashes
             row_cfg["planner_impl"] = planner_name
-        if ref_cfg is not None:          # L-27: only when on, so GP rows keep their config hashes
+        if ref_cfg is not None:          # only when on, so GP rows keep their config hashes
             row_cfg["reference"] = dict(ref_cfg)
         plant_note = ""
         if plant_arm is not None:        # L-13b: only when on, so existing rows' config hashes are unchanged
@@ -738,7 +738,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
                         + f"rmse_att in deg; run_hist={met['run_hist']}; "
                         f"stale_frac={met['stale_frac']:.3f}; " + _crash.notes_fields(crash)
                         + (f"; loop_unix0={info['loop_unix0']:.3f}; loop_unix1={info['loop_unix1']:.3f}"
-                           f"; plant_impl=numpy; sim_overruns={info.get('sim_overruns', '')}"   # A4 / D-064
+                           f"; plant_impl=numpy; sim_overruns={info.get('sim_overruns', '')}"   # A4
                            if "loop_unix1" in info else "")
                         + plant_notes(info)
                         + _cuda_notes(planner, info) + stage_notes(planner, info)
@@ -813,7 +813,7 @@ def _run_trace(*, model, planner, cfg, policy, budget, clock, plan_ref, params, 
                 plan, pinfo = planner.plan(x_hist, a_hist, _call_window(plan_ref, k, U, a_hist, H, arm, info), None, pol)
             except FloatingPointError:
                 # A2 (2026-11-19): every rollout cost non-finite (the state has left the model's range). Stop
-                # replanning; the plant runs out on the last plan and the L-37 rule judges the logged ticks.
+                # replanning; the plant runs out on the last plan and the crash rule judges the logged ticks.
                 info["planner_nonfinite_tick"] = int(k)
             else:
                 plan = plan.detach().cpu()   # the plant is on the CPU; the copy is outside the measured call
@@ -882,7 +882,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
         planner.plan(xh0, ah0, ref_window(plan_ref, 0, int(budget.U)), None, Fixed(int(budget.S), int(budget.U)))  # full-S allocations too
         fast = bool(getattr(planner.cfg, "fast_step", False))
         if fast and budget.anytime:
-            # L-53: the fast step's Fixed calls capture one fused graph, not the anytime chunk graphs (full chunk
+            # The fast step's Fixed calls capture one fused graph, not the anytime chunk graphs (full chunk
             # and remainder): capture those here too, without a deadline, and keep the chunk-cost EWMA as it was
             ewma = dict(planner.chunk_cost_s)
             planner.plan(xh0, ah0, ref_window(plan_ref, 0, int(budget.U)), None, policy)
@@ -890,7 +890,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
         planner.reset()
         if fast:
             nb = policy.budget(cfg)
-            planner.prefetch(int(nb.S), int(nb.U))  # L-53: the first call's noise, before the episode clock
+            planner.prefetch(int(nb.S), int(nb.U))  # fast step: the first call's noise, before the episode clock
         v.hdr[_H_START] = time.perf_counter() + 0.05
         info["loop_perf0"] = float(v.hdr[_H_START])  # L-21b: the same window on perf_counter (power)
         info["loop_unix0"] = time.time() + 0.05      # P-04: closed-loop window, for external power logs
@@ -902,7 +902,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
                 if v.hdr[_H_ERR] or not proc.is_alive():
                     raise RuntimeError("plant process died")
                 time.sleep(2e-4)
-            t_si = time.perf_counter()     # L-46 stage "state_in" (shared-memory read)
+            t_si = time.perf_counter()     # stage "state_in" (shared-memory read)
             x_hist, a_hist = build_history(v.xlog[:k + 1].copy(), v.alog[:k].copy(), k, H, hover)
             state_in = time.perf_counter() - t_si
             planner.shift_steps = 1 if last_call_tick is None else max(1, (k - last_call_tick) // STEP_TICKS)
@@ -914,7 +914,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
             except FloatingPointError:
                 # A2 (2026-11-19): every rollout cost non-finite. On the Orin GPU at Lambda ~ 16 a crashed plant
                 # drifts until every rollout overflows, and the error used to drop the episode (no row), which
-                # removed crashes from L3. Stop replanning; the plant runs out on the last plan, and the L-37 rule
+                # removed crashes from L3. Stop replanning; the plant runs out on the last plan, and the crash rule
                 # judges the logged ticks as for any episode (crash.py: a harness exception is still not a crash).
                 info["planner_nonfinite_tick"] = int(k)
                 break
@@ -930,7 +930,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
                 arr = plan.numpy()
                 measured = pinfo.t_end - pinfo.t_start
             lat = float(clock.plan_latency(measured, call))
-            t_ao = time.perf_counter()     # L-46 stage "action_out" (seqlock write of the plan)
+            t_ao = time.perf_counter()     # stage "action_out" (seqlock write of the plan)
             v.hdr[_H_SEQ] += 1.0
             v.plan[:arr.shape[0]] = arr
             v.hdr[_H_PLANU] = float(arr.shape[0])
@@ -948,7 +948,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
             calls["deadline_met"].append(met)
             _observe(policy, pinfo, met)
             if fast:
-                t_pf = time.perf_counter()     # L-53 stage "prefetch": next call's noise, outside the latency
+                t_pf = time.perf_counter()     # fast-step stage "prefetch": next call's noise, outside the latency
                 nb = policy.budget(cfg)
                 planner.prefetch(int(nb.S), int(nb.U))
                 if rec is not None:
@@ -1011,7 +1011,7 @@ def apply_overrides(cfg: dict, sets) -> dict:
 
 
 def neighbour_notes(neighbour, summaries) -> str:
-    """Notes fragment of a stopped neighbour (L-27); raises when it left no summary (it died mid-episode)."""
+    """Notes fragment of a stopped neighbour; raises when it left no summary (it died mid-episode)."""
     if not summaries:
         raise RuntimeError(f"perception neighbour {getattr(neighbour, 'label', '?')!r} left no summary "
                            "(it died during the episode): the row would claim contention that did not run")
@@ -1025,7 +1025,7 @@ def neighbour_notes(neighbour, summaries) -> str:
 
 
 def reference_spec(c: dict) -> dict | None:
-    """The resolved ``reference:`` block of a config (L-27, PREREG A4), or None when absent or null."""
+    """The resolved ``reference:`` block of a config (PREREG A4), or None when absent or null."""
     rc = c.get("reference")
     if rc is None:
         return None
@@ -1040,14 +1040,14 @@ def reference_spec(c: dict) -> dict | None:
 
 
 def episode_reference(c: dict, n_ref: int, nom: QuadParams):
-    """The episode's reference and its label for the manifest notes (L-47).
+    """The episode's reference and its label for the manifest notes.
 
     ``kernels:`` in the config is either a mapping ``axis -> [[period, length_scale, sigma], ...]``
     (label ``config``) or the string ``default`` (``DEFAULT_KERNELS``, mean speed 0.34 m/s: the
-    references every LIVE row flew before L-47, kept so those rows reproduce). Without the key the
-    reference uses ``CALIBRATED_KERNELS`` (label ``calibrated``, 2.0 m/s, D-024 c), the references
-    the training data and the G1 smoke fly. A ``reference: {kind: lemniscate, ...}`` block (L-27,
-    :func:`reference_spec`) gives :func:`latmpc.sim.refgen.lemniscate_reference` instead (label ``lemniscate``).
+    references every LIVE row flew before the calibration, kept so those rows reproduce). Without the key the
+    reference uses ``CALIBRATED_KERNELS`` (label ``calibrated``, 2.0 m/s), the references
+    the training data and the G1 smoke fly. A ``reference: {kind: lemniscate, ...}`` block
+    (:func:`reference_spec`) gives :func:`latmpc.sim.refgen.lemniscate_reference` instead (label ``lemniscate``).
     """
     from latmpc.sim.refgen import CALIBRATED_KERNELS, DEFAULT_KERNELS, gp_reference, lemniscate_reference
 
@@ -1092,7 +1092,7 @@ def run_from_config(path: str | Path, manifest_path: str | Path | None = None,
     An optional top-level ``planner: python | cpp`` (L-10h; absent = ``python``) picks the planner stack (module
     docstring "Planner stack"); ``cpp`` with a model other than ``exact`` / ``nominal`` on the torch backend is
     refused before the model is built.
-    An optional top-level ``reference: {kind: lemniscate, speed, period, ramp_s}`` (L-27, off when absent or null)
+    An optional top-level ``reference: {kind: lemniscate, speed, period, ramp_s}`` (off when absent or null)
     flies the figure-eight reference; ``neighbour`` is a started perception neighbour, required (and only allowed)
     for a LIVE config whose ``contention`` is in :data:`NEIGHBOUR_LABELS` (module docstring "Escalation reference").
     """
@@ -1159,9 +1159,9 @@ def run_from_config(path: str | Path, manifest_path: str | Path | None = None,
     extra = str(c.get("notes") or "").strip().rstrip(";").strip()   # optional ``notes:``: ``key=value; key=value``
     notes = (f"config={Path(path).name}" + (f"; {extra}" if extra else "")
              + ("; untrained=1 (no ckpt: timing only, tracking numbers are not results)" if untrained else ""))
-    b = getattr(model, "action_bounds", None)      # L-45: the bounds MPPI clamps samples to ("none": unclamped)
+    b = getattr(model, "action_bounds", None)      # the bounds MPPI clamps samples to ("none": unclamped)
     notes += "; action_bounds=" + ("none" if b is None else f"{float(b[0]):g}..{float(b[1]):g}")
-    notes += f"; ref_kernels={ref_kernels}"        # L-47: rows before it flew DEFAULT_KERNELS (0.34 m/s)
+    notes += f"; ref_kernels={ref_kernels}"        # rows before it flew DEFAULT_KERNELS (0.34 m/s)
     if mcfg.get("ckpt") and "ckpt=" not in extra:
         notes += f"; ckpt={mcfg['ckpt']}"     # P-04: which trained checkpoint (several seeds per model)
     log_path = None if log_dir is None else Path(log_dir) / f"{c.get('name', 'episode')}_{c.get('seed', 0)}.csv"

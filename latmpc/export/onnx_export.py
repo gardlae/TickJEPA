@@ -9,8 +9,8 @@ wrapped; the model files are never modified.
 Export-friendly rewrites live only in :class:`ExportWrapper`; the TCN (pad+conv1d), the GRUCell
 unrolled in Python and the SO(3) exp trace as-is on CPU (torch/onnx at L-10a).
 
-L-39: the wrapper passes ``a_hist`` to ``prober.integrate`` (as ``JEPAModel.rollout`` does), so the
-L-23 probers P2 (``jepa_p2``: thrust_gain + drag + motor_lag) and P4 (``jepa_p4``: P2 +
+The wrapper passes ``a_hist`` to ``prober.integrate`` (as ``JEPAModel.rollout`` does), so the
+flagged probers P2 (``jepa_p2``: thrust_gain + drag + motor_lag) and P4 (``jepa_p4``: P2 +
 zero_latent_residual) export too. Their extra ops trace as-is, with no rewrite: the motor-lag
 loop over the fixed H = 10 history and the U steps unroll; clamps take Python-float bounds
 (Clip); the gain is one MLP + exp per window. There is no data-dependent control flow (the

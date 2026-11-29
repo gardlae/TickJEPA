@@ -36,7 +36,7 @@ from latmpc.analysis.ranking import DEFAULT_RESULTS, rows_banner, write_report
 # true-parameter oracle, not a deployable cheaper model.
 EXCLUDE_REFERENCE = ("exact",)
 JEPA_PREFIX = "jepa"
-JEPA_PREFERENCE = ("jepa_p2", "jepa")     # D-036: JEPA + P2 is the learned model
+JEPA_PREFERENCE = ("jepa_p2", "jepa")     # JEPA + P2 is the learned model
 # [assume] Episodes are put on a B level by rounding the B column to 3 significant figures, so
 # a fixed (S, U) sweep gives one level per S*U while measured anytime B values that agree to
 # 3 digits pool.

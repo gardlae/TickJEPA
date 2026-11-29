@@ -1,4 +1,4 @@
-"""L-01: manifest writer (DESIGN §3.6 and §4 'Manifest' invariants)."""
+"""Manifest writer (append-only invariants)."""
 
 import csv
 import math

@@ -1,7 +1,7 @@
-# L-20a: the G1 comparison at scale on CPU (D-031), run as resumable chunks. Batch 512 (CPU), stage 1 10k steps,
+# The G1 comparison at scale on CPU, run as resumable chunks. Batch 512 (CPU), stage 1 10k steps,
 # prober 5k steps; warm-up 2000 = 4000 * 10000 / 20000, i.e. the full recipe's warm-up fraction, as train_g1_cpu.yaml.
 # Not the GPU recipe (batch 2048, 20k steps; train_g1_gpu.yaml): rows from it are labelled g1long.
-# Timing [assume, D-031] (measured 2026-11-09, WORKPLAN L-20a): 0.33 s per averaged step on 4 threads, 0.87 s per step
+# Timing [assume] (measured 2026-11-09): 0.33 s per averaged step on 4 threads, 0.87 s per step
 # for each of four parallel 1-thread runs. A JEPA seed is 10k + 5k = 15k steps x 0.87 s = about 3.6 h of wall time in
 # parallel, so 3 resumable chunks of <= 105 min (time budget <= cap - 15 min, minus any `&&` steps after it).
 #   python3 -m latmpc.train --config configs/train_g1_cpu_long.yaml --data runs/data/data_5k.h5 \
@@ -10,20 +10,20 @@
 name: g1long
 seed: 0               # overridden by --seed
 model: jepa           # overridden by --model
-H: 10                 # DESIGN §3.2
-U: 20                 # DESIGN §3.2
-batch: 512            # [assume, D-031] CPU (DESIGN 2048)
-steps: 10000          # [assume, D-031] stage 1 (DESIGN 20k)
-peak_lr: 0.005        # DESIGN §3.3
-final_lr: 0.0001      # DESIGN §3.3
+H: 10                 # design value
+U: 20                 # design value
+batch: 512            # [assume] CPU (DESIGN 2048)
+steps: 10000          # [assume] stage 1 (DESIGN 20k)
+peak_lr: 0.005        # design value
+final_lr: 0.0001      # design value
 warmup: 2000          # [assume] scaled: 4000 * 10000 / 20000
 total: 10000          # [assume] scaled cosine end
-weight_decay: 1.0e-05 # DESIGN §3.3
-clip: 0.5             # DESIGN §3.3
-prober_steps: 5000    # [assume, D-031] half of stage 1, as train_g1_cpu.yaml
+weight_decay: 1.0e-05 # design value
+clip: 0.5             # design value
+prober_steps: 5000    # [assume] half of stage 1, as train_g1_cpu.yaml
 prober_lr: 0.002      # [assume] fit_prober default
 pred_hidden: 32       # [assume] as train_g1_cpu.yaml
 lam_phys: 1.0         # [assume]
-lam_sig: 0.08         # [assume] D-035: lam_sig * batch kept at the G1 recipe's 0.02 * 2048 (2N-scaled SIGReg grows with B); pinned by tests/test_train_resume.py
-n_proj: 256           # DESIGN §5.2
+lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048 (2N-scaled SIGReg grows with B); pinned by tests/test_train_resume.py
+n_proj: 256           # design value
 device: cpu

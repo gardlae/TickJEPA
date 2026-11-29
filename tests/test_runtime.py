@@ -1,9 +1,9 @@
-"""L-09: clocks, closed-loop runner, latency injector (CPU, small S, short episodes).
+"""Clocks, closed-loop runner, latency injector (CPU, small S, short episodes).
 
-DESIGN §4 clock invariants: zero latency equals the ideal loop; REPLAY is bit-reproducible;
+Clock invariants: zero latency equals the ideal loop; REPLAY is bit-reproducible;
 CONSTANT and QUANTILE match the trace statistics. Plus: miss policies, envelope metrics on a
 hand-built trace, injector tolerances, LIVE end to end against a sleeping dummy model.
-lam = 100 as in the L-08 tests; every manifest goes to a temporary file.
+lam = 100 as in the MPPI tests; every manifest goes to a temporary file.
 """
 
 import dataclasses
@@ -199,7 +199,7 @@ class TestLoopTrace(unittest.TestCase):
         cls.ideal = ideal_loop()
 
     def test_stale_counts_blocked_boundaries_not_on_time_calls(self):
-        """L-09 critic: stale = a replan boundary passed with no fresh plan."""
+        """Review finding: stale = a replan boundary passed with no fresh plan."""
         res = {L: run(ck.ReplayClock(ck.Trace(np.full(7, L)))) for L in (0.005, 0.010, 0.011, 0.120)}
         for L in (0.005, 0.010):   # only the start-up tick before the first plan lands
             self.assertLessEqual(res[L].metrics["stale_frac"], 1.0 / N_TICKS + 1e-12, L)
@@ -295,7 +295,7 @@ class TestLoopTrace(unittest.TestCase):
             self.assertEqual(lines[0], "tick,t,deadline_met,latency_s,S_used,U_used,pos_err,att_err,"
                                        "call,plan_tick,stale,tilt_deg")
             self.assertEqual(len(lines), N_TICKS + 1)
-            # the L-37 crash rule is recorded in the notes and agrees with the log and the metrics
+            # the crash rule is recorded in the notes and agrees with the log and the metrics
             from latmpc import crash
             flag = "crashed=1" if r.metrics["crashed"] else "crashed=0"
             self.assertIn(flag, row["notes"])
@@ -380,7 +380,7 @@ class BlowUpModel:
 
 
 class TestPlannerBlowUp(unittest.TestCase):
-    """PREREG A2: a planner blow-up stops replanning; the episode is kept and judged by the L-37 rule."""
+    """PREREG A2: a planner blow-up stops replanning; the episode is kept and judged by the crash rule."""
 
     def check(self, res, mp):
         rows = mf.read_manifest(mp)

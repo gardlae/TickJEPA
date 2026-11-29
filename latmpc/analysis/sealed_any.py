@@ -1,4 +1,4 @@
-"""Sealed held-out prediction for any compute unit (PREREG amendment A6, draft; D-065): A3, generalised.
+"""Sealed held-out prediction for any compute unit (PREREG amendment A6, draft): A3, generalised.
 
     python3 -m latmpc.analysis.sealed_any seal  --stage v1 --held-out rtx5070 --out-dir results/prereg [--variant V ...]
     python3 -m latmpc.analysis.sealed_any score --sealed results/prereg/a6_v1_rtx5070_hurdle_sealed.json --out results/prereg
@@ -11,10 +11,10 @@ row (the laptop's ``rtx5070`` and ``laptop-cpu``, flown by ``configs/prereg/pilo
 trained on every v1 LIVE unit (now the Pi too), and seals more than one predictor:
 
 * ``frozen``: A3's procedure exactly (OLS of log failure-aware RMSE on log B, log Lambda, m; the rows as recorded,
-  including the v1 Orin rows whose plant ran at about half real time, D-064). It calls ``sealed``'s and
+  including the v1 Orin rows whose plant ran at about half real time). It calls ``sealed``'s and
   ``prereg``'s functions; nothing of their maths is copied.
 * ``hurdle``: a cap-respecting predictor (coordinator, 2026-11-22, after the exploratory diagnosis of the A3 and
-  A4 misses): the same training rows; a logistic regression of the crash flag (the L-37 notes flag, i.e. the
+  A4 misses): the same training rows; a logistic regression of the crash flag (the crash flag of the notes, i.e. the
   rows at the 5 m cap) on the same features (maximum likelihood, numpy IRLS; a ridge of 1e-6 only if the plain
   fit does not converge, recorded); the envelope's log-linear OLS on the non-crashed rows; and the prediction
   ``p log(cap) + (1 - p) min(mu_surv, log(cap))`` with ``p = sigmoid(x beta_crash)``, never above log(cap).
@@ -88,7 +88,7 @@ A6_GRIDS = {                                  # config hash -> grid name; tests 
 }
 A6_GRID_JOBS = {"pilot_laptop_gpu": 60, "pilot_laptop_cpu": 60,
                 "esc2_pilot_laptop_gpu": 120, "esc2_pilot_laptop_cpu": 60,   # + A5 track (A6 line of 2026-11-24)
-                "esc2_pilot_rtx5080": 90}                                    # + A7 (D-071 a, 2026-11-25)
+                "esc2_pilot_rtx5080": 90}                                    # + A7 (2026-11-25)
 A6_UNITS = {"rtx5070": "pilot_laptop_gpu", "laptop-cpu": "pilot_laptop_cpu"}   # unit -> its A6 grid
 HELD_OUT_UNITS = tuple(P.LIVE_UNITS) + tuple(A6_UNITS)        # v1 track; see held_out_units(stage)
 PRIMARY_VARIANT = "hurdle"                    # A6's primary predictor (coordinator, 2026-11-22); frozen = comparison
@@ -377,8 +377,8 @@ register_variant(Variant(
 
 
 # hinge --------------------------------------------------------------------------------------------------------
-# Proposed 2026-11-23 after the v1 data (notes/outputs/discussions/2026-11-23-last-week-prediction-plan.md; the
-# user: "Yes, propose it"): survivor error has a floor while plans meet the deadline and rises with log Lambda
+# Proposed 2026-11-23 after the v1 data (approved by the
+# user): survivor error has a floor while plans meet the deadline and rises with log Lambda
 # above it. Registered for the A5 track only; a v1 seal is refused.
 
 HINGE_KNEE_LOG_LAMBDA = 0.0          # Lambda = 1: fixed, never fitted
@@ -439,7 +439,7 @@ register_variant(Variant(
 
 
 # twocause (exploratory, post hoc) -----------------------------------------------------------------------------
-# Proposed 2026-11-25 after the A5-track score (notes/outputs/discussions/2026-11-25-improving-the-crash-prediction.md):
+# Proposed 2026-11-25 after the A5-track score:
 # two crash mechanisms in the training rows, a small budget (S = 64 crashed on cloud-x86, orin-nano and pi5, no larger
 # S did) and a missed deadline (orin-nano-cpu, Lambda 7-58), combined by noisy-OR. The deadline term has a knee at
 # Lambda = 1, so a unit faster than every training unit (the laptop, Lambda 0.2-0.6) is not extrapolated to "safer".
@@ -845,7 +845,7 @@ class Stage:
 # anyway; its REPLAY grids are not LIVE. The laptop's grids are device-swapped copies of A5's Orin GPU grid (rtx5070,
 # vit30 level included) and of A5's Pi grid (laptop-cpu). Timing-only traces: the laptop's default-perf device point
 # (plan time does not depend on the reference, A5), and the Pi's as on v1.
-# A7 (D-071 a, 2026-11-25): the RTX 5080 desktop joins the esc2 track only (not v1) with its own grid,
+# A7 (2026-11-25): the RTX 5080 desktop joins the esc2 track only (not v1) with its own grid,
 # configs/prereg/esc2_pilot_rtx5080.yaml (jepa_p2 with CUDA graphs, jepa_p2 eager, exact; 5 policies; no vit30;
 # 90 jobs). Its traces were timed on Nov 14 in two folders: jepa_p2 under default+cudagraphs (the grid's graphs
 # setup), exact under default (exact has no CUDA-graphs variant), hence the per-model trace mode.
@@ -860,7 +860,7 @@ STAGES: dict = {
     "v1": Stage("v1", "v1 regime (calibrated 2 m/s GP refs, base_episode.yaml): A3's training rule on every v1 "
                       "LIVE unit; the laptop flies configs/prereg/pilot_laptop_{gpu,cpu}.yaml",
                 None, A6_GRIDS, A6_UNITS, TRACE_MODE),
-    # A5's in-between track (D-066), registered by A6's dated line of 2026-11-24 (configs/PREREG.md section 10).
+    # A5's in-between track, registered by A6's dated line of 2026-11-24 (configs/PREREG.md section 10).
     "esc2": Stage("esc2", "A5's in-between track (lemniscate at 3 m/s): A3's training rule on A5's L1 grids of "
                           "every v1 LIVE unit; the laptop flies configs/prereg/esc2_pilot_laptop_{gpu,cpu}.yaml, "
                           "the RTX 5080 desktop configs/prereg/esc2_pilot_rtx5080.yaml (A7)",
@@ -1207,14 +1207,14 @@ OUTSIDE_PROTOCOL = Path(__file__).resolve().parents[2] / "results" / "prereg" / 
 
 
 def outside_protocol_ids(path: Path = OUTSIDE_PROTOCOL) -> set:
-    """Run IDs set aside as flown outside A6's protocol (D-067): never scored, listed with the reason in the file."""
+    """Run IDs set aside as flown outside A6's protocol: never scored, listed with the reason in the file."""
     try:
         return set(json.loads(Path(path).read_text(encoding="utf-8")).get("run_ids", []))
     except FileNotFoundError:
         return set()
 
 
-WALL_SIM_MAX = 1.05          # A6: a laptop row whose plant ran slower than this is excluded from both rules (D-064)
+WALL_SIM_MAX = 1.05          # A6: a laptop row whose plant ran slower than this is excluded from both rules
 SLOW_PLANT_MAX_SHARE = 0.10  # A6: more excluded rows than this share and the unit's verdicts read "not scored"
 
 
@@ -1282,9 +1282,9 @@ def _score_block(raw, block, held_out, n_boot, seed, trace_base, stage: str = "v
     test_raw, excluded = heldout_rows(raw, held_out, block["model"], stage)
     outside = outside_protocol_ids()
     n_before = len(test_raw)
-    test_raw = [r for r in test_raw if r.get("run_id", "") not in outside]   # D-067: set aside, listed in the file
+    test_raw = [r for r in test_raw if r.get("run_id", "") not in outside]   # set aside, listed in the file
     n_outside = n_before - len(test_raw)
-    test_raw, slow = split_slow_plant(test_raw)     # A6: declared real-time rule (D-064), before the data
+    test_raw, slow = split_slow_plant(test_raw)     # A6: declared real-time rule, before the data
     te, te_skipped, te_by = P._fa(test_raw, trace_base)
     ref_of = {**{r["run_id"]: r.get("ref_id", "") for r in train_raw},
               **{k: v.get("ref_id", "") for k, v in te_by.items()}}

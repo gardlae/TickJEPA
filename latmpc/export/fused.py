@@ -1,4 +1,4 @@
-"""Fused rollout + MPPI cost as one ONNX graph (L-08c, D-026 a option 3).
+"""Fused rollout + MPPI cost as one ONNX graph.
 
 Fused cost graph (``<name>_cost_U<U>.onnx``)
     inputs  ``x_hist (1,10,18)``, ``a_hist (1,10,4)``, ``a_fut (S,U,4)``, ``x_ref (U,18)``, ``a_ref (U,4)``,
