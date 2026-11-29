@@ -142,7 +142,7 @@ class TestCircleTracking(unittest.TestCase):
         torch.manual_seed(0)
         U, S = 20, TEST_S
         cfg = MPPIConfig(S=S, U=U, lam=lam, seed=0, use_cuda_graphs=False, noise_space=noise_space,
-                         cost_norm=False)   # L-08b: pinned, these lams are un-normalised
+                         cost_norm=False)   # pinned by the MPPI tune, these lams are un-normalised
         mppi = MPPI(ExactQuadModel(NOM), cfg)
         plant = QuadSim(NOM, dt_sim=1e-3)
         x_ref0, a_ref0 = circle_ref([0.0])
@@ -207,7 +207,7 @@ class TestAnytime(unittest.TestCase):
         # This device's planner work outside the rollout (noise draw, cost terms, weights), from calls
         # of the same shape while the chunk-cost estimate exists, so each stops after one chunk
         # (asserted). It replaces a fixed allowance (2 ms, then 5 ms after a failure under load,
-        # L-08b; [assume]) that failed 7/7 on the Orin Nano's CPU, which needs 7.2-7.9 ms (5.2-5.9 ms
+        # MPPI tune; [assume]) that failed 7/7 on the Orin Nano's CPU, which needs 7.2-7.9 ms (5.2-5.9 ms
         # past the 2 ms deadline; ~2 ms on the laptop), 2026-11-14. So this bounds the overrun, not
         # the per-call work: a slowdown of every call is calibrated away (the timing card measures it).
         outside = []
@@ -349,7 +349,7 @@ class _Recorder(ToyModel):
 
 
 class TestSigmaScale(unittest.TestCase):
-    """sigma_scale scales the sampled perturbations through plan() itself (L-08b review)."""
+    """sigma_scale scales the sampled perturbations through plan() itself (found in review)."""
 
     def _samples(self, scale, noise_space):
         rec = _Recorder()

@@ -1,4 +1,4 @@
-"""Clock ranking (L-16b, bet L2): do proxy clocks rank configurations the way LIVE runs do?
+"""Clock ranking (bet L2): do proxy clocks rank configurations the way LIVE runs do?
 
     python3 -m latmpc.analysis.ranking --manifest manifest.csv [--target rmse_pos] [--out dir]
 
@@ -17,7 +17,7 @@ L2's kill criterion (README §2): the mean (CONSTANT) clock reaches Spearman >= 
 This module reports the numbers; it does not apply the criterion.
 
 Modelling choices marked ``[assume]`` are this module's, not the plan's. Pure numpy. The CLI only
-reads the manifest. :func:`read_raw` and :func:`write_report` are shared with the other L-16b
+reads the manifest. :func:`read_raw` and :func:`write_report` are shared with the other analysis
 modules (crossover, energy, figures).
 
 Crashed episodes are not removed here: their RMSE (often tens of metres) enters the means as is. The envelope fit leaves them out and reports a crash table (:func:`latmpc.analysis.envelope.crash_table`); read this module's results next to it.
@@ -71,7 +71,7 @@ def write_report(out, name: str, rep: dict, md: str, manifest=None) -> dict:
 
 
 def rows_banner(run_ids: Sequence[str]) -> str:
-    """The first line every L-16b markdown report carries: which episode rows it used."""
+    """The first line every analysis markdown report carries: which episode rows it used."""
     ids = list(run_ids)
     return f"Rows: {len(ids)} episode rows; run IDs: {', '.join(ids) if ids else 'none'}"
 

@@ -1,4 +1,4 @@
-"""L-08c: the fused rollout + MPPI cost ONNX graph, the planner's engine path and the timing card's
+"""The fused rollout + MPPI cost ONNX graph, the planner's engine path and the timing card's
 ``engine="fused"``.
 
 Models: the JEPA with the default prober and with the P2 prober, small random prober weights

@@ -1,4 +1,4 @@
-"""Envelope fit core (L-16a): tracking error as a function of (B, Lambda, m).
+"""Envelope fit core: tracking error as a function of (B, Lambda, m).
 
     python3 -m latmpc.analysis.envelope --manifest manifest.csv [--target rmse_pos] [--out dir]
         [--sensitivity-pos-err 2]
@@ -36,8 +36,8 @@ either fit and counted as ``unknown``. The CLI reports the failure-aware surface
 then the survivor surface, then the crash table; its JSON keeps the survivor report at the top level
 (as before the failure-aware target) and adds the failure-aware report under ``failure_aware`` with ``primary``.
 
-Planner stack (L-10h): each row's planner is its ``planner=`` note (``python`` when absent: every row before
-L-10h came from the Python planner). :func:`fit` refuses rows of more than one planner (:class:`MixedPlannerError`)
+Planner stack: each row's planner is its ``planner=`` note (``python`` when absent: every row before
+the planner-stack factor came from the Python planner). :func:`fit` refuses rows of more than one planner (:class:`MixedPlannerError`)
 unless the planner is a factor: the ``planner_cpp`` indicator feature (1 for ``cpp`` rows), in a feature tuple or
 the ``base+planner`` / ``interaction+planner`` sets (CLI ``--features``), or the ``--planner`` filter. Config
 cells (:func:`_cell`) and the crash table split by planner too; Python rows' cells are unchanged. Single-planner
@@ -92,11 +92,11 @@ PRIMARY_SURFACE = "failure_aware"
 FEATURE_SETS = {
     "base": ("log_B", "log_lambda", "m"),
     "interaction": ("log_B", "log_lambda", "m", "log_lambda_x_m"),
-    "base+planner": ("log_B", "log_lambda", "m", "planner_cpp"),                       # L-10h
+    "base+planner": ("log_B", "log_lambda", "m", "planner_cpp"),                       # planner stack
     "interaction+planner": ("log_B", "log_lambda", "m", "log_lambda_x_m", "planner_cpp"),
 }
-PLANNER_FEATURE = "planner_cpp"     # L-10h: indicator, 1 for planner=cpp rows
-DEFAULT_PLANNER = "python"          # a row without a planner= note (all rows before L-10h)
+PLANNER_FEATURE = "planner_cpp"     # planner stack: indicator, 1 for planner=cpp rows
+DEFAULT_PLANNER = "python"          # a row without a planner= note (all rows before the planner factor)
 PLANNERS = ("python", "cpp")
 
 
@@ -105,7 +105,7 @@ class EnvelopeError(ValueError):
 
 
 class MixedPlannerError(EnvelopeError):
-    """L-10h: rows of more than one planner stack in a fit that does not carry the planner as a factor."""
+    """Rows of more than one planner stack in a fit that does not carry the planner as a factor."""
 
 
 def planner_of(r: Mapping) -> str:
@@ -131,7 +131,7 @@ class EpisodeRow:
     policy: str = ""
     clock: str = ""
     crashed: bool | None = None     # latmpc.crash.row_status; None = unknown
-    planner: str = DEFAULT_PLANNER  # L-10h: the planner= note (python when absent)
+    planner: str = DEFAULT_PLANNER  # the planner= note (python when absent)
 
 
 @dataclass
@@ -183,7 +183,7 @@ def load_episode_rows(source, *, target: str = "rmse_pos", model: str | None = N
     :func:`failure_aware_value`: a crashed row is kept even when its ``rmse_pos`` is missing or
     non-finite (its y is :data:`FAILURE_PENALTY_M`); B, lambda and miss_rate must still parse.
 
-    ``planner`` (L-10h) keeps one planner stack only (:func:`planner_of`: ``python`` when the note is absent).
+    ``planner`` keeps one planner stack only (:func:`planner_of`: ``python`` when the note is absent).
     """
     if target == FA_TARGET:
         return _load_failure_aware(source, model=model, policy=policy, clock=clock,
@@ -298,7 +298,7 @@ def survivors(rows: Sequence[EpisodeRow]) -> list[EpisodeRow]:
 
 
 def _cell(r: Mapping, cell_keys: Sequence[str]) -> tuple:
-    """The config cell: the ``cell_keys`` values and the named ref; a non-Python planner (L-10h) adds one more
+    """The config cell: the ``cell_keys`` values and the named ref; a non-Python planner adds one more
     element, ``planner=<name>``, so Python rows' cells are as before and the stacks never share a cell."""
     ref = r.get("ref_id", "") or ""
     pl = planner_of(r)
@@ -307,7 +307,7 @@ def _cell(r: Mapping, cell_keys: Sequence[str]) -> tuple:
 
 
 def _cell_dict(names: Sequence[str], k: tuple) -> dict:
-    """A cell tuple as a dict (``planner`` only when the cell has the L-10h planner element)."""
+    """A cell tuple as a dict (``planner`` only when the cell has the planner element)."""
     d = dict(zip(names, k))
     if len(k) > len(names):
         d["planner"] = str(k[len(names)]).removeprefix("planner=")
@@ -344,7 +344,7 @@ def _column(rows: Sequence[EpisodeRow], name: str) -> np.ndarray:
 
 
 def check_planners(rows: Sequence[EpisodeRow], features="base") -> None:
-    """L-10h: raise :class:`MixedPlannerError` when ``rows`` hold more than one planner stack and the features do
+    """Raise :class:`MixedPlannerError` when ``rows`` hold more than one planner stack and the features do
     not carry the planner (``planner_cpp``), or hold a planner the indicator cannot code."""
     present = sorted({r.planner for r in rows})
     if len(present) < 2:
@@ -394,7 +394,7 @@ def fit(rows: Sequence[EpisodeRow], features="base", target: str = "rmse_pos") -
 
     [assume] log-linear form: error is multiplicative in B and Lambda, the miss rate enters
     linearly. This is a first-order surface for L1, not a mechanistic model.
-    L-10h: rows of both planner stacks need the ``planner_cpp`` feature, else :class:`MixedPlannerError`.
+    Rows of both planner stacks need the ``planner_cpp`` feature, else :class:`MixedPlannerError`.
     """
     check_planners(rows, features)
     X, y, names = design_matrix(rows, features)
@@ -547,7 +547,7 @@ def device_variance(rows: Sequence[EpisodeRow], features="base") -> dict:
     and ``partial_r2_device = (SSE_env - SSE_full) / SSE_env``: the share of the envelope's
     residual variance that device identity explains (L1 kill criterion). ``f_device`` is the
     nested-model F statistic with ``df = (k, n - p_full)``; no p-value (no scipy) [assume: a
-    permutation test can be added in L-16b if a p-value is needed].
+    permutation test can be added later if a p-value is needed].
     """
     X, y, _ = design_matrix(rows, features)
     D = _device_onehot(rows)
@@ -745,7 +745,7 @@ def cell_means(rows: Sequence[EpisodeRow], surface: str = PRIMARY_SURFACE) -> di
 
 def analyse(rows: Sequence[EpisodeRow], skipped: Sequence[Mapping] = (), features="base",
             target: str = "rmse_pos", crash: Mapping | None = None, surface: str | None = None) -> dict:
-    """All L-16a checks in one dict (non-finite numbers as None, with notes); ``crash`` (a
+    """All envelope-fit checks in one dict (non-finite numbers as None, with notes); ``crash`` (a
     :func:`crash_table`) is reported beside them.
 
     ``surface``: ``"survivor"`` fits :func:`survivors` only (the default for a plain target,
@@ -914,7 +914,7 @@ def main(argv=None) -> int:
     ap.add_argument("--policy", default=None)
     ap.add_argument("--clock", default=None)
     ap.add_argument("--planner", default=None, choices=PLANNERS,
-                    help="L-10h: one planner stack only (planner= note; python when absent). Rows of both stacks "
+                    help="One planner stack only (planner= note; python when absent). Rows of both stacks "
                          "need --features base+planner or interaction+planner, else the fit is refused")
     ap.add_argument("--out", default=None, help="directory for envelope.json and envelope.md")
     ap.add_argument("--sensitivity-pos-err", type=float, default=_ct.SENSITIVITY_POS_ERR_M,

@@ -39,7 +39,7 @@ except ImportError:                    # pragma: no cover
 @contextlib.contextmanager
 def _exclusive(path: Path):
     """Exclusive advisory lock on the manifest file itself, so parallel writers (sharded data
-    generation, concurrent runners) never interleave rows or race the header (L-04b review)."""
+    generation, concurrent runners) never interleave rows or race the header (found in review)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a", encoding="utf-8") as lk:     # an empty file reads as 'missing header'
         if fcntl is not None:

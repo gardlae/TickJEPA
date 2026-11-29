@@ -22,7 +22,7 @@ mppi:
   R: [0.01, 0.05, 0.05, 0.1]
   chunk: 32
   use_cuda_graphs: false
-  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+  cost_norm: false          # pinned by the MPPI tune: lam = 100 is in raw cost units
 policy: {kind: fixed, S: 64, U: 10}      # or {kind: anytime, U: 10, S_max: 64}
 clock:
   mode: REPLAY            # LIVE | REPLAY | CONSTANT | QUANTILE

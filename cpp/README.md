@@ -4,7 +4,7 @@ Fixed-budget MPPI step in C++ with the same arithmetic as the reference path of
 `latmpc.plan.mppi.MPPI.plan`, an abstract `Rollout` model (`include/latmpc/rollout.hpp`), a CPU
 nominal-physics `Rollout` (the `latmpc/sim/quad.py` equations), and the loop's shift/hold
 `select_action`. Noise is drawn in Python (`draw_noise`) and passed in, so draws are paired.
-Anytime chunking with a time budget (L-10fb, `MPPICore::plan_anytime`): chunks of `cfg.chunk` samples,
+Anytime chunking with a time budget (`MPPICore::plan_anytime`): chunks of `cfg.chunk` samples,
 the EWMA stop rule of `mppi.py`, weighting over the finished samples; the EWMA is kept per `U` in
 `CppMPPI.chunk_cost_s`. `CppMPPI.stop_after_chunks` is a test hook for a deterministic early stop.
 Python wrapper: `latmpc/plan/cpp.py` (`CppMPPI`).
@@ -34,5 +34,5 @@ The tests skip (unittest skip) when the module is not built.
 
 ## Known differences from the Python planner
 
-- If every rollout cost of a call is non-finite, the C++ planner raises before reporting that call's chunk times, so the wrapper skips that call's EWMA update; `MPPI.plan` keeps it (L-10fb critic, negligible).
+- If every rollout cost of a call is non-finite, the C++ planner raises before reporting that call's chunk times, so the wrapper skips that call's EWMA update; `MPPI.plan` keeps it (found in review, negligible).
 - `SOURCE_HASH` covers `src/*.cpp` and `include/**/*.hpp`, not compile flags: a flag-only change does not mark the module stale.

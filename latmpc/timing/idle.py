@@ -1,4 +1,4 @@
-"""Idle-power baseline (L-10c): `python3 -m latmpc.timing.idle --seconds 60 --device orin-nano`.
+"""Idle-power baseline: `python3 -m latmpc.timing.idle --seconds 60 --device orin-nano`.
 
 Logs tegrastats for ``--seconds`` with nothing else running and writes one ``kind=timing``,
 ``policy=idle`` manifest row (``j_per_s`` = mean board power in W, from the total-power rail) plus

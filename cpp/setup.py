@@ -1,4 +1,4 @@
-"""Build the latmpc_cpp pybind11 module (L-10fa, L-10fb) without CUDA.
+"""Build the latmpc_cpp pybind11 module (Fixed and Anytime MPPI steps) without CUDA.
 
     cd cpp && python3 setup.py build_ext --inplace
 
@@ -29,7 +29,7 @@ ext = Pybind11Extension(
 setup(
     name="latmpc_cpp",
     version="0.1.0",
-    description="C++ MPPI core for latmpc (L-10fa, L-10fb)",
+    description="C++ MPPI core for latmpc",
     ext_modules=[ext],
     cmdclass={"build_ext": build_ext},
     zip_safe=False,

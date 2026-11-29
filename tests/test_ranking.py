@@ -1,4 +1,4 @@
-"""L-16b: clock ranking (Spearman, MMRV) and the L2 latency regression on synthetic rows."""
+"""Clock ranking (Spearman, MMRV) and the L2 latency regression on synthetic rows."""
 
 import csv
 import json

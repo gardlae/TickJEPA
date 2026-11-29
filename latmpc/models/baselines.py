@@ -25,7 +25,7 @@ x_hist[j], which produced x_hist[j+1]); the outputs of the warm-up are not used.
   attitude stays a valid rotation without an SVD in the loop (an SVD backward is
   ill-conditioned at R^T R = I). The 9 R entries are never added to directly.
 * Hidden size 32: 5,772 parameters (GRUCell 22->32: 5,376; head 32->12: 396), within
-  2 % of JEPA's 5,656 (L-06a). Single GRU layer; h_0 = 0 before the warm-up.
+  2 % of JEPA's 5,656. Single GRU layer; h_0 = 0 before the warm-up.
 * Normalisation buffers (``set_norm_from``): per-channel mean/std of training states
   and actions for the inputs, and per-channel RMS of the 12 one-step increments for the
   output scale ``d_std`` (clamped at 1e-4). Defaults are identity / thrust (a-6.4)/6.4.
@@ -208,7 +208,7 @@ def fit_predictive(model: PredictiveGRU, batches: Iterable, steps: int, *, peak_
     """Train ``model`` on its loss with the JEPA training recipe (same as ``fit_jepa``).
     ``batches`` yields (x_hist, a_hist, a_fut, x_fut) and is cycled. Returns the loss history.
 
-    L-20a resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
+    Resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
     restored when present; ``step``, ``stopped`` and, after an early stop, ``opt`` written back) and
     ``stop(step)`` work as in :func:`latmpc.models.jepa.fit_jepa`."""
     total = steps if total is None else total

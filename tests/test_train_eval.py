@@ -1,4 +1,4 @@
-"""L-06b: train.py / eval.py CLI round-trip on a tiny in-test dataset (CPU).
+"""train.py / eval.py CLI round-trip on a tiny in-test dataset (CPU).
 
 The dataset is built with ``latmpc.data.gen.generate`` (10 episodes x 4.5 s, geometric
 controller only), so the K = 60 eval windows exist. Every manifest row goes to a temp

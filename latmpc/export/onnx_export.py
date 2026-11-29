@@ -1,4 +1,4 @@
-"""ONNX export of a DynamicsModel's full ``rollout`` as one graph (L-10a).
+"""ONNX export of a DynamicsModel's full ``rollout`` as one graph.
 
 Graph signature: inputs ``x_hist (S,10,18)``, ``a_hist (S,10,4)``, ``a_fut (S,U,4)``;
 output ``x_pred (S,U,18)``. The batch axis ``S`` is dynamic; H = 10 and U are fixed
@@ -7,7 +7,7 @@ object exposing ``.jepa`` and ``.prober``) and generic ``nn.Module`` rollouts ar
 wrapped; the model files are never modified.
 
 Export-friendly rewrites live only in :class:`ExportWrapper`; the TCN (pad+conv1d), the GRUCell
-unrolled in Python and the SO(3) exp trace as-is on CPU (torch/onnx at L-10a).
+unrolled in Python and the SO(3) exp trace as-is on CPU (torch/onnx at the first export).
 
 The wrapper passes ``a_hist`` to ``prober.integrate`` (as ``JEPAModel.rollout`` does), so the
 flagged probers P2 (``jepa_p2``: thrust_gain + drag + motor_lag) and P4 (``jepa_p4``: P2 +
@@ -93,7 +93,7 @@ def ort_threads(threads: int | None = None) -> int:
 
 def make_session(path: str | Path, providers=("CPUExecutionProvider",), threads: int | None = None):
     """Raises if onnxruntime silently falls back from the first requested provider
-    (it only warns), so a "GPU" timing cell can never be CPU timing (L-10a critic).
+    (it only warns), so a "GPU" timing cell can never be CPU timing (found in review).
     ``threads``: see :func:`ort_threads`; the count used is ``sess.ort_threads``."""
     import onnxruntime as ort
     so = ort.SessionOptions()
@@ -195,7 +195,7 @@ def check_parity(model, path: str | Path, S: int = 8, U: int | None = None, seed
     return err
 
 
-# --- L-20b: CLI entry point ------------------------------------------------------------------
+# --- CLI entry point ------------------------------------------------------------------------
 
 MAX_FILE_MB = 5.0   # A-01 (7): each committed file <= 5 MB
 
@@ -252,7 +252,7 @@ def main(argv=None) -> int:
     --out-dir weights/onnx [--name N] [--tol 1e-4]``; exit 1 on a parity/size failure."""
     import argparse
     ap = argparse.ArgumentParser(description="Export a checkpoint's rollout to ONNX per U "
-                                             "and check onnxruntime parity (L-20b).")
+                                             "and check onnxruntime parity.")
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--U", type=int, nargs="+", default=[10, 15, 20])
     ap.add_argument("--out-dir", default="weights/onnx")

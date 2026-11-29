@@ -6,7 +6,7 @@
 * every grid loads (``latmpc.sweep.load_grid``: all trace files exist), has the job count of the
   table, uses the frozen base, and every pilot grid's keys are a subset of its sweep grid's keys;
 * a 1-episode smoke per grid runs on this host's CPU (``LATMPC_SLOW=1`` only; about 1-2 min).
-* amendment A1 (L-13b): the L3 randomised-plant grids set ``plant: {randomise: table1}``, cross
+* amendment A1: the L3 randomised-plant grids set ``plant: {randomise: table1}``, cross
   {jepa_p2, nominal, exact} with GP refs only (the delay guard), and copy the device axis of the frozen
   pilot of the same unit; their smoke rows carry the plant notes.
 * amendment A4: the ``esc_*`` grids are listed in PREREG.md section 10 (A4)'s hash table
@@ -142,7 +142,7 @@ class TestPreregGrids(unittest.TestCase):
                 self.assertTrue(ctrl and json.loads(ctrl[-1].split("=", 1)[1]), f"{name}: LIVE job without ctrl_cpus")
 
     def test_l3_grids(self):
-        """A1 (L-13b): plant key, models, GP refs only (delay guard), device axis as the v1 pilot of the unit."""
+        """A1: plant key, models, GP refs only (delay guard), device axis as the v1 pilot of the unit."""
         l3 = {n: g for n, g in self.grids.items()
               if "_l3_" in n and not n.startswith(("esc_", "esc2_"))}   # A4, A5: own tests (test_escalation.py)
         self.assertEqual(set(l3), {"pilot_l3_cloud_live.yaml", "sweep_l3_cloud_live.yaml",

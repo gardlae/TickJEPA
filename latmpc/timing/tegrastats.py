@@ -1,4 +1,4 @@
-"""tegrastats power/frequency sampler and nvpmodel reader (L-10a).
+"""tegrastats power/frequency sampler and nvpmodel reader.
 
 Patterns follow ``experiments/envelope/latency_traces/recorder.py`` (copied, not imported).
 

@@ -14,7 +14,7 @@ so ``H <= i <= T-1-U`` and an episode of length ``T`` gives ``T - H - U`` window
 (none if ``T <= H + U``). Windows never cross episodes, and a split selects whole
 episodes (``/splits``), so windows never cross splits either.
 
-[assume] Extras beyond the DESIGN signature, all keyword-only with defaults:
+[assume] Extras beyond the design-spec signature, all keyword-only with defaults:
 ``split`` (None = every episode), ``dtype`` (float32 for training; the file is
 float64), ``include_diverged`` (True). The whole split is loaded into memory.
 """

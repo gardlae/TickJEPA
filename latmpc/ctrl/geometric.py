@@ -14,7 +14,7 @@ Control law (world z up, FLU body, R body->world, omega in body)::
     tau = -kR e_R - kw e_w + w x J w - J (hat(w) R^T Rc w_d - R^T Rc w_dot_d)
     f   = clamp(M^-1 [F, tau], a_min, a_max)                          # X mixer of quad.py
 
-Choices where the paper/DESIGN are silent, each [assume]
+Choices where the paper and the design spec are silent, each [assume]
 ---------------------------------------------------------
 * [assume] Gains are normalised so one set works across Table I randomisation:
   ``kx, kv`` multiply the mass (units 1/s^2, 1/s) and ``kR, kw`` multiply the

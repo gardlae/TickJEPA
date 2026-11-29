@@ -7,7 +7,7 @@ of the episodes, MPPI (``latmpc.plan.MPPI`` over ``ExactQuadModel``) for ``p_mpp
 By default the MPPI expert is built from the NOMINAL platform, not
 the episode's; with ``mppi_expert = "true_params"`` (used by
 ``configs/data_5k.yaml``) it is built from the episode's own parameters and its flat reference
-follows the same parameters (see the L-04b additions below).
+follows the same parameters (see the training-set additions below).
 The plant is simulated at ``dt_sim`` (1 ms, RK4), logged at every control tick
 and resampled to the model step ``dt`` = 0.05 s.
 
@@ -24,8 +24,8 @@ Time alignment (the same as ``latmpc.plan.mppi`` and ``latmpc.data.dataset``):
 ``x[k]`` is the state at ``t[k] = k dt``; ``a[k]`` is the action applied over
 ``[t[k], t[k+1])``, so ``x[k+1]`` results from ``x[k]`` and ``a[k]``.
 
-L-04b additions (all opt-in; configs without them reproduce the first datasets)
--------------------------------------------------------------------------------
+Training-set additions (all opt-in; configs without them reproduce the first datasets)
+--------------------------------------------------------------------------------------
 * ``mppi_expert = "true_params"``: the MPPI episodes plan with an
   ``ExactQuadModel`` built from THE EPISODE'S randomised parameters and the flat
   reference for those parameters (a privileged expert). This DEVIATES from SkyJEPA's
@@ -57,7 +57,7 @@ L-04b additions (all opt-in; configs without them reproduce the first datasets)
 * The calibrated reference amplitudes are a named set, ``refgen.CALIBRATED_KERNELS``,
   written out in ``configs/data_5k.yaml`` (a test keeps the two equal).
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] Control rate ``ctrl_dt`` = 10 ms (the 100 Hz loop) for the
   geometric controller; the command is held between ticks. MPPI replans every
@@ -145,7 +145,7 @@ def _default_kernels() -> dict:
 def _default_mppi() -> MPPIConfig:
     # [assume] lam = 100 (MPPI tuning finding: the default 1e-4 acts as an argmin and
     # tracks poorly), S = 256 for CPU cost; CUDA graphs off (CPU generation).
-    # Pinned (review 2026-11-09): L-08b made U = 15, cost_norm = True the planner defaults; the
+    # Pinned (review 2026-11-09): the MPPI tune made U = 15, cost_norm = True the planner defaults; the
     # data expert keeps its original meaning (lam = 100 in raw cost units, per-motor noise, U = 20).
     return MPPIConfig(S=256, U=20, lam=100.0, use_cuda_graphs=False, noise_space="motor",
                       cost_norm=False, sigma_scale=1.0)
@@ -179,8 +179,8 @@ class DataGenConfig(BaseConfig):
     split_fracs: tuple = (0.8, 0.1, 0.1)
     action_resample: str = "mean"    # [assume] "mean" | "spline"
     geo_batch: int = 256             # [assume] vehicles per batched geometric sim
-    mppi_expert: str = "nominal"     # L-04b: "nominal" | "true_params"
-    inertia_triangle: bool = False   # L-04b: reject-and-resample
+    mppi_expert: str = "nominal"     # training set: "nominal" | "true_params"
+    inertia_triangle: bool = False   # training set: reject-and-resample
 
     def validate(self) -> None:
         spd = self.dt / self.ctrl_dt

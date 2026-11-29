@@ -1,4 +1,4 @@
-"""L-20b: ONNX export CLI from a checkpoint, calibration CLI from an HDF5 file, committed artefacts.
+"""ONNX export CLI from a checkpoint, calibration CLI from an HDF5 file, committed artefacts.
 
 Uses the shipped g1long-jepa_p2-s0 checkpoint (219 kB) for one small U and a tiny synthetic HDF5
 written here (no data generation), so the suite gains only a few seconds.

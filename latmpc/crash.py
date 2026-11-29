@@ -15,7 +15,7 @@ episodes that did not crash, and a spec on it (G2's 1 m) is applied separately. 
 envelope coordinates (B, Lambda, m), never a failure (discussion 2026-11-16-rollout-failure-definition).
 
 Where it is recorded: :func:`latmpc.runtime.loop.run_episode` writes ``crashed``, ``t_fail_s`` and
-``fail_reason`` (``crash_rule=L-37``) into the manifest notes and a ``tilt_deg`` column into the
+``fail_reason`` (``crash_rule=`` :data:`RULE`) into the manifest notes and a ``tilt_deg`` column into the
 per-tick log. :func:`row_status` reads a manifest row back; rows written before that are judged from
 their per-tick log by :func:`check_log` (position only when the log has no ``tilt_deg`` column).
 

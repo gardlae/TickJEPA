@@ -1,4 +1,4 @@
-"""Preflight for a Jetson Orin (L-10c): `python3 -m latmpc.timing.doctor [--inventory]`.
+"""Preflight for a Jetson Orin: `python3 -m latmpc.timing.doctor [--inventory]`.
 
 Prints a PASS / WARN / FAIL table and writes ``runs/doctor/<hostname>.json``. It only reads:
 it never runs sudo, never changes a power mode, never starts jetson_clocks. It must not crash

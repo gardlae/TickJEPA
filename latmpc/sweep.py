@@ -1,4 +1,4 @@
-"""Sweep runner (L-21a): one frozen grid config becomes episode jobs on any host.
+"""Sweep runner: one frozen grid config becomes episode jobs on any host.
 
     python3 -m latmpc.sweep --grid configs/sweep/smoke.yaml --manifest <csv> --log-dir <dir> \
         [--plan --plan-file P [--cap-min N]] [--chunk k --plan-file P] [--worker i/n] [--dry-run] [--threads N]
@@ -21,7 +21,7 @@ overrides) without ``name`` and ``notes`` (labels), plus the sha256 of the clock
 ``clock.trace`` names one. It depends only on what the episode runs, so it is stable across processes, hosts,
 the order of axes / entries in the grid file, and growing the grid (adding a seed does not rename existing
 keys). An empty or missing ``contention`` are the same key; so are a missing, empty or ``python`` top-level
-``planner`` (L-10h; ``planner: cpp`` is part of the key); a ``clock.trace`` that names a missing file
+``planner`` (``planner: cpp`` is part of the key); a ``clock.trace`` that names a missing file
 raises. [assume] A checkpoint is keyed by its path, not its content. Keys do NOT include the code version
 (git commit): a key done under older code counts as done; the row's ``git_commit`` says which code ran it. The grid's own hash (``config_hash`` of the
 grid file) is recorded next to the key.
@@ -39,7 +39,7 @@ at run time. Cost model (:class:`CostModel`): wall seconds of one episode =
 ``T_s * (a + b * S*U / 7680)``, fitted per group on recorded ``episode`` rows (``wall_s``; ``S``, ``U`` as
 recorded; ``T_s`` from ``sweep_T_s=`` in the notes, else the per-tick log at ``trace_path``: rows / 100).
 Only rows of the job's own (device, model, LIVE or not) group are used (LIVE and offline rows are never
-mixed, nor devices); without any such row, the planning numbers (WORKPLAN L-21a): a 5 s episode at S = 512, U = 15 takes 6 s with the JEPA and 10 s with the
+mixed, nor devices); without any such row, the planning numbers (from the sweep-runner plan): a 5 s episode at S = 512, U = 15 takes 6 s with the JEPA and 10 s with the
 exact model on 4 threads, i.e. ``a = 0`` and ``b`` = 1.2 (jepa*, pred*) or 2.0 (exact, nominal, other)
 seconds per simulated second at S*U = 7680. [assume] With >= 3 rows and >= 2 distinct S*U values the fit is
 least squares on (a, b) clipped at 0, otherwise the median ratio (a = 0); per-episode start-up (model build,
@@ -170,7 +170,7 @@ def run_key(resolved: Mapping) -> str:
     c = {k: v for k, v in resolved.items() if k not in ("name", "notes")}
     if c.get("contention") in (None, ""):       # the loop treats both as no contention
         c.pop("contention", None)
-    if c.get("planner") in (None, "", "python"):   # L-10h: absent = python in the loop; cpp stays in the key
+    if c.get("planner") in (None, "", "python"):   # absent = python in the loop; cpp stays in the key
         c.pop("planner", None)
     payload = {"episode": c}
     tr = (c.get("clock") or {}).get("trace") if isinstance(c.get("clock"), Mapping) else None
@@ -332,7 +332,7 @@ class CostModel:
         if ck in self._cache:
             return self._cache[ck]
         # only rows of the same device, model and LIVE/non-LIVE flag: LIVE wall time is real time plus
-        # overhead, offline wall time is compute, and devices differ by orders of magnitude (L-21a critic)
+        # overhead, offline wall time is compute, and devices differ by orders of magnitude (found in review)
         pts = [(p[3], p[4]) for p in self.points
                if p[0] == device and _model_match(p[1], model) and p[2] == live]
         if pts:
@@ -462,7 +462,7 @@ def make_neighbour(resolved: Mapping, log_dir: str | Path, tag: str, size: str =
 
 def run_job(grid: Grid, job: Job, manifest_path: str | Path, log_dir: str | Path | None, power_factory=None,
             neighbour_size: str = "s"):
-    """One episode. LIVE jobs get a fresh tegrastats sampler (L-21b: ``j_per_s`` on a Jetson; a no-op
+    """One episode. LIVE jobs get a fresh tegrastats sampler (``j_per_s`` on a Jetson; a no-op
     elsewhere); ``power_factory`` (tests) replaces ``PowerSampler``. A LIVE cell labelled with a key of
     :data:`NEIGHBOURS` runs inside its perception neighbour (item 6; ``neighbour_size="tiny"`` is for tests)."""
     import shutil

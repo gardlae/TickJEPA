@@ -1,4 +1,4 @@
-# L-06b training smoke (CPU, target < 2 min per model). Not a frozen PREREG config.
+# Training smoke (CPU, target < 2 min per model). Not a frozen PREREG config.
 # Run: cd experiments/latent-mpc && python3 -m latmpc.train --config configs/train_smoke.yaml \
 #        --data runs/data/<file>.h5 --model jepa|pred|pred_phys
 # Output: runs/train/<name>-<model>-<config hash>-<run id>.pt; one `train` manifest row.
@@ -8,16 +8,16 @@ seed: 0
 model: jepa
 H: 10                 # design value
 U: 20                 # design value
-batch: 256            # [assume] CPU smoke (DESIGN 2048)
-steps: 200            # [assume] smoke (DESIGN 20k); JEPA ~1.5 min on 2 CPU threads
+batch: 256            # [assume] CPU smoke (design spec 2048)
+steps: 200            # [assume] smoke (design spec 20k); JEPA ~1.5 min on 2 CPU threads
 peak_lr: 0.005        # design value
 final_lr: 0.0001      # design value
-warmup: 20            # [assume] smoke (DESIGN 4k)
-total: 200            # [assume] smoke (DESIGN 20k)
+warmup: 20            # [assume] smoke (design spec 4k)
+total: 200            # [assume] smoke (design spec 20k)
 weight_decay: 1.0e-05
 clip: 0.5
 prober_steps: 200     # [assume]
-prober_lr: 0.002      # [assume] L-06a fit_prober default
+prober_lr: 0.002      # [assume] fit_prober default
 pred_hidden: 32       # [assume] 5,772 params vs JEPA 5,656
 lam_phys: 1.0         # [assume]
 lam_sig: 0.02         # design value (smoke only; with the 2N-scaled SIGReg its effect grows with batch, here 256)

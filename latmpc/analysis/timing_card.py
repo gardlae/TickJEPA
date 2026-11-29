@@ -14,7 +14,7 @@ had kept a devpoint-v0 run and an earlier run with another substep, mode and thr
 The trace root (:func:`trace_root`) keeps another session's or script's run of the same settings apart:
 a re-run under ``traces/rerun-20261114/`` or a ``run_timing_card.sh --model jepa_p2`` card no longer
 replaces a devpoint-v0 cell.
-Planner stack (L-10h): a plan row with ``planner=cpp`` in its notes is shown with backend ``<backend>+cpp``
+Planner stack: a plan row with ``planner=cpp`` in its notes is shown with backend ``<backend>+cpp``
 (e.g. ``torch-cpu+cpp``), so the C++ and Python planners never share a cell; rows without the key or with
 ``planner=python`` keep their backend label and cells as before.
 Pure python (no torch), so the paper generator can import it anywhere.
@@ -66,7 +66,7 @@ def cell_key(r: dict, n: dict | None = None) -> tuple | None:
     S, U = _f(r.get("S")), _f(r.get("U"))
     if S is None or U is None or "backend" not in n:
         return None
-    pl = n.get("planner", "") or "python"             # L-10h: a non-Python planner is part of the backend label
+    pl = n.get("planner", "") or "python"             # a non-Python planner is part of the backend label
     backend = n["backend"] if pl == "python" else f"{n['backend']}+{pl}"
     return (r.get("device", ""), r.get("device_mode", ""), backend, n.get("precision", ""),
             n.get("what", ""), r.get("model", ""), int(n.get("graphs_used", "").strip() == "1"),

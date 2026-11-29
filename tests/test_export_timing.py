@@ -1,4 +1,4 @@
-"""L-10a: ONNX export parity, CPU timing smoke, tegrastats parsing, trt import guard."""
+"""ONNX export parity, CPU timing smoke, tegrastats parsing, trt import guard."""
 
 import csv
 import tempfile

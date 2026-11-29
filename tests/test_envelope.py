@@ -1,4 +1,4 @@
-"""L-16a: envelope fit core on synthetic manifest rows with a planted envelope."""
+"""Envelope fit core on synthetic manifest rows with a planted envelope."""
 
 import csv
 import hashlib

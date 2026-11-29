@@ -1,4 +1,4 @@
-"""L-06b: PredictiveGRU and NominalPhysics behind the DynamicsModel protocol (CPU).
+"""PredictiveGRU and NominalPhysics behind the DynamicsModel protocol (CPU).
 
 Model invariants for the baselines: rollout shapes; NominalPhysics equals the
 simulator for nominal parameters; the attitude stays a rotation; phys_reg changes the
@@ -73,7 +73,7 @@ class TestPredictiveGRU(unittest.TestCase):
             c = m.cost_per_rollout_step()
             self.assertEqual(c["params"], 5772)
             self.assertGreater(c["flops"], 0)
-        # comparable to JEPA's 5,656 (L-06a): within 10 %
+        # comparable to JEPA's 5,656: within 10 %
         self.assertLess(abs(5772 - 5656) / 5656, 0.10)
         # float64 inputs come back as float64
         out64 = m.rollout(rand_state(2 * H, g, torch.float64).reshape(2, H, 18),

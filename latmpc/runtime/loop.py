@@ -75,7 +75,7 @@ tick started on schedule, below 1 when the plant fell behind, 0.43-0.50 on every
 slots 11-14 of the shared block. Rows before this change have no such keys; :func:`latmpc.analysis.plant_rt.plant_rt_of`
 recovers their rate from ``loop_unix0/1`` and ``sweep_T_s``. Non-LIVE clocks (:func:`_run_trace`) keep ``QuadSim``.
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] ``ref`` is a :class:`RefTraj` sampled at the TICK period (dt = 0.01); the
   planner's reference window takes rows ``k + 5 (j + 1)`` (``j`` < U, the last row repeated
@@ -126,8 +126,8 @@ call; plant spawn and warm-up plans excluded), and the notes get ``power_source=
 in the window>``. ``j_per_s`` stays empty (never 0) without a sampler, off-Jetson (no tegrastats: no
 samples), with no sample inside the window, for a non-positive mean, and for every non-LIVE clock.
 
-Randomised plant (L-13b, PREREG amendment A1, bet L3)
------------------------------------------------------
+Randomised plant (PREREG amendment A1, bet L3)
+----------------------------------------------
 Off by default. A top-level ``plant: {randomise: table1}`` in a :func:`run_from_config` config flies the Table I
 plant ``latmpc.plan.tune.draw_plant(seed)`` (one draw per episode seed, its own RNG stream) instead of the
 nominal platform; the references stay nominal-parameter references. The planner's beliefs:
@@ -168,7 +168,7 @@ config (absent = ``python``) pick the planner: ``python`` is :class:`latmpc.plan
 key were all recorded by the Python planner and are read as ``python`` (``analysis.envelope.planner_of``). The row cfg
 gets ``planner_impl: cpp`` only for ``cpp``, so Python rows keep their config hashes. ``cpp`` is refused, with a
 ValueError and no fallback, for: a model other than ExactQuadModel / NominalPhysics with one parameter set
-(learned models, ORT/TRT runners: the C++ TensorRT runner is L-10g), a non-CPU ``device``, and
+(learned models, ORT/TRT runners: a C++ TensorRT runner is not built yet), a non-CPU ``device``, and
 ``mppi.fast_step`` (a Python-planner feature: staged inputs and ``prefetch``). It is a RuntimeError when
 ``latmpc_cpp`` is not built or stale (``cpp.UNAVAILABLE_REASON``). No-ops under ``cpp``, documented:
 ``use_cuda_graphs`` (CPU only), the stage timers (the C++ core has no stage marks, so LIVE ``cpp`` rows
@@ -259,7 +259,7 @@ def build_history(xs: np.ndarray, acts: np.ndarray, k: int, H: int, hover: np.nd
 
 
 WARM_STARTS = ("ref", "hover")
-PLANNERS = ("python", "cpp")        # L-10h: the planner stack (module docstring "Planner stack")
+PLANNERS = ("python", "cpp")        # the planner stack (module docstring "Planner stack")
 DEFAULT_PLANNER = "python"          # rows without a planner= note were recorded by the Python planner
 CPP_MODEL_KINDS = ("exact", "nominal")
 
@@ -280,7 +280,7 @@ def make_planner(planner: str, model, cfg: MPPIConfig, device="cpu"):
     if not _cpp.available():
         raise RuntimeError(f"planner=cpp: the C++ module is unavailable: {_cpp.UNAVAILABLE_REASON}")
     if torch.device(device).type != "cpu":
-        raise ValueError(f"planner=cpp runs on the CPU only (device={device!r}); a CUDA C++ path is L-10g")
+        raise ValueError(f"planner=cpp runs on the CPU only (device={device!r}); a CUDA C++ path is not built yet")
     if getattr(cfg, "fast_step", False):
         raise ValueError("planner=cpp has no fast step: mppi.fast_step is a Python-planner feature; unset it")
     try:
@@ -288,7 +288,7 @@ def make_planner(planner: str, model, cfg: MPPIConfig, device="cpu"):
     except TypeError as e:
         raise ValueError(f"planner=cpp supports the exact and nominal models only, got "
                          f"{getattr(model, 'name', type(model).__name__)!r} ({e}); learned models need the "
-                         "C++ TensorRT runner (L-10g)") from e
+                         "C++ TensorRT runner, which is not built yet") from e
 
 
 def seed_hover_warm_start(planner: MPPI, hover: np.ndarray, U: int) -> None:
@@ -304,14 +304,14 @@ def ref_window(plan_ref, k: int, U: int, spt: int = STEP_TICKS) -> dict:
     return {"x_ref": plan_ref.x_ref[idx], "a_ref": plan_ref.a_ref[idx]}
 
 
-PLANT_RANDOMISE = ("table1",)                  # L-13b: values of ``plant.randomise``
+PLANT_RANDOMISE = ("table1",)                  # values of ``plant.randomise``
 REFERENCE_KINDS = ("lemniscate",)              # A4: values of ``reference.kind``
 NEIGHBOUR_LABELS = ("vit30",)                  # A4: contention labels that need a running neighbour
-A_REF_BELIEFS = ("plant", "nominal", "mhat")   # L-13b: whose mass scales a_ref (module docstring)
+A_REF_BELIEFS = ("plant", "nominal", "mhat")   # whose mass scales a_ref (module docstring)
 
 
 def a_ref_scale(arm: dict, k: int, a_hist: np.ndarray, H: int, spt: int = STEP_TICKS) -> float:
-    """L-13b: the factor on ``a_ref`` = the planner's mass belief / nominal mass (module docstring).
+    """The randomised-plant arm's factor on ``a_ref`` = the planner's mass belief / nominal mass (module docstring).
 
     ``arm`` holds ``belief``, ``plant_mass`` and ``nominal_mass``; ``a_hist`` is the call's (H, 4) history."""
     belief = arm["belief"]
@@ -329,7 +329,7 @@ def a_ref_scale(arm: dict, k: int, a_hist: np.ndarray, H: int, spt: int = STEP_T
 
 
 def _call_window(plan_ref, k: int, U: int, a_hist, H: int, arm: dict | None, info: dict) -> dict:
-    """``ref_window`` with L-13b's a_ref scale applied when ``arm`` is on (the scale is logged in ``info``)."""
+    """``ref_window`` with the randomised-plant a_ref scale applied when ``arm`` is on (the scale is logged in ``info``)."""
     w = ref_window(plan_ref, k, U)
     if arm is None:
         return w
@@ -598,7 +598,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
     ``warm_start`` selects the first plan's warm start: ``"ref"`` (default, the reference's
     feed-forward) or ``"hover"`` (see the module docstring).
     ``power`` (``PowerSampler | None``): board power of a LIVE episode into ``j_per_s`` (module docstring).
-    ``plant_arm`` (L-13b, None = off): ``{randomise, draw, plant_mass, nominal_mass, belief}``; ``params`` must
+    ``plant_arm`` (randomised plant, None = off): ``{randomise, draw, plant_mass, nominal_mass, belief}``; ``params`` must
     then be the drawn plant. It scales ``a_ref`` per call and adds the row's plant cfg key and notes.
     ``planner``: ``python`` (default, :class:`MPPI`) or ``cpp`` (:class:`latmpc.plan.cpp.CppMPPI`;
     :func:`make_planner` refuses unsupported models, devices and options); the row's notes get ``planner=``.
@@ -709,12 +709,12 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
                    "H": int(H), "dt_sim": dt_sim, "model": getattr(model, "name", type(model).__name__)}
         if warm_start != "ref":          # the default leaves the config hash of existing rows unchanged
             row_cfg["warm_start"] = warm_start
-        if planner_name != DEFAULT_PLANNER:   # L-10h: likewise, Python rows keep their config hashes
+        if planner_name != DEFAULT_PLANNER:   # likewise, Python rows keep their config hashes
             row_cfg["planner_impl"] = planner_name
         if ref_cfg is not None:          # only when on, so GP rows keep their config hashes
             row_cfg["reference"] = dict(ref_cfg)
         plant_note = ""
-        if plant_arm is not None:        # L-13b: only when on, so existing rows' config hashes are unchanged
+        if plant_arm is not None:        # only when on, so existing rows' config hashes are unchanged
             row_cfg["plant"] = {"randomise": plant_arm["randomise"]}
             ratio = float(plant_arm["plant_mass"]) / float(plant_arm["nominal_mass"])
             plant_note = (f"; plant={plant_arm['randomise']}; plant_draw={int(plant_arm['draw'])}"
@@ -747,7 +747,7 @@ def run_episode(model, planner_cfg: MPPIConfig, policy: BudgetPolicy | None, clo
                         + power_note + plant_note + neighbour_note
                         + (f"; planner_nonfinite_tick={info['planner_nonfinite_tick']}"
                            if "planner_nonfinite_tick" in info else "")
-                        + f"; planner={planner_name}"}       # L-10h: the planner stack, on every row
+                        + f"; planner={planner_name}"}       # the planner stack, on every row
         res.manifest_row = _manifest.append_row(row, manifest_path, cfg=row_cfg)
     return res
 
@@ -892,7 +892,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
             nb = policy.budget(cfg)
             planner.prefetch(int(nb.S), int(nb.U))  # fast step: the first call's noise, before the episode clock
         v.hdr[_H_START] = time.perf_counter() + 0.05
-        info["loop_perf0"] = float(v.hdr[_H_START])  # L-21b: the same window on perf_counter (power)
+        info["loop_perf0"] = float(v.hdr[_H_START])  # the same window on perf_counter (power)
         info["loop_unix0"] = time.time() + 0.05      # P-04: closed-loop window, for external power logs
         v.hdr[_H_GO] = 1.0
         call, next_k, last_call_tick = 0, 0, None
@@ -1087,9 +1087,9 @@ def run_from_config(path: str | Path, manifest_path: str | Path | None = None,
     ``CALIBRATED_KERNELS`` without it), and the row's notes say which (``ref_kernels=``).
     Nothing is appended to a manifest unless ``manifest_path`` is given. ``power`` (``PowerSampler |
     None``) is passed to :func:`run_episode` (LIVE only: ``j_per_s``).
-    An optional top-level ``plant: {randomise: table1}`` (L-13b, off when absent or null) flies the Table I
+    An optional top-level ``plant: {randomise: table1}`` (off when absent or null) flies the Table I
     plant draw of the episode seed (module docstring "Randomised plant").
-    An optional top-level ``planner: python | cpp`` (L-10h; absent = ``python``) picks the planner stack (module
+    An optional top-level ``planner: python | cpp`` (absent = ``python``) picks the planner stack (module
     docstring "Planner stack"); ``cpp`` with a model other than ``exact`` / ``nominal`` on the torch backend is
     refused before the model is built.
     An optional top-level ``reference: {kind: lemniscate, speed, period, ramp_s}`` (off when absent or null)
@@ -1140,9 +1140,9 @@ def run_from_config(path: str | Path, manifest_path: str | Path | None = None,
                              or mcfg.get("backend", "torch") != "torch"):
         raise ValueError(f"planner: cpp supports model.kind {CPP_MODEL_KINDS} on the torch backend only, got "
                          f"kind={mcfg.get('kind', 'exact')!r} backend={mcfg.get('backend', 'torch')!r}; learned "
-                         "models need the C++ TensorRT runner (L-10g)")
+                         "models need a C++ TensorRT runner, which is not built yet")
     params, plant_arm = nom, None
-    if c.get("plant") is not None:                 # L-13b: the randomised-plant arm (module docstring)
+    if c.get("plant") is not None:                 # the randomised-plant arm (module docstring)
         pc = c["plant"]
         rnd = pc.get("randomise") if isinstance(pc, dict) else None
         if rnd not in PLANT_RANDOMISE or set(pc) != {"randomise"}:

@@ -34,7 +34,7 @@ mppi:
   R: [0.01, 0.05, 0.05, 0.1]
   chunk: 64             # Q-018
   use_cuda_graphs: false
-  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+  cost_norm: false          # pinned by the MPPI tune: lam = 100 is in raw cost units
 policy: {kind: fixed, S: 256, U: 10}
 clock: {mode: LIVE}
 sim_cpus: null          # no pinning on the cloud VM (Q-018)

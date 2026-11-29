@@ -1,4 +1,4 @@
-"""Source hash of the latmpc_cpp C++ sources (L-10fb): catches a stale built module.
+"""Source hash of the latmpc_cpp C++ sources: catches a stale built module.
 
 ``source_hash()`` = sha256 over the files ``src/*.cpp`` and ``include/**/*.hpp`` under this directory,
 sorted by their POSIX relative path, each contributing ``relpath + "\\n" + bytes + "\\n"``. setup.py and

@@ -1,6 +1,6 @@
 # P4: P2 with zero latents into the residual (dv, K) (a reversible deviation from SkyJEPA Eq. 14-15, off in every other config).
-# The L-07p preview config (train_g1_cpu.yaml) plus a prober_opts block. Stage-2 settings equal the preview's
-# (1500 steps, lr 2e-3, clip 0.5, batch 512). Intended use is the stage-2-only refit on a FROZEN L-07p JEPA:
+# The CPU preview config (train_g1_cpu.yaml) plus a prober_opts block. Stage-2 settings equal the preview's
+# (1500 steps, lr 2e-3, clip 0.5, batch 512). Intended use is the stage-2-only refit on a FROZEN CPU-preview JEPA:
 #   python3 -m latmpc.train --config configs/train_g1_cpu_p4.yaml --data runs/data/data_5k.h5 \
 #       --jepa-from runs/train/g1cpu-jepa-s<seed>.pt --seed <seed> --ckpt runs/train/g1cpu-p4-s<seed>.pt
 # (about 15-20 min of CPU per seed). Without --jepa-from it would retrain stage 1 too. The result is named
@@ -10,8 +10,8 @@ seed: 0               # overridden by --seed
 model: jepa           # overridden by --model
 H: 10                 # design value
 U: 20                 # design value
-batch: 512            # [assume] CPU preview (DESIGN 2048)
-steps: 3000           # [assume] CPU preview (DESIGN 20k)
+batch: 512            # [assume] CPU preview (design spec 2048)
+steps: 3000           # [assume] CPU preview (design spec 20k)
 peak_lr: 0.005        # design value
 final_lr: 0.0001      # design value
 warmup: 600           # [assume] scaled: 4000 * 3000 / 20000
@@ -22,7 +22,7 @@ prober_steps: 1500    # [assume] half of stage 1, bounded by the 45 min budget
 prober_lr: 0.002      # [assume] fit_prober default
 pred_hidden: 32       # [assume] as train_smoke
 lam_phys: 1.0         # [assume]
-lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (DESIGN v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
+lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (design spec v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
 n_proj: 256           # design value
 device: cpu
 prober_opts:         # latmpc.models.prober; the default is empty

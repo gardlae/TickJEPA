@@ -6,7 +6,7 @@ fixed or decided by the wall clock (anytime mode).
 
 Implemented here: :class:`Fixed` and :class:`Anytime`.
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] A policy returns a :class:`Budget` ``(S, U, anytime)`` from
   ``budget(cfg)``; ``cfg`` is the planner's :class:`MPPIConfig`, so a policy

@@ -26,7 +26,7 @@ Metrics, per k (all windows pooled)
   where "rollout" is the open-loop K-step rollout and "TF" (teacher forced) is the
   one-step prediction of x_k from the TRUE history ending at step k-1 (the same
   ``rollout`` call with U = 1). D_s = 18, the dimension of SkyJEPA's own state
-  (Eq. 2: p, v, R as 9 entries, omega; confirmed in the L-06d review). [assume] the
+  (Eq. 2: p, v, R as 9 entries, omega; confirmed in the eval review). [assume] the
   expectation is the mean over windows, and e_0 = 0 (the start state is given).
 
 Outputs: ``<out>/<name>-<model>-<run id>.json`` (config, per-k curves, CR/ER, summary) and

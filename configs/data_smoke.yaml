@@ -1,7 +1,7 @@
 # Smoke dataset: 100 episodes x 10 s, CPU, target < 15 min.
 # Build: cd experiments/latent-mpc && python3 -m latmpc.data.gen --config configs/data_smoke.yaml
 # Output: runs/data/<name>-<config hash>-<run id>.h5 + .json sidecar (ignored by Git); one `data` manifest row.
-# Every value marked [assume] is a builder choice where DESIGN is silent (see latmpc/data/gen.py docstring).
+# Every value marked [assume] is a builder choice where the design spec is silent (see latmpc/data/gen.py docstring).
 name: data_smoke
 seed: 0
 n_episodes: 100
@@ -28,7 +28,7 @@ x0_tilt_deg: 15.0        # [assume]
 x0_rate: 0.5             # [assume] rad/s
 gains: {kx: 4.0, kv: 3.5, kR: 40.0, kw: 10.0}   # [assume] normalised (latmpc/ctrl/geometric.py)
 mppi:                    # nominal-model MPPI
-  S: 256                 # [assume] CPU cost (DESIGN default 512)
+  S: 256                 # [assume] CPU cost (design-spec default 512)
   U: 20
   lam: 100.0             # [assume] MPPI tuning finding: the default 1e-4 tracks poorly
   sigma: [0.6, 0.15, 0.15, 0.05]
@@ -38,8 +38,8 @@ mppi:                    # nominal-model MPPI
   use_cuda_graphs: false
   noise_space: motor     # pinned: the documented smoke run (manifest 20261106-223315-e9002bc6, Nov 6)
                          # predates wrench noise (Nov 7), when noise was per motor; wrench became the default later
-  cost_norm: false       # pinned (L-04b), same reason
-  sigma_scale: 1.0       # pinned (L-08b added the field)
+  cost_norm: false       # pinned (training-set build), same reason
+  sigma_scale: 1.0       # pinned (the MPPI tune added the field)
   seed: 0                # overridden per episode by the derived MPPI seed
 mppi_H: 10
 mppi_model_dt_sim: 0.01  # [assume] ExactQuadModel substep

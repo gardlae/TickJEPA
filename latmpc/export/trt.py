@@ -1,4 +1,4 @@
-"""TensorRT engine build + runner (L-10a). UNTESTED: no TensorRT on the build machine.
+"""TensorRT engine build + runner. UNTESTED: no TensorRT on the build machine.
 
 Everything is import-guarded: importing this module never fails; :data:`HAVE_TRT` says
 whether ``tensorrt`` (and pycuda-free torch CUDA buffers) are usable. Use on the Jetson
@@ -38,7 +38,7 @@ PRECISIONS = ("fp32", "fp16", "int8")
 
 def engine_path(onnx_file: str | Path, precision: str, s_range=None, calib: str | Path | None = None) -> Path:
     """Engine file name carries precision, the S profile and (INT8) the calibration set, so a
-    cached engine is never reused after either changes (L-10a critic)."""
+    cached engine is never reused after either changes (found in review)."""
     lo, opt, hi = s_range or (S_MIN, S_OPT, S_MAX)
     tag = f".{precision}.S{lo}-{opt}-{hi}"
     if precision == "int8" and calib is not None:
@@ -64,7 +64,7 @@ if HAVE_TRT:  # pragma: no cover
     class NpyEntropyCalibrator(trt.IInt8EntropyCalibrator2):
         """Feeds batches of real windows from ``<prefix>.{x_hist,a_hist,a_fut}.npy``.
         [assume] IInt8EntropyCalibrator2 is deprecated in TensorRT 10 (explicit quantization
-        is preferred) but still supported; revisit on the device (L-10b)."""
+        is preferred) but still supported; revisit on the device (Orin timing card)."""
 
         def __init__(self, prefix: str | Path, cache_file: str | Path, batch: int = 64):
             super().__init__()
@@ -106,7 +106,7 @@ def build_engine(onnx_file: str | Path, precision: str = "fp16", out: str | Path
     if not HAVE_TRT:
         calib_cache = Path(out).with_suffix(".calib")
         if precision == "int8" and not calib_cache.exists():
-            # trtexec --int8 without --calib silently uses dummy scales (L-10a critic)
+            # trtexec --int8 without --calib silently uses dummy scales (found in review)
             raise RuntimeError("INT8 via trtexec needs a calibration cache "
                                f"({calib_cache}); build it once with the tensorrt Python API")
         return build_with_trtexec(onnx_file, precision, out, U=U, s_range=s_range,

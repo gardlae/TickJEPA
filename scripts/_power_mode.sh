@@ -1,4 +1,4 @@
-# Sourced by run_timing_card.sh and run_live_check.sh (L-10c): read, switch and restore the power mode.
+# Sourced by run_timing_card.sh and run_live_check.sh (Orin bring-up kit): read, switch and restore the power mode.
 # The caller sets DRY, JC and MODES and defines run(). pm_init reads the original mode and installs the
 # restore trap; pm_enter_mode <id> switches, settles, pins jetson_clocks if asked and sets NAME and LABEL.
 # VERIFY on the device: nvpmodel -q output format, `jetson_clocks --store/--restore`.
@@ -15,7 +15,7 @@ pm_init() {        # read-only; skipped in --dry-run
   JCSUF=""; if [ "$JC" = 1 ]; then JCSUF="_jc"; fi   # jetson_clocks runs live in their own dirs
   CUR_ID="$ORIG_ID"
   if [ "$DRY" = 0 ] && [ -z "$ORIG_ID" ] && [ "$MODES" != current ]; then
-    # Never switch power modes if we cannot put the board back afterwards (L-10c critic).
+    # Never switch power modes if we cannot put the board back afterwards (found in review).
     echo "ERROR: could not read the current power mode from 'nvpmodel -q', so it could not be restored." >&2
     echo "       Run 'sudo nvpmodel -q' yourself, then rerun with --modes, or omit --modes to stay in the current mode." >&2
     exit 2
@@ -53,7 +53,7 @@ pm_enter_mode() {  # mode id (or "current")
     NAME="$(nvpmodel -q 2>/dev/null | sed -n 's/^NV Power Mode: *//p' | head -n1 || true)"; NAME="${NAME:-mode$m}"
   fi
   if [ "$JC" = 1 ]; then
-    if [ "$JC_STORED" = 0 ]; then    # store the un-pinned state ONCE (L-10c critic)
+    if [ "$JC_STORED" = 0 ]; then    # store the un-pinned state ONCE (found in review)
       run sudo jetson_clocks --store "$JC_STORE"; JC_STORED=1
     fi
     JC_ON=1                         # set before the call

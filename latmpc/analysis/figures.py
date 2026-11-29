@@ -1,4 +1,4 @@
-"""L-16b figures, regenerated from the manifest: clock ranking, crossover, energy.
+"""Analysis figures, regenerated from the manifest: clock ranking, crossover, energy.
 
     python3 -m latmpc.analysis.figures --manifest manifest.csv [--out dir] [--formats pdf,png]
 
@@ -12,7 +12,7 @@
 Each takes a manifest path (or row dicts) and an output directory and returns the written paths.
 Output is deterministic: no pyplot global state, the Agg canvas, fixed sizes, and no timestamps
 or version strings in the file metadata, so the same manifest gives byte-identical files on the
-same matplotlib/freetype install. The only module of L-16b that imports matplotlib.
+same matplotlib/freetype install. The only analysis module that imports matplotlib.
 """
 
 from __future__ import annotations
@@ -237,7 +237,7 @@ def main(argv=None) -> int:
     files = [{"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths]
     rep = {"manifest": str(a.manifest), "matplotlib": matplotlib.__version__,
            "crossover_filters": kw, "run_ids": run_ids, "files": files}
-    md = "# L-16b figures\n\n" + rk.rows_banner(run_ids) + "\n\nRegenerated from `" + str(a.manifest) + "` with matplotlib " \
+    md = "# Analysis figures\n\n" + rk.rows_banner(run_ids) + "\n\nRegenerated from `" + str(a.manifest) + "` with matplotlib " \
          + matplotlib.__version__ + ".\n\n| file | sha256 |\n|---|---|\n" \
          + "".join(f"| {f['file']} | `{f['sha256'][:16]}` |\n" for f in files)
     print(md)
@@ -292,6 +292,7 @@ def fig_two_cliffs(sample: dict, groups: dict, by_age: dict, survivors: list, ou
             lab, col, ls, mk = styles[model]
             pts = sorted(pts)
             a.plot([p[0] for p in pts], [p[1] / p[2] for p in pts], color=col, ls=ls, marker=mk, ms=3, label=lab)
+            _ci_fill(a, [p[0] for p in pts], [p[1] for p in pts], [p[2] for p in pts], col)
         a.set_xscale("log", base=2)
         a.set_xticks([32, 64, 128, 256, 512])
         a.set_xticklabels(["32", "64", "128", "256", "512"])
@@ -302,20 +303,24 @@ def fig_two_cliffs(sample: dict, groups: dict, by_age: dict, survivors: list, ou
         a.legend(loc="upper right")
         for key, label, color, ls, marker in REPLAN_SERIES:
             g = groups[key]
-            pts = sorted((float(l), v["pooled_128_512"]["crashed"] / v["pooled_128_512"]["n"]) for l, v in g.items())
-            b.plot([p[0] for p in pts if p[0] <= 12], [p[1] for p in pts if p[0] <= 12], color=color, ls=ls,
-                   marker=marker, ms=3, label=label)
-            ages = sorted((int(v["plan_age_ms"]), v["pooled_128_512"]["crashed"] / v["pooled_128_512"]["n"]) for v in g.values())
-            c.plot([p[0] for p in ages if p[0] <= 300], [p[1] for p in ages if p[0] <= 300], color=color, ls=ls,
+            pts = sorted((float(l), v["pooled_128_512"]["crashed"], v["pooled_128_512"]["n"]) for l, v in g.items())
+            pts = [p for p in pts if p[0] <= 12]
+            b.plot([p[0] for p in pts], [p[1] / p[2] for p in pts], color=color, ls=ls, marker=marker, ms=3, label=label)
+            _ci_fill(b, [p[0] for p in pts], [p[1] for p in pts], [p[2] for p in pts], color)
+            ages = sorted((int(v["plan_age_ms"]), v["pooled_128_512"]["crashed"], v["pooled_128_512"]["n"]) for v in g.values())
+            ages = [p for p in ages if p[0] <= 300]
+            c.plot([p[0] for p in ages], [p[1] / p[2] for p in ages], color=color, ls=ls,
                    marker=marker, ms=3, label=label.replace("every ", ""))
+            _ci_fill(c, [p[0] for p in ages], [p[1] for p in ages], [p[2] for p in ages], color)
         b.set_xlabel("planning latency (control ticks)")
         b.set_xlim(-0.4, 12.4)
         b.set_title("(b) Replan period")
         b.legend(loc="center right", bbox_to_anchor=(1.04, 0.42), title="replanning", title_fontsize=6, fontsize=6, handlelength=1.0, handletextpad=0.4)
-        fast = sorted((int(x), v["crashed"] / v["n"]) for x, v in by_age["jepa_p2/esc/shift"]["by_age"].items()
+        fast = sorted((int(x), v["crashed"], v["n"]) for x, v in by_age["jepa_p2/esc/shift"]["by_age"].items()
                       if v["n"] and int(x) <= 300)
-        c.plot([p[0] for p in fast], [p[1] for p in fast], color=TJ["orange"], ls="--", marker="v", ms=3,
+        c.plot([p[0] for p in fast], [p[1] / p[2] for p in fast], color=TJ["orange"], ls="--", marker="v", ms=3,
                label="50 ms, fast track")
+        _ci_fill(c, [p[0] for p in fast], [p[1] for p in fast], [p[2] for p in fast], TJ["orange"])
         _band(c)
         c.set_xlabel("age of the oldest executed plan (ms)")
         c.set_xlim(40, 300)
@@ -340,6 +345,12 @@ def fig_two_cliffs(sample: dict, groups: dict, by_age: dict, survivors: list, ou
         d.set_ylim(0, None)
         d.set_title("(d) Between the cliffs")
         return _save(fig, out, name, formats)
+
+
+def _ci_fill(ax, xs, ks, ns, color):
+    """95 % Wilson interval of each point's crash fraction, as a light band behind the line."""
+    lo, hi = zip(*(_wilson(k, n) for k, n in zip(ks, ns)))
+    ax.fill_between(xs, lo, hi, color=color, alpha=0.13, lw=0, zorder=0)
 
 
 def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -377,15 +388,15 @@ def fig_replay_cells(flights: list, out, formats: Sequence[str] = FORMATS, name:
                         capthick=0.6)
             for xx, f, h in zip(x, fr, hi):
                 if f == 0:                                   # a zero bar is invisible, so say it
-                    ax.text(xx + dx, h + 0.015, "0", ha="center", va="bottom", fontsize=5.5, color=TJ["soft"])
+                    ax.text(xx + dx, h + 0.015, "0", ha="center", va="bottom", fontsize=6.5, color=TJ["soft"])
         for side, title in (("below", "below the cliff"), ("on", "on the cliff"), ("past", "past the cliff")):
             xs = [xx for xx, f in zip(x, flights) if f[0] == side]
             if xs:
-                ax.text(np.mean(xs), 1.09, title, ha="center", va="bottom", fontsize=6.5, color=TJ["soft"])
+                ax.text(np.mean(xs), 1.09, title, ha="center", va="bottom", fontsize=7.5, color=TJ["soft"])
                 if side == "on":
                     ax.axvspan(min(xs) - 0.5, max(xs) + 0.5, color=TJ["line"], lw=0, zorder=0)
         ax.set_xticks(x)
-        ax.set_xticklabels([f[1] + ("\nbench" if len(f) > 5 and f[5] else "") for f in flights], fontsize=6, rotation=0)
+        ax.set_xticklabels([f[1] + ("\nbench" if len(f) > 5 and f[5] else "") for f in flights], fontsize=7, rotation=0)
         ax.set_ylim(0, 1.16)
         ax.set_yticks([0, 0.5, 1])
         ax.set_ylabel("fraction of runs crashed")
@@ -397,7 +408,7 @@ def fig_tracks(tracks: dict, out, formats: Sequence[str] = FORMATS, name: str = 
     """Plan view of the Gerono figure-eight of the in-between and the fast track, one reference each, start marked and
     direction of travel shown (``tracks``: tracks.json's "tracks")."""
     with matplotlib.rc_context(PAPER_RC):
-        fig, axes = _new(1, width_per=2.2, height=1.75)
+        fig, axes = _new(1, width_per=2.2, height=1.55)
         a = axes[0]
         for key, color, label in (("esc", TJ["orange"], "fast, 7 m/s"), ("esc2", TJ["green"], "in-between, 3 m/s")):
             c = tracks[key]["lem0"]
@@ -406,7 +417,7 @@ def fig_tracks(tracks: dict, out, formats: Sequence[str] = FORMATS, name: str = 
             k = min(len(c["x"]) - 3, 50)                      # an arrow 2.5 s in shows the direction of travel
             a.annotate("", xy=(c["x"][k + 2], c["y"][k + 2]), xytext=(c["x"][k], c["y"][k]),
                        arrowprops=dict(arrowstyle="-|>", color=color, lw=1.0, mutation_scale=8))
-        a.set_aspect("equal", adjustable="datalim")
+        a.set_aspect("equal", adjustable="box")
         a.set_xlabel("x (m)")
         a.set_ylabel("y (m)")
         legend_below(fig, a, ncol=2, fontsize=6.5)

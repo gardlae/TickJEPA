@@ -1,4 +1,4 @@
-# L-21a smoke grid: 2 models x 2 REPLAY traces x 2 seeds = 8 tiny CPU episodes (about 0.1 s each).
+# Sweep-runner smoke grid: 2 models x 2 REPLAY traces x 2 seeds = 8 tiny CPU episodes (about 0.1 s each).
 # Plan: cd experiments/latent-mpc && python3 -m latmpc.sweep --grid configs/sweep/smoke.yaml --manifest <tmp.csv> --plan --plan-file <plan.json> --cap-min 0.01
 # Run:  python3 -m latmpc.sweep --grid configs/sweep/smoke.yaml --manifest <tmp.csv> --log-dir <dir> --plan-file <plan.json> --chunk 0 --worker 0/2   (and 1/2)
 # Smoke only: never append these rows to the tracked manifest.csv. Grid format: latmpc/sweep.py docstring.

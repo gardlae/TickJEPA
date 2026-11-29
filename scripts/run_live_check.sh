@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# L-10c: check the 100 Hz closed loop LIVE on the Orin (evidence for gate G2; this script makes
+# Orin bring-up kit: check the 100 Hz closed loop LIVE on the Orin (evidence for gate G2; this script makes
 # NO pass/fail judgement, it prints the numbers).
 #
 #   scripts/run_live_check.sh --dry-run                    # print the plan, run nothing, no sudo

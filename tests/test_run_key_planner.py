@@ -1,4 +1,4 @@
-"""run_key and the L-10h planner factor: ``planner: python`` (the loop's default) is the same key as no planner.
+"""run_key and the planner factor: ``planner: python`` (the loop's default) is the same key as no planner.
 
 Read-only on the tracked manifest.csv (the cross-check that existing grids' keys did not move).
 """
@@ -48,7 +48,7 @@ class TestRunKeyPlanner(unittest.TestCase):
 
     @needs_run_log
     def test_grid_keys_match_recorded_manifest_keys(self):
-        """Every job key of these grids was recorded (sweep_key=) by rows that ran under pre-L-10h code."""
+        """Every job key of these grids was recorded (sweep_key=) by rows that ran under code from before the planner factor."""
         recorded = set(re.findall(r"sweep_key=([0-9a-f]{16})", (LM / "manifest.csv").read_text()))
         for grid in GRIDS:
             with self.subTest(grid=grid.name):

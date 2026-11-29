@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# L-10c: record the whole Orin timing card (HARDWARE-RUNBOOK steps 2-6) with one command.
+# Orin bring-up kit: record the whole Orin timing card (HARDWARE-RUNBOOK steps 2-6) with one command.
 #
 #   scripts/run_timing_card.sh --dry-run                       # print the plan, run nothing, no sudo
 #   scripts/run_timing_card.sh                                 # current power mode only
@@ -12,10 +12,10 @@
 # --model (jepa, the default, or jepa_p2) is passed to latmpc.timing.cli. A non-default model's timing
 # traces go to traces/<device>/mode<id>/<model>/ (the idle baseline and run_info.txt stay in the mode dir),
 # so the skip check below never mistakes one model's traces for another's.
-# --planner cpp (L-10h): instead of the torch-cuda / TensorRT cells, time the C++ MPPI step (latmpc_cpp, CPU):
+# --planner cpp (the planner-stack factor): instead of the torch-cuda / TensorRT cells, time the C++ MPPI step (latmpc_cpp, CPU):
 #   python3 -m latmpc.timing.cli --backend torch-cpu --model exact --exact-dt-sim 0.025 --what plan --planner cpp
 # per mode and U (fp32 only; the idle baseline as usual). Traces: traces/<device>/mode<id>/cpp/; rows carry
-# planner=cpp. Needs the module built (cpp/README.md); refused with --model jepa_p2 (learned models: L-10g).
+# planner=cpp. Needs the module built (cpp/README.md); refused with --model jepa_p2 (learned models need a C++ TensorRT runner, not built yet).
 # The default (--planner python) runs exactly the cells it ran before.
 # Resumable: a cell whose trace file exists is skipped (and said so); delete the trace to redo it.
 # The original power mode is restored on exit (trap), also after Ctrl-C or an error.
@@ -79,7 +79,7 @@ case "$PLANNER" in
   *) echo "unknown --planner: $PLANNER (python or cpp)" >&2; exit 2 ;;
 esac
 if [ "$PLANNER" = cpp ] && [ "$MODEL" != jepa ]; then
-  echo "--planner cpp times the exact model only (learned models need the C++ TensorRT runner, L-10g); drop --model" >&2
+  echo "--planner cpp times the exact model only (learned models need a C++ TensorRT runner, not built yet); drop --model" >&2
   exit 2
 fi
 MODEL_ARGS=(); MSUB=""
@@ -130,7 +130,7 @@ try_group() {
   if ! cell_group "$@"; then FAILED+=("$*"); echo "FAILED cell group: $*" >&2; fi
 }
 
-cpp_group() {      # U: the C++ MPPI step on the CPU (L-10h, --planner cpp)
+cpp_group() {      # U: the C++ MPPI step on the CPU (--planner cpp)
   local U="$1" S missing=()
   for S in $S_LIST; do
     if compgen -G "$TDIR/timing_plan_cpp_torch-cpu_fp32_S${S}_U${U}_*.csv" >/dev/null; then
@@ -206,6 +206,6 @@ fi
 echo
 echo "== when you are happy, commit the card yourself (NOT run by this script):"
 echo "   git add manifest.csv $TRACES/"
-echo "   git commit -m \"L-10b: Orin timing card\""
+echo "   git commit -m \"Orin timing card\""
 echo "   git push"
 [ "${#FAILED[@]}" -eq 0 ]

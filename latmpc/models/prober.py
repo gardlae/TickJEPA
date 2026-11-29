@@ -240,7 +240,7 @@ def fit_prober(jepa: JEPA, prober: PIProber, batches: Iterable, steps: int, *, l
     """Stage 2: optimise only ``prober`` on Eq. 17; latents come from the frozen JEPA under
     ``torch.no_grad`` (stop-gradient). ``batches`` yields (x_hist, a_hist, a_fut, x_fut).
 
-    L-20a resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
+    Resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
     restored when present; ``step``, ``stopped`` and, after an early stop, ``opt`` written back) and
     ``stop(step)`` work as in :func:`latmpc.models.jepa.fit_jepa`."""
     jepa.eval()

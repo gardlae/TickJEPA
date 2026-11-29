@@ -1,4 +1,4 @@
-"""Timing-card recorder: latency (and energy on Jetson) over a grid of S x U (L-10a).
+"""Timing-card recorder: latency (and energy on Jetson) over a grid of S x U.
 
 ``record_grid(backend, model_or_engine, S_list, U_list, n_warmup, n_reps, *, what, device,
 device_mode, precision, out_dir, manifest_path)``
@@ -22,7 +22,7 @@ back on the CPU, so its time includes the plan's device-to-host copy (the refere
 tensor). Plan rows also get the planner's stage times (``st_<stage>_p50_s``, ``st_other_p50_s`` = latency
 minus the stages, over the measured reps; read after each rep, outside the timed window).
 
-Planner stack (L-10h): ``planner="cpp"`` (``what="plan"`` only) times :class:`latmpc.plan.cpp.CppMPPI` instead
+Planner stack: ``planner="cpp"`` (``what="plan"`` only) times :class:`latmpc.plan.cpp.CppMPPI` instead
 of :class:`MPPI` (same Fixed(S, U) call, same inputs; torch-cpu, an ExactQuadModel-family model, no CUDA graphs,
 no fast step: anything else is refused). Plan rows' notes end with ``planner=<python|cpp>``; the cfg gets
 ``planner: cpp`` only for ``cpp`` (Python rows keep their config hashes) and ``cpp`` traces are named
@@ -64,7 +64,7 @@ from latmpc.manifest import append_row
 from latmpc.timing.tegrastats import PowerSampler, nvpmodel_query
 
 BACKENDS = ("torch-cpu", "torch-cuda", "onnxruntime", "tensorrt")
-PLANNERS = ("python", "cpp")     # L-10h (module docstring "Planner stack")
+PLANNERS = ("python", "cpp")     # (module docstring "Planner stack")
 TRACE_COLUMNS = ("latency_s", "S", "U", "t", "device", "device_mode", "precision", "backend",
                  "what", "call")
 H = 10
@@ -161,7 +161,7 @@ def _make_call(what: str, runner, S: int, U: int, device, dtype, use_cuda_graphs
         raise ValueError("engine='fused' needs a runner with rollout_cost (latmpc.export.fused.OrtFusedCost)")
     if engine == "model" and what != "rollout" and hasattr(runner, "rollout_cost"):
         raise ValueError("engine='model' with a fused runner would time the fused path under the model label")
-    if what == "rollout" and engine == "fused":       # L-08c: one fused rollout + cost call
+    if what == "rollout" and engine == "fused":       # one fused rollout + cost call
         from latmpc.export.fused import sample_cost_inputs
         _, _, _, x_ref, a_ref, q, r, MT = sample_cost_inputs(1, U, torch.Generator().manual_seed(0))
         x1, a1 = xh[:1], ah[:1]
@@ -170,7 +170,7 @@ def _make_call(what: str, runner, S: int, U: int, device, dtype, use_cuda_graphs
         return lambda: runner.rollout(xh, ah, af)
     if what == "plan":
         from latmpc.plan.mppi import MPPI, MPPIConfig
-        if planner == "cpp":             # L-10h; record_grid has refused what the C++ path lacks
+        if planner == "cpp":             # record_grid has refused what the C++ path lacks
             from latmpc.runtime.loop import make_planner
             mp = make_planner("cpp", runner, MPPIConfig(S=S, U=U, use_cuda_graphs=False), device)
         else:
@@ -197,7 +197,7 @@ def check_cadence(cadence_s: float | None) -> float | None:
 
 
 class _Cadence:
-    """Start times on a grid of period ``c`` from the first call (module docstring, L-21b)."""
+    """Start times on a grid of period ``c`` from the first call (module docstring)."""
 
     def __init__(self, c: float | None, sleep=time.sleep):
         self.c, self.sleep, self.t0, self.k = c, sleep, None, 0
@@ -239,7 +239,7 @@ def time_call(fn: Callable, n_warmup: int, n_reps: int, sync: Callable | None = 
     lat, ts = [], []
     gc.collect()
     was = gc.isenabled()
-    gc.disable()          # no collector pauses inside measured calls (L-10a critic)
+    gc.disable()          # no collector pauses inside measured calls (found in review)
     try:
         lat, ts, t_run0 = _measure(fn, n_reps, sync, _Cadence(cadence_s, sleep))
     finally:
@@ -307,11 +307,11 @@ def record_grid(backend: str, model_or_engine, S_list, U_list, n_warmup: int = 2
                 extra_notes: str = "", cadence_s: float | None = None,
                 fast_step: bool = False, engine: str = "model", planner: str = "python") -> list[dict]:
     """Time every (S, U) cell and write traces + manifest rows. Returns the manifest rows.
-    ``cadence_s`` (e.g. 0.05): calls start on that period's grid (module docstring, L-21b).
-    ``engine`` (L-08c): ``"model"`` (default, the model-only rollout; rows unchanged) or ``"fused"`` (the
+    ``cadence_s`` (e.g. 0.05): calls start on that period's grid (module docstring).
+    ``engine``: ``"model"`` (default, the model-only rollout; rows unchanged) or ``"fused"`` (the
     runner's fused rollout + cost, ``rollout_cost``: one call per rollout cell, the planner's engine path for
     plan cells); fused rows get ``engine=fused`` in notes and config and ``_fused`` in the trace name.
-    ``planner`` (L-10h): ``python`` (default) or ``cpp`` for plan cells (module docstring "Planner stack")."""
+    ``planner``: ``python`` (default) or ``cpp`` for plan cells (module docstring "Planner stack")."""
     if engine not in ("model", "fused"):
         raise ValueError("engine must be 'model' or 'fused'")
     if planner not in PLANNERS:
@@ -376,15 +376,15 @@ def record_grid(backend: str, model_or_engine, S_list, U_list, n_warmup: int = 2
                 if extra_notes:
                     notes += f"; {extra_notes}"
                 if what == "plan":
-                    notes += f"; planner={planner}"      # L-10h: the planner stack of a plan row
+                    notes += f"; planner={planner}"      # the planner stack of a plan row
                 cfg = {"backend": backend, "what": what, "S": int(S), "U": int(U),
                        "precision": precision, "device_mode": device_mode,
                        "n_warmup": n_warmup, "n_reps": n_reps,
                        "torch_threads": torch.get_num_threads(),
                        **({"cuda_graphs": True} if use_cuda_graphs else {}),   # old hashes unchanged
                        **({"fast_step": True} if fast_step else {}),            # likewise
-                       **({"engine": "fused"} if engine == "fused" else {}),    # L-08c, likewise
-                       **({"planner": "cpp"} if planner == "cpp" else {}),      # L-10h, likewise
+                       **({"engine": "fused"} if engine == "fused" else {}),    # likewise
+                       **({"planner": "cpp"} if planner == "cpp" else {}),      # likewise
                        "providers": list(getattr(runner, "providers", []) or [])}
                 if ort_n is not None:
                     cfg["ort_threads"] = ort_n          # onnxruntime only: other backends' hashes unchanged

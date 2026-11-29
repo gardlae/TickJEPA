@@ -3,6 +3,6 @@ __pycache__/
 *.egg-info/
 runs/
 # the run log, created on the first run
-manifest.csv
+/manifest.csv
 # left by the private repository's export script
 .export-tree

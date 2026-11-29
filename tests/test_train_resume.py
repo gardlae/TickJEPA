@@ -1,4 +1,4 @@
-"""L-20a: resumable, time-sliced training (train.py --time-budget-min / --resume-dir / RUNNER_DEADLINE),
+"""Resumable, time-sliced training (train.py --time-budget-min / --resume-dir / RUNNER_DEADLINE),
 the g1long config and the paper generators on g1long eval rows.
 
 Tiny in-test dataset (10 episodes x 2.5 s, 160 train windows, 2 batches of 64 per epoch) and a few steps;

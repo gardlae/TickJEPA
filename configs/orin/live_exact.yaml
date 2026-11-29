@@ -1,4 +1,4 @@
-# L-10c: LIVE closed loop on the Orin, exact simulator model on CUDA, Fixed(S, U).
+# Orin bring-up kit: LIVE closed loop on the Orin, exact simulator model on CUDA, Fixed(S, U).
 # Run: python3 -m latmpc.runtime.loop --config configs/orin/live_exact.yaml --manifest manifest.csv \
 #        --set policy.S=256 --set mppi.S=256 --set device_mode=<nvpmodel name>
 # (run_live_check.sh does this over the S grid: S in {128, 256, 512}.)
@@ -26,7 +26,7 @@ mppi:
   R: [0.01, 0.05, 0.05, 0.1]
   chunk: 128
   use_cuda_graphs: false   # [assume] off for the first run; CUDA graphs are untested
-  cost_norm: false          # L-08b: pinned, lam = 100 is in raw cost units
+  cost_norm: false          # pinned by the MPPI tune: lam = 100 is in raw cost units
 policy: {kind: fixed, S: 256, U: 10}
 clock: {mode: LIVE}
 # [assume] 6 cores on the Orin Nano: plant on 4-5, controller on 0-3 (the plant gets its own cores

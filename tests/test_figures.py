@@ -1,4 +1,4 @@
-"""L-16b: figures regenerate byte-identically from a synthetic manifest."""
+"""Analysis figures regenerate byte-identically from a synthetic manifest."""
 
 import csv
 import json

@@ -1,4 +1,4 @@
-"""L-21b: control-cadence traces (recorder ``cadence_s`` / CLI ``--cadence``) and per-episode board power
+"""Control-cadence traces (recorder ``cadence_s`` / CLI ``--cadence``) and per-episode board power
 (``j_per_s`` of LIVE episodes from a tegrastats sampler; empty elsewhere, never 0).
 
 A fake ``tegrastats`` (a shell script replaying a fixed log) stands in for the Jetson tool. Every
@@ -88,7 +88,7 @@ class Cadence(unittest.TestCase):
             self.assertNotIn("cadence", text + row["notes"])
             self.assertLess(float(np.diff(ck.read_trace(row["trace_path"]).t).max()), 0.01)
         with tempfile.TemporaryDirectory() as d1, tempfile.TemporaryDirectory() as d2:
-            # the config hash of a default cell is the pre-L-21b one; a cadence cell differs
+            # the config hash of a default cell is the one from before cadence support; a cadence cell differs
             self.assertNotEqual(self.grid(d1)[0]["config_hash"], self.grid(d2, cadence_s=0.05, n_reps=2)[0]["config_hash"])
 
     def test_overrun_moves_to_next_grid_point(self):
@@ -163,7 +163,7 @@ class SweepPower(unittest.TestCase):
         grid = {"name": "power_smoke", "base": str(BASE),
                 "set": {"T_s": 0.3, "mppi.S": 16, "mppi.U": 5, "mppi.chunk": 16,
                         "policy": {"kind": "fixed", "S": 16, "U": 5}, "model": {"kind": "nominal"}},
-                # an explicit model axis: a grid without one hits L-21a's missing-axis KeyError (reported)
+                # an explicit model axis: a grid without one hits the sweep runner's missing-axis KeyError (reported)
                 "axes": {"model": [{"id": "nominal", "set": {}}],
                          "clock": [{"id": "live", "set": {"clock": {"mode": "LIVE"}}},
                                    {"id": "replay", "set": {"clock": {"mode": "REPLAY", "synth": {

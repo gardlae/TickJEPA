@@ -1,4 +1,4 @@
-"""L-16b: energy Pareto fronts on synthetic rows with a known front."""
+"""Energy Pareto fronts on synthetic rows with a known front."""
 
 import sys
 import unittest

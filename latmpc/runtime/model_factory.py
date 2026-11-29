@@ -1,4 +1,4 @@
-"""Build a DynamicsModel from a config block (L-10c).
+"""Build a DynamicsModel from a config block.
 
     build({"kind": "jepa", "ckpt": "runs/train/x.pt", "backend": "tensorrt", "precision": "fp16",
            "U": 20}, device="cuda")
@@ -9,13 +9,13 @@ need none); ``backend`` torch (default) | onnxruntime | tensorrt; ``precision`` 
 optional ``dt_sim`` (exact / nominal substep), ``work_dir`` (default ``runs/export``), ``calib``
 (INT8 calibration prefix, see ``latmpc.export.calib``), ``providers`` (onnxruntime).
 
-``build(..., plant_params=P)`` (L-13b, the randomised-plant key of ``run_from_config``): ``exact`` is built
+``build(..., plant_params=P)`` (the randomised-plant key of ``run_from_config``): ``exact`` is built
 with ``P`` (the flown plant's QuadParams: the oracle) instead of the nominal platform. Every other kind
 ignores it (``nominal`` keeps the nominal parameters by definition). Default None: unchanged.
 
 * ``jepa`` / ``pred_gru`` WITHOUT ``ckpt`` give UNTRAINED weights and warn loudly: good for timing
   (latency does not depend on weight values), meaningless for tracking error.
-* onnxruntime / tensorrt export the ONNX file and build the engine through L-10a
+* onnxruntime / tensorrt export the ONNX file and build the engine through :mod:`latmpc.export`
   (``export_rollout``, ``build_engine``) when missing. File names carry the checkpoint's content
   hash, so a new checkpoint never reuses a stale export. The engine's S profile is 64..1024.
 * The returned runner moves its output to the input's device, so it plugs into ``MPPI`` on any device.
@@ -90,7 +90,7 @@ def _file_tag(ckpt) -> str:
 
 
 def build(cfg_model: dict | None, device="cpu", *, plant_params=None):
-    """Config block -> DynamicsModel (see the module docstring; ``plant_params``: L-13b, ``exact`` only)."""
+    """Config block -> DynamicsModel (see the module docstring; ``plant_params``: randomised plant, ``exact`` only)."""
     c = dict(cfg_model or {"kind": "exact"})
     kind = c.get("kind", "exact")
     backend = c.get("backend", "torch")

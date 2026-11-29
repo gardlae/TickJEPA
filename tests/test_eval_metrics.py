@@ -1,6 +1,6 @@
 """Open-loop metric definitions (SkyJEPA Eq. 28-30) and teacher-forced alignment at EVERY k.
 
-The L-06d review (2026-11-09) confirmed eval.py's alignment by a numerical probe but found
+The eval review (2026-11-09) confirmed eval.py's alignment by a numerical probe but found
 that the tests pinned it only at k = 1. These tests pin it at every k: the simulator's own
 equations, stepped with time-varying commands, must be reproduced exactly by one-step
 teacher-forced predictions, and one-step shifts of the history or of the action must not be.

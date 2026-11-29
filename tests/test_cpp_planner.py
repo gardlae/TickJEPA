@@ -1,4 +1,4 @@
-"""L-10fa / L-10fb: C++ MPPI core (``latmpc_cpp``) against the Python reference planner (CPU, float64).
+"""C++ MPPI core (``latmpc_cpp``) against the Python reference planner (CPU, float64).
 
 * rollout parity: the C++ NominalPhysics Rollout vs ExactQuadModel.rollout (same params, dt, dt_sim);
 * so3_log parity (generic, small-angle and near-pi branches);
@@ -7,13 +7,13 @@
 * both miss policies (shift, hold): the loop's trace runner (``runtime.loop._run_trace``) driven by each
   planner with a charged latency that makes calls miss and skip boundaries; executed actions must match;
   plus the C++ select_action against the Python one;
-* L-10fb Anytime parity (identical noise): a budget large enough to finish (deadline None and a long one),
+* Anytime parity (identical noise): a budget large enough to finish (deadline None and a long one),
   and an early stop at the same chunk count. The early stop is made deterministic by an injected clock on
   the Python side (``latmpc.plan.mppi.time`` patched with a fake perf_counter) and the C++ wrapper's
   ``stop_after_chunks`` hook set to the chunk count Python reached; the real time rule of the C++ core is
   checked separately (a preset chunk-cost EWMA larger than the deadline stops both after chunk 1, no mocks);
   both miss policies through the loop's trace runner with each planner driven in Anytime mode;
-* L-10fa critic notes: motor-noise soft weighting, action_bounds == params.a_min/a_max, select_action
+* Review notes: motor-noise soft weighting, action_bounds == params.a_min/a_max, select_action
   argument checks, FloatingPointError for a NaN / det <= 0 attitude, the source hash against a stale module.
 
 Tolerance 1e-5 (abs on actions/states, rel on costs). Skipped (unittest skip) when the module is not built
@@ -133,7 +133,7 @@ class TestPlanParity(unittest.TestCase):
             "motor/norm": dataclasses.replace(base, noise_space="motor"),
             "wrench/raw lam=100": dataclasses.replace(base, cost_norm=False, lam=100.0),
             "wrench/norm sigma_scale=2": dataclasses.replace(base, sigma_scale=2.0),
-            # L-10fa critic: motor noise with soft weights (cost_norm on, lam 1 => weights spread over samples)
+            # Review note: motor noise with soft weights (cost_norm on, lam 1 => weights spread over samples)
             "motor/norm lam=1 (soft)": dataclasses.replace(base, noise_space="motor", lam=1.0),
             "motor/raw lam=100": dataclasses.replace(base, noise_space="motor", cost_norm=False, lam=100.0),
         }

@@ -319,7 +319,7 @@ def _append_one(path):
 
 
 class TestConcurrentAppend(unittest.TestCase):
-    """Parallel shards append to one manifest: rows must never interleave (L-04b review)."""
+    """Parallel shards append to one manifest: rows must never interleave (found in review)."""
 
     def test_writer_waits_for_the_lock(self):
         """Deterministic: while the lock is held, another process's append blocks; it lands after release."""

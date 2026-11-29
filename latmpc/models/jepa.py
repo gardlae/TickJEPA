@@ -48,7 +48,7 @@ Window alignment (dataset.py): ``xs = cat(x_hist, x_fut)`` (H+U states) and
     recipe's 0.02 * 2048 needs lambda = 0.08 at B = 512 (configs/train_g1_cpu.yaml; a recorded
     decision). The alternative has precedent too: LeJEPA keeps lambda fixed across batch
     128-1024 (its Table 1c).
-* *Correction 2026-11-09 (DESIGN v1.3):* until then the 2N factor was dropped by an
+* *Correction 2026-11-09 (design spec v1.3):* until then the 2N factor was dropped by an
   [assume]. At lambda = 0.02 that made the term about 1,000x weaker at B = 512. Scratch
   check (the project's SkyJEPA-reimplementations note, section 5a; batch 256, 600 steps,
   lambda = 0.02, so lambda * B was 8x below the paper recipe's under the 2N convention):
@@ -94,7 +94,7 @@ def sigreg(S: Tensor, n_proj: int = 256, n_knots: int = 17, t_max: float = 3.0,
     T, B, D = S.shape
     if generator is not None:   # draw on the generator's device (CPU), then move: reproducible on any device,
         xi = torch.randn(D, n_proj, dtype=S.dtype, generator=generator,
-                         device=generator.device).to(S.device)   # identical directions on CPU and CUDA (L-07a)
+                         device=generator.device).to(S.device)   # identical directions on CPU and CUDA
     else:
         xi = torch.randn(D, n_proj, device=S.device, dtype=S.dtype)
     xi = xi / xi.norm(dim=0, keepdim=True).clamp_min(1e-12)
@@ -274,7 +274,7 @@ def fit_jepa(model: JEPA, batches: Iterable, steps: int, *, peak_lr: float = 5e-
     (x_hist, a_hist, a_fut, x_fut) and is cycled. Returns the loss history. If ``parts`` is a dict,
     the per-step L_pred and SIGReg values are appended to ``parts["pred"]`` and ``parts["sigreg"]``.
 
-    L-20a resume (defaults keep the old behaviour): the loop runs from ``start_step`` (the schedule
+    Resume (defaults keep the old behaviour): the loop runs from ``start_step`` (the schedule
     uses the absolute step) to ``steps``. ``state`` is an in/out dict: ``state["opt"]`` and
     ``state["gen"]`` (the SIGReg generator), when present, are restored before the first step; on
     return ``state["step"]`` holds the steps done and ``state["stopped"]`` whether ``stop`` ended the

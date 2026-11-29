@@ -1,4 +1,4 @@
-"""L-16b: crossover B* with bootstrap CI on synthetic B sweeps with a planted crossover."""
+"""Crossover B* with bootstrap CI on synthetic B sweeps with a planted crossover."""
 
 import json
 import math

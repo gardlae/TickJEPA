@@ -1,4 +1,4 @@
-"""INT8 calibration windows (L-10c), replacing the untested snippet in HARDWARE-RUNBOOK step 5.
+"""INT8 calibration windows, replacing the untested snippet in HARDWARE-RUNBOOK step 5.
 
     python3 -m latmpc.export.calib --h5 runs/data/<file>.h5 --U 10 20 --n 1024 --seed 0 \
         --out runs/calib/smoke
@@ -8,19 +8,19 @@ writes ``<out>_U<U>.{x_hist,a_hist,a_fut}.npy`` (float32) through ``make_calibra
 The prefix ``<out>_U<U>`` is what ``latmpc.timing.cli --calib`` takes. Fewer windows than ``n``
 are used (with a notice) if the train split is small.
 
-L-20b entry point for the committed windows (``weights/calib/``, U = 10 15 20 by default)::
+Entry point for the committed windows (``weights/calib/``, U = 10 15 20 by default)::
 
     python3 -m latmpc.export.calib --h5 runs/data/data_5k-s0.h5 --n 1024 --seed 0 \
         --out-dir weights/calib --prefix data_5k-s0
 
 Without ``--out`` the prefix is ``<out-dir>/<prefix or h5 stem>``. The total size of the .npy files
 of one call must be <= ``--max-mb``; otherwise nothing is written (existing files are untouched)
-and the call exits 1. Behaviour changes at L-20b: the default U list is now 10 15 20 (was 10 20),
+and the call exits 1. Behaviour changes with the export CLI: the default U list is now 10 15 20 (was 10 20),
 and the 5 MB limit (A-01 (7)) applies by default, also to ``--out`` scratch output (pass a larger
 ``--max-mb`` there).
 
 ``latmpc.timing.cli --calib`` passes one prefix to every U, so use one ``--U`` per timing.cli
-call with the matching ``<prefix>_U<U>``. [L-20b note] timing.cli currently exports an
+call with the matching ``<prefix>_U<U>``. [note] timing.cli currently exports an
 untrained ``JEPAModel`` into ``runs/export`` and does not read ``weights/onnx`` yet.
 """
 

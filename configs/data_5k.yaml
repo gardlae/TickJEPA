@@ -1,10 +1,10 @@
-# L-04b training set: 5000 episodes x 10 s, privileged true-parameter MPPI expert (p_mppi 0.3),
-# calibrated reference kernels, triangle-valid inertia. Shards: see README L-04b. Each shard:
+# The training set: 5000 episodes x 10 s, privileged true-parameter MPPI expert (p_mppi 0.3),
+# calibrated reference kernels, triangle-valid inertia. Shards: see the README's training-set section. Each shard:
 #   cd experiments/latent-mpc && python3 -m latmpc.data.gen --config configs/data_5k.yaml --shard i/n   (i = 0..n-1)
 # then: python3 -m latmpc.data.merge runs/data/data_5k-*-s*of<n>-*.h5 --out runs/data/data_5k.h5
 # (single-process form: python3 -m latmpc.data.gen --config configs/data_5k.yaml; far too slow, shard it)
 # Output: runs/data/<name>-<config hash>-<run id>.h5 + .json sidecar (ignored by Git); one `data` manifest row.
-# Every value marked [assume] is a builder choice where DESIGN is silent (see latmpc/data/gen.py docstring).
+# Every value marked [assume] is a builder choice where the design spec is silent (see latmpc/data/gen.py docstring).
 name: data_5k
 seed: 0
 n_episodes: 5000
@@ -31,8 +31,8 @@ x0_tilt_deg: 15.0        # [assume]
 x0_rate: 0.5             # [assume] rad/s
 gains: {kx: 4.0, kv: 3.5, kR: 40.0, kw: 10.0}   # [assume] normalised (latmpc/ctrl/geometric.py)
 mppi:                    # PRIVILEGED expert: plans with each episode's true parameters; settings pinned
-  S: 256                 # [assume] CPU cost (DESIGN default 512)
-  U: 15                  # [assume] expert horizon, DESIGN v1.2 controller U (the training window U = 20 is independent)
+  S: 256                 # [assume] CPU cost (design-spec default 512)
+  U: 15                  # [assume] expert horizon, the design spec's v1.2 controller U (the training window U = 20 is independent)
   lam: 100.0             # pinned (MPPI tuning)
   sigma: [0.6, 0.15, 0.15, 0.05]
   Q: [400, 40, 20, 20]
@@ -40,8 +40,8 @@ mppi:                    # PRIVILEGED expert: plans with each episode's true par
   chunk: 64
   use_cuda_graphs: false
   noise_space: motor     # pinned: wrench noise at lam = 100 tracks badly
-  cost_norm: false       # pinned (L-04b), same reason
-  sigma_scale: 1.0       # pinned (L-08b added the field)
+  cost_norm: false       # pinned (training-set build), same reason
+  sigma_scale: 1.0       # pinned (the MPPI tune added the field)
   seed: 0                # overridden per episode by the derived MPPI seed
 mppi_H: 10
 mppi_model_dt_sim: 0.01  # [assume] ExactQuadModel substep

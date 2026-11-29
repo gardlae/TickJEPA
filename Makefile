@@ -7,6 +7,8 @@
 #   make cliff   the plan-age cliff in simulation: 180 exact-model episodes under constant latencies
 #                and three replan periods, then crashes by the age of the executed plan (no weights
 #                needed; about 10 minutes with WORKERS=4)
+#   make figures the paper's numbers, tables and figures from the released data (data/manifest.csv)
+#                into runs/figures/ (docs/REPRODUCE.md; no weights or simulation; under a minute)
 #   make clean   remove .venv (runs/ and manifest.csv are left alone)
 #
 # `make test` and `make smoke` use .venv/bin/python if .venv exists, otherwise python3 (so an
@@ -22,10 +24,10 @@ TORCH_INDEX ?= https://download.pytorch.org/whl/cpu
 WORKERS     ?= 4
 PY          := $(if $(wildcard $(VENV)/bin/python),$(VENV)/bin/python,python3)
 
-.PHONY: help venv test smoke cliff clean
+.PHONY: help venv test smoke cliff figures clean
 
 help:
-	@sed -n '3,10p' Makefile
+	@sed -n '3,12p' Makefile
 
 venv: $(VENV)/.installed
 
@@ -60,6 +62,9 @@ cliff:
 	done; rc=0; for p in $$pids; do wait $$p || rc=1; done; tail -qn1 runs/cliff/worker-*.log; \
 	if [ $$rc -ne 0 ]; then echo "== a sweep worker failed: see runs/cliff/worker-*.log" >&2; exit 1; fi
 	$(PY) scripts/cliff/plan_age.py --manifest manifest.csv --out-dir runs/cliff | sed -n '/^## exact/,$$p'
+
+figures:
+	$(PY) tools/make_figures.py --manifest data/manifest.csv --out runs/figures
 
 clean:
 	rm -rf $(VENV)

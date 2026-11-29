@@ -1,6 +1,6 @@
 # G1 model gate: the full SkyJEPA recipe. Needs a GPU (batch 2048 costs 2.0 s/step on the
 # 4-core CPU, measured; 20k steps would be ~11 h there). GPU run time is UNMEASURED.
-# Use for all three models and 3 seeds (see README L-07a):
+# Use for all three models and 3 seeds (see the README's G1 section):
 #   python3 -m latmpc.train --config configs/train_g1_gpu.yaml --data runs/data/data_5k.h5 \
 #       --model jepa|pred|pred_phys --seed 0|1|2 --ckpt runs/train/g1-<model>-s<seed>.pt
 name: g1
@@ -16,8 +16,8 @@ warmup: 4000          # design value (linear 0 -> peak)
 total: 20000          # design value (cosine reaches final_lr here)
 weight_decay: 1.0e-05 # design value
 clip: 0.5             # design value
-prober_steps: 5000    # [assume] DESIGN gives no stage-2 length; the prober is a small MLP on frozen latents, 1/4 of stage 1
-prober_lr: 0.002      # [assume] fit_prober default (L-06a); constant lr, no schedule
+prober_steps: 5000    # [assume] the design spec gives no stage-2 length; the prober is a small MLP on frozen latents, 1/4 of stage 1
+prober_lr: 0.002      # [assume] fit_prober default; constant lr, no schedule
 pred_hidden: 32       # [assume] 5,772 params vs JEPA 5,656 (parameter-matched, same as train_smoke)
 lam_phys: 1.0         # [assume] weight of the kinematic penalty; only used by pred_phys
 lam_sig: 0.02         # design value

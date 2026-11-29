@@ -71,7 +71,7 @@ class TestConfigAndRows(unittest.TestCase):
         with mock.patch.object(model_factory, "build", side_effect=AssertionError("built")):
             for m in ('model={"kind": "jepa"}', 'model={"kind": "pred_gru"}',
                       'model={"kind": "nominal", "backend": "onnxruntime"}'):
-                with self.subTest(m=m), self.assertRaisesRegex(ValueError, "L-10g"):
+                with self.subTest(m=m), self.assertRaisesRegex(ValueError, "TensorRT runner, which is not built yet"):
                     self.run_cfg("planner=cpp", m)
 
     @needs_cpp
@@ -91,7 +91,7 @@ class TestConfigAndRows(unittest.TestCase):
             def rollout(self, *a):
                 raise AssertionError
 
-        with self.assertRaisesRegex(ValueError, "exact and nominal models only.*L-10g"):
+        with self.assertRaisesRegex(ValueError, "exact and nominal models only.*TensorRT runner, which is not built yet"):
             loop.make_planner("cpp", Learned(), cfg)
 
     def test_cpp_unavailable_is_an_error_not_a_fallback(self):

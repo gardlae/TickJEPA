@@ -43,7 +43,7 @@ the drag term is small next to m g; raises if it does not).
 ``lemniscate_reference(seed, T, speed=7.0, period=6.0, ramp_s=1.5) -> RefTraj`` (PREREG A4 draft): a
 figure-eight of steady peak speed ``speed`` from rest, through the same flat map (section at the end).
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] ``T`` counts model steps: samples at ``t_k = t0 + k dt``,
   ``k = 0..T-1``, ``dt = 0.05`` s by default (pass ``dt=1e-3`` for sim-rate refs).

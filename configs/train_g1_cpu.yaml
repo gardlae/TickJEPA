@@ -1,4 +1,4 @@
-# PREVIEW, NOT THE G1 RECIPE (L-07a). A reduced schedule that fits a 4-core CPU: batch 512, 3000 steps, warm-up
+# PREVIEW, NOT THE G1 RECIPE (open-loop gate). A reduced schedule that fits a 4-core CPU: batch 512, 3000 steps, warm-up
 # 600 (= 4000/20000 of the schedule, as in the full recipe). Results from it are a preview of the G1 comparison
 # and must be labelled as such; they do not replace the GPU config's rows.
 # Time estimate (from the measured 0.5 s/step for JEPA at batch 512; prober and GRU steps UNMEASURED, taken as
@@ -11,8 +11,8 @@ seed: 0               # overridden by --seed
 model: jepa           # overridden by --model
 H: 10                 # design value
 U: 20                 # design value
-batch: 512            # [assume] CPU preview (DESIGN 2048)
-steps: 3000           # [assume] CPU preview (DESIGN 20k)
+batch: 512            # [assume] CPU preview (design spec 2048)
+steps: 3000           # [assume] CPU preview (design spec 20k)
 peak_lr: 0.005        # design value
 final_lr: 0.0001      # design value
 warmup: 600           # [assume] scaled: 4000 * 3000 / 20000
@@ -23,6 +23,6 @@ prober_steps: 1500    # [assume] half of stage 1, bounded by the 45 min budget
 prober_lr: 0.002      # [assume] fit_prober default
 pred_hidden: 32       # [assume] as train_smoke
 lam_phys: 1.0         # [assume]
-lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (DESIGN v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
+lam_sig: 0.08         # [assume] lam_sig * batch kept at the G1 recipe's 0.02 * 2048: the 2N-scaled SIGReg (design spec v1.3) grows with B, so 0.02 at B = 512 would regularise 4x less (PR #26 review)
 n_proj: 256           # design value
 device: cpu

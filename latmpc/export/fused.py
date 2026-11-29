@@ -18,7 +18,7 @@ take the unchanged reference path.
 
 [assume] TensorRT: the graph uses only standard opset-17 ops (the SO(3) log adds ArgMax, Atan, If,
 EyeLike, CumSum, GatherElements to the model graph's ops). UNTESTED with TensorRT (no TensorRT here,
-2026-11-20); a fused TensorRT runner is L-10g's.
+2026-11-20); a fused TensorRT runner is not built yet.
 """
 
 from __future__ import annotations

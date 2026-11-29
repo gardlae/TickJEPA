@@ -16,8 +16,8 @@ seed: 0               # overridden by --seed
 model: jepa           # overridden by --model; must stay jepa (prober_opts)
 H: 10                 # design value
 U: 20                 # design value
-batch: 512            # [assume] CPU (DESIGN 2048)
-steps: 10000          # [assume] stage 1 (DESIGN 20k)
+batch: 512            # [assume] CPU (design spec 2048)
+steps: 10000          # [assume] stage 1 (design spec 20k)
 peak_lr: 0.005        # design value
 final_lr: 0.0001      # design value
 warmup: 2000          # [assume] scaled: 4000 * 10000 / 20000

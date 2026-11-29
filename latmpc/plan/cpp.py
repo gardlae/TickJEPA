@@ -18,7 +18,7 @@ Anytime call, which gives a deterministic early stop for the parity tests; the t
 
 Supported models: :class:`~latmpc.plan.mppi.ExactQuadModel` and subclasses that keep its ``rollout``
 (``NominalPhysics``) with ONE parameter set; they become a C++ ``NominalPhysics`` Rollout with the same
-params, ``dt`` and ``dt_sim``. Learned models need the C++ TensorRT runner (L-10g).
+params, ``dt`` and ``dt_sim``. Learned models need a C++ TensorRT runner (not built yet).
 
 [assume] The C++ core works in float64; inputs of another dtype are converted, and the plan is returned in
 the input dtype. CPU only (``device="cpu"``); ``use_cuda_graphs`` and ``fast_step`` are accepted and have no
@@ -135,7 +135,7 @@ class CppMPPI:
         if latmpc_cpp is None:
             raise ImportError(UNAVAILABLE_REASON or "latmpc_cpp is not available")
         if torch.device(device).type != "cpu":
-            raise ValueError("CppMPPI runs on the CPU (the CUDA path is L-10g)")
+            raise ValueError("CppMPPI runs on the CPU (the CUDA path is not built yet)")
         _check_cfg(cfg)
         self.model = model
         self.cfg = cfg

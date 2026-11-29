@@ -1,4 +1,4 @@
-"""Energy Pareto fronts (L-16b, arm L5).
+"""Energy Pareto fronts (arm L5).
 
     python3 -m latmpc.analysis.energy --manifest manifest.csv [--target rmse_pos] [--out dir]
 

@@ -1,5 +1,5 @@
 # Ablation: the P4 prober (P2 with zero latents into the residual, train_g1_cpu_p4.yaml) refitted
-# on L-07L's long-recipe P2 JEPAs. It is train_g1_cpu_long_p2.yaml field for field plus
+# on the long CPU recipe's P2 JEPAs. It is train_g1_cpu_long_p2.yaml field for field plus
 # prober_opts.zero_latent_residual: true; tests/test_l42_ablations.py pins that.
 # Intended use is a STAGE-2-ONLY refit on the frozen JEPA of each g1long P2 checkpoint (stage 1 is skipped, so
 # steps/warmup/total are unused there; prober_steps 5000 as the long recipe's stage 2):
@@ -13,8 +13,8 @@ seed: 0               # overridden by --seed
 model: jepa           # overridden by --model; must stay jepa (prober_opts)
 H: 10                 # design value
 U: 20                 # design value
-batch: 512            # [assume] CPU (DESIGN 2048)
-steps: 10000          # [assume] stage 1 (DESIGN 20k)
+batch: 512            # [assume] CPU (design spec 2048)
+steps: 10000          # [assume] stage 1 (design spec 20k)
 peak_lr: 0.005        # design value
 final_lr: 0.0001      # design value
 warmup: 2000          # [assume] scaled: 4000 * 10000 / 20000

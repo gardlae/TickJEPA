@@ -2,9 +2,9 @@
 # latency, 20-step runs, optimum at the grid's lower corner (not bracketed). As a data-generation
 # expert it diverged in 13/30 episodes vs 2/30 for lam = 100 motor noise (review experiment).
 # Its raw sweep rows were written to the ignored runs/ folder, so its numbers are diagnostic,
-# not manifest results: do not quote them. WP L-08d replaces it with a sweep under model
+# not manifest results: do not quote them. The robust re-tune replaces it with a sweep under model
 # mismatch and latency, logged to the tracked manifest.
-# MPPI tuned by latmpc.plan.tune (L-08b), 2026-11-09.
+# MPPI tuned by latmpc.plan.tune, 2026-11-09.
 # Sweep: sigma_scale [0.1, 0.25, 0.5, 1.0] x lam [0.03, 0.1, 0.3, 1.0, 3.0], S=512, U=15, cost_norm on, exact model,
 # refs ['circle', 'gp0', 'gp1'], seeds [0, 1, 2], 20 steps. (Raw rows: untracked runs/tune/.)
 # Result: mean pos RMSE 0.0030 m, seed spread 0.0008 m. Sigma in the tuned values is

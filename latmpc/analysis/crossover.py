@@ -1,4 +1,4 @@
-"""Model-compute crossover B* (L-16b, bet L3).
+"""Model-compute crossover B* (bet L3).
 
     python3 -m latmpc.analysis.crossover --manifest manifest.csv [--jepa jepa_p2] [--reference M]
                                          [--device D] [--policy P] [--clock C] [--n-boot 2000]

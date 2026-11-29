@@ -1,4 +1,4 @@
-# C++ MPPI core (L-10fa, L-10fb). CPU only; no CUDA needed. From the package root:
+# C++ MPPI core (Fixed and Anytime steps). CPU only; no CUDA needed. From the package root:
 #   cmake -S cpp -B cpp/build \
 #         -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)" -DCMAKE_BUILD_TYPE=Release
 #   cmake --build cpp/build -j

@@ -23,7 +23,7 @@ shape ``(U_used, 4)`` (unbatched), ``actions[0]`` to be applied now and
 ``actions[k]`` k model steps (k * 0.05 s) later. The miss policy ``shift`` of the
 loop executes ``actions[1]``, ``actions[2]``, ... of the last finished plan.
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] Time alignment (same as a dataset window): ``x_hist[:, -1]``
   is the current state; ``a_hist[:, k]`` is the action applied during the model step
@@ -54,8 +54,8 @@ Choices where DESIGN is silent, each [assume]
 * [assume] ``MPPIConfig.cost_norm`` (default True since the MPPI tuning; False = Table II literal):
   per call, the rollout costs are divided by their spread (std over the finite
   samples that finished, 1 if zero) before the softmax, so lam is dimensionless and
-  the weights do not change if all costs are scaled. ``sigma_scale`` (L-08b, default 1)
-  multiplies ``sigma`` (the noise std only, not R); ``U`` default 15 (DESIGN v1.2).
+  the weights do not change if all costs are scaled. ``sigma_scale`` (MPPI tune, default 1)
+  multiplies ``sigma`` (the noise std only, not R); ``U`` default 15 (design spec v1.2).
 * [assume] Sample 0 is the unperturbed nominal sequence (zero noise), so the
   nominal is always evaluated, also in the first anytime chunk.
 * [assume] Noise is drawn up front for all ``S`` samples (numpy Generator, :func:`draw_noise`) seeded
@@ -72,7 +72,7 @@ Choices where DESIGN is silent, each [assume]
 * [assume] ``PlanInfo.t_start``/``t_end`` are ``time.perf_counter()`` seconds; the
   loop converts them to episode time. ``deadline_met`` is True when there is no
   deadline. The chunk-cost EWMA uses alpha = 0.3 and full chunks only.
-* [assume] ``MPPIConfig.seed`` (default 0) is added after the DESIGN fields (DESIGN
+* [assume] ``MPPIConfig.seed`` (default 0) is added after the design-spec fields (design spec
   §1: every entry point takes a seed; the constructor signature stays as specified).
 * CUDA graphs (``cfg.use_cuda_graphs``): only on a CUDA device; a no-op on CPU.
   The rollout + cost of each (batch, U) shape is captured once and replayed; if the
@@ -105,8 +105,8 @@ final sync's return are not in any stage (the loop reports them as ``other``). E
 the torch current stream only: an ORT/TRT backend that runs on its own stream is seen as that stream
 sees it. UNTESTED on CUDA (written on a CPU-only host, 2026-11-15).
 
-Engine path (L-08c, opt-in)
----------------------------
+Engine path (opt-in)
+--------------------
 A model with a ``rollout_cost(x_hist, a_hist, a_fut, x_ref, a_ref, q, r, MT)`` method (``MT`` = M^T in wrench
 space, None in motor space; returns (n,)), e.g. :class:`latmpc.export.fused.OrtFusedCost`, is costed by that
 one call instead of ``model.rollout`` + :func:`trajectory_cost` (stage ``rollout`` then holds both). The
@@ -221,7 +221,7 @@ class _StageTimer:
 @dataclasses.dataclass
 class MPPIConfig:
     S: int = 512
-    U: int = 15                               # DESIGN v1.2 / Table II (training unroll stays 20)
+    U: int = 15                               # design spec v1.2 / Table II (training unroll stays 20)
     lam: float = 1e-4
     sigma: tuple = (0.60, 0.15, 0.15, 0.05)   # [S§V-D Table II]; per motor [assume]
     Q: tuple = (400, 40, 20, 20)              # position, velocity, attitude (SO(3) log), omega
@@ -231,7 +231,7 @@ class MPPIConfig:
     seed: int = 0                             # [assume] added (module docstring)
     noise_space: str = "wrench"               # "wrench" (T, tau) | "motor"
     cost_norm: bool = True                    # costs / spread per call (lam dimensionless)
-    sigma_scale: float = 1.0                  # L-08b: multiplies sigma (Table II units unknown)
+    sigma_scale: float = 1.0                  # MPPI tune: multiplies sigma (Table II units unknown)
     fast_step: bool = False                   # staged inputs, sync-free weighting, one graph (docstring)
     # When off, fast_step is left out of to_dict, so every hash that holds an MPPIConfig (episode rows,
     # DataGenConfig shards, tune rows) is the one from before the fast step existed
@@ -291,7 +291,7 @@ def trajectory_cost(X: Tensor, a: Tensor, x_ref: Tensor, a_ref: Tensor, q: Tenso
     """The MPPI rollout cost (n,) of predicted states ``X`` (n,U,18) and actions ``a`` (n,U,4) against
     ``x_ref`` (U,18) / ``a_ref`` (U,4): Q blockwise on position, velocity, SO(3) log attitude error and
     body rate, R on the action deviation (``MT`` = M^T maps it to the wrench; None in motor space),
-    summed over U. The reference planner's math (moved out of ``MPPI._rollout_cost`` unchanged, L-08c) so
+    summed over U. The reference planner's math (moved out of ``MPPI._rollout_cost`` unchanged) so
     the fused ONNX graph (:mod:`latmpc.export.fused`) traces the same function."""
     e_p = X[..., 0:3] - x_ref[:, 0:3]
     e_v = X[..., 3:6] - x_ref[:, 3:6]
@@ -426,7 +426,7 @@ class MPPI:
                       consts: "_FastConsts | None" = None) -> Tensor:
         """Rollout cost (n,) of action samples a (n,U,4). ``consts`` (fast step) supplies the cached
         Q, R and mixer; None reads the reference's per-call buffers (unchanged). A model with a
-        ``rollout_cost`` method (L-08c fused engine) takes :meth:`_engine_cost` instead."""
+        ``rollout_cost`` method (the fused engine) takes :meth:`_engine_cost` instead."""
         fused = getattr(self.model, "rollout_cost", None)
         if fused is not None:
             return self._engine_cost(fused, xh, ah, a, x_ref, a_ref, consts)
@@ -454,7 +454,7 @@ class MPPI:
 
     def _engine_cost(self, fused, xh: Tensor, ah: Tensor, a: Tensor, x_ref: Tensor, a_ref: Tensor,
                      consts: "_FastConsts | None" = None) -> Tensor:
-        """L-08c engine path: ``model.rollout_cost`` (rollout + trajectory cost in one call, e.g. the fused
+        """Engine path: ``model.rollout_cost`` (rollout + trajectory cost in one call, e.g. the fused
         ONNX graph of :mod:`latmpc.export.fused`) instead of ``model.rollout`` + :func:`trajectory_cost`.
         Same constants as the reference (Q, R, mixer M^T; ``MT=None`` in motor space). Stage ``rollout``
         holds both (one call, not separable). The costs come back in the dtype the reference would give

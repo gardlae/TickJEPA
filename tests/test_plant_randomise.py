@@ -1,7 +1,7 @@
-"""L-13b: the randomised-plant key of ``run_from_config`` (``plant: {randomise: table1}``, PREREG A1).
+"""The randomised-plant key of ``run_from_config`` (``plant: {randomise: table1}``, PREREG A1).
 
 * off by default: an existing config gives the same row cfg, config hash, notes and metrics as before the key
-  existed (pinned values recorded on the pre-L-13b code), and no pre-A1 frozen config sets the key;
+  existed (pinned values recorded on the code before the key), and no pre-A1 frozen config sets the key;
 * a seeded Table I draw is reproducible, differs across seeds and from the nominal platform;
 * under the key the flown plant is ``draw_plant(seed)`` and ``exact`` is built with exactly those parameters;
   ``nominal`` keeps the nominal ones;
@@ -32,7 +32,7 @@ CONST = 'clock={"mode": "CONSTANT", "synth": {"n": 50, "lam": 0.8, "m": 0.0, "me
 FAST = ["mppi.S=64", 'policy={"kind": "fixed", "S": 64, "U": 10}', CONST]
 PLANT = 'plant={"randomise": "table1"}'
 
-# Recorded 2026-11-19 on the code before L-13b (git 9cf9e5e), same overrides as below. L-10h (2026-11-21) appends
+# Recorded 2026-11-19 on the code before the key (git 9cf9e5e), same overrides as below. The planner factor (2026-11-21) appends
 # "; planner=python" to every episode row's notes (the config hashes are unchanged).
 PINNED = {
     "smoke": ("c1b43762ff55", "config=episode_smoke.yaml; action_bounds=0..12.753; ref_kernels=calibrated; "
@@ -162,7 +162,7 @@ class TestUnderKey(unittest.TestCase):
                 n = res.manifest_row["notes"]
                 self.assertIn(f"; plant=table1; plant_draw=1; plant_mass_ratio={ratio:.4f}; "
                               f"a_ref_belief={belief[kind]}; max_hold_ticks=", n)
-                self.assertRegex(n, r"max_hold_ticks=\d+; planner=python$")   # L-10h: planner= is last
+                self.assertRegex(n, r"max_hold_ticks=\d+; planner=python$")   # planner= is last
                 self.assertEqual(cap["cfg"]["plant"], {"randomise": "table1"})
 
 

@@ -1,4 +1,4 @@
-"""The Table I plant draw of the L-08d robust re-tune; ``configs/PREREG.md`` names ``tune.draw_plant``.
+"""The Table I plant draw of the robust re-tune; ``configs/PREREG.md`` names ``tune.draw_plant``.
 
 The tuning sweeps are :mod:`latmpc.plan.tune_sweep`; ``python3 -m latmpc.plan.tune`` still runs them.
 """

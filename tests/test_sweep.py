@@ -1,4 +1,4 @@
-"""L-21a sweep runner: run keys, skipping, cost-model chunks, worker split, REPLAY bit-identity, smoke grid.
+"""Sweep runner: run keys, skipping, cost-model chunks, worker split, REPLAY bit-identity, smoke grid.
 
 Every manifest and log here is a temp file; the tracked manifest.csv is never written.
 """

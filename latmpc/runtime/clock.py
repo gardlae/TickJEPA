@@ -27,7 +27,7 @@ per planner call::
   keeps the first row's value in ``Trace.meta``.
 Unknown extra columns are ignored by the reader.
 
-Choices where DESIGN is silent, each [assume]
+Choices where the design spec is silent, each [assume]
 ---------------------------------------------
 * [assume] "tick" in :meth:`Clock.plan_latency` is the **planner-call index** (0, 1, 2, ...
   of the episode), not the 100 Hz tick: a recorded trace has one row per call. REPLAY
@@ -135,7 +135,7 @@ def write_trace(path: str | Path, trace: Trace | Sequence[float], *, S=None, U=N
 
 
 def read_trace(path: str | Path) -> Trace:
-    """Read a trace CSV written by :func:`write_trace`, by the L-10a timing recorder
+    """Read a trace CSV written by :func:`write_trace`, by the timing recorder
     (``latmpc.timing``; its extra columns ``backend``, ``what``, ``call`` are ignored), or by hand.
 
     Recorder interop (review finding): the recorder writes ONE (S, U) cell per file, so a single

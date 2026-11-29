@@ -916,7 +916,7 @@ def score_l6(raw: Sequence[Mapping], stage: str = "sweep", n_boot: int = N_BOOT,
 
 def cost_model_check(trace_dirs: Sequence, U_levels=(10, 15, 20), what: str = "plan") -> dict:
     """Fit ``overhead + per_cell * S * U`` (``runtime/clock.CostModel``'s least squares on the median per
-    S*U) per (trace dir, backend, precision) on the L-10b timing card, and report the relative error of the
+    S*U) per (trace dir, backend, precision) on the Orin timing card, and report the relative error of the
     prediction against each (S, U) cell's measured median. Reported, not gating; above 20 % the paper says
     so wherever the cost model is mentioned."""
     groups: dict = {}

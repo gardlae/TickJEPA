@@ -1,4 +1,4 @@
-"""L-06a: JEPA + SIGReg + PI prober behind the DynamicsModel protocol (CPU).
+"""JEPA + SIGReg + PI prober behind the DynamicsModel protocol (CPU).
 
 Model invariants: rollout shapes, SIGReg at its null value on N(0, I) (about 1 when
 2N-scaled, ~0 unscaled) and large on collapsed inputs, stop-gradient keeps encoder/predictor (and latents) unchanged during prober
@@ -50,7 +50,7 @@ def make_windows(n_eps=12, T=45, seed=0):
 
 class TestSigreg(unittest.TestCase):
     def test_generator_draw_cpu_backcompat(self):
-        """L-07a: with a CPU generator the directions are the old inline torch.randn(D, n_proj, generator=g)."""
+        """With a CPU generator the directions are the old inline torch.randn(D, n_proj, generator=g)."""
         z = torch.randn(7, 5, 6, generator=torch.Generator().manual_seed(3))
         T, B, D = z.shape
         xi = torch.randn(D, 16, generator=torch.Generator().manual_seed(11))
@@ -174,7 +174,7 @@ class TestRollout(unittest.TestCase):
         self.assertTrue(torch.isfinite(y).all())
 
     def test_action_alignment(self):
-        """a_fut[j] is applied over step j: it changes s~_{j+1} and nothing earlier (critic, L-06a)."""
+        """a_fut[j] is applied over step j: it changes s~_{j+1} and nothing earlier (found in review)."""
         jepa = self.m.jepa
         with torch.no_grad():
             base = jepa.latents(self.xh, self.ah, self.af)
@@ -206,7 +206,7 @@ class TestRollout(unittest.TestCase):
         c = self.m.cost_per_rollout_step()
         self.assertGreater(c["flops"], 0)
         self.assertEqual(c["params"], c["params_jepa"] + c["params_prober"])
-        print(f"\n[L-06a] params {c['params_detail']} prober {c['params_prober']} "
+        print(f"\n[jepa] params {c['params_detail']} prober {c['params_prober']} "
               f"flops/step {c['flops']} once {c['flops_once']}")
         # target ~9K for encoders + predictor; report actual, sanity band only.
         self.assertTrue(3000 < c["params_jepa"] < 15000)

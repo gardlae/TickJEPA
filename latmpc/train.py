@@ -7,7 +7,7 @@ CLI::
         [--model jepa|pred|pred_phys] [--steps N] [--seed N] [--ckpt PATH [--force]] \
         [--manifest PATH] [--out DIR] [--jepa-from CKPT] [--resume-dir DIR [--time-budget-min N]]
 
-Models: ``jepa`` (JEPA + PI prober, two stages: ``fit_jepa`` then ``fit_prober``, L-06a),
+Models: ``jepa`` (JEPA + PI prober, two stages: ``fit_jepa`` then ``fit_prober``),
 ``pred`` (PredictiveGRU), ``pred_phys`` (PredictiveGRU with the kinematic regulariser).
 Prober flags: the YAML may carry ``prober_opts: {thrust_gain: true, drag: true, motor_lag: true,
 zero_latent_residual: false}`` (``latmpc.models.prober``); default empty = the paper-form prober.
@@ -29,11 +29,11 @@ checkpoint path and the data path. ``trace_path`` stays empty (no latency trace)
   the run. ``--steps N`` also caps the schedule: ``total = min(total, N)`` and
   ``warmup = min(warmup, max(1, N // 10))``; the prober gets ``prober_steps`` (config)
   or N if that is 0.
-* L-07a: ``--seed N`` replaces the config seed before hashing (so it enters the hash).
+* ``--seed N`` replaces the config seed before hashing (so it enters the hash).
   ``--ckpt PATH`` writes the checkpoint to exactly PATH (parents created) instead of
   ``<out>/<name>-<model>-<hash>-<run id>.pt``; an existing file is refused (checked before
   training) unless ``--force``. The path is not part of the config hash; it is in ``notes``.
-* L-07a: ``device: cuda`` (config field ``device``, used for model, batches and the manifest
+* ``device: cuda`` (config field ``device``, used for model, batches and the manifest
   ``device`` column). The CPU ``torch.Generator`` that ``fit_jepa`` builds from ``seed`` cannot
   feed CUDA ``randn`` (SIGReg) directly; ``sigreg`` now draws its projections on the generator's
   device and moves them (models/jepa.py), so the seed is kept on CUDA too (coordinator fix). Formerly: on CUDA ``fit_jepa`` got ``seed=None`` and used the
@@ -55,7 +55,7 @@ checkpoint path and the data path. ``trace_path`` stays empty (no latency trace)
 * Normalisation buffers are fitted on the training split's states and actions.
 * The row's ``git_commit``/``dirty`` are those at the start of training (``mf.git_state()``
   passed as ``git_start``); if HEAD moved during the run, ``notes`` ends with ``git_moved=``.
-* L-20a resume (time-sliced training):
+* Resume (time-sliced training):
   - ``--time-budget-min N`` (needs ``--resume-dir``) stops N minutes after ``train`` starts. With a
     resume dir, env ``RUNNER_DEADLINE`` (epoch seconds, set by the runner, A-01b) also stops it at
     ``RUNNER_DEADLINE - 5 min`` if that is earlier; without one the variable is ignored (nothing could be
@@ -70,7 +70,7 @@ checkpoint path and the data path. ``trace_path`` stays empty (no latency trace)
     those index lists, ``_EpochBatchSampler``), the loss histories and stage-1 ``pred``/``sigreg``
     terms, the run ID, the chunk chain and walls, the start ``git_state``, the checkpoint path and the
     data identity. The batch order is that of the old ``DataLoader(shuffle=True, generator=...)``, so an
-    uninterrupted run is bit-identical to the pre-L-20a code, and a stopped and resumed run to an
+    uninterrupted run is bit-identical to the code before resume support, and a stopped and resumed run to an
     uninterrupted one (tests/test_train_resume.py; CPU).
   - A resume must have the same config hash, model, data identity and checkpoint path, else it is
     refused. A resumed run may overwrite its own ``--ckpt`` without ``--force``. On completion the
@@ -110,7 +110,7 @@ from latmpc.utils import seed_all
 
 MODELS = ("jepa", "pred", "pred_phys")
 DEFAULT_OUT_DIR = mf.EXPERIMENT_DIR / "runs" / "train"
-EXIT_RESUME = 75                  # L-20a: stopped at the budget/deadline, state saved (runner.cloud EXIT_RESUME)
+EXIT_RESUME = 75                  # stopped at the budget/deadline, state saved (runner.cloud EXIT_RESUME)
 RESUME_FILE = "train_state.pt"    # in --resume-dir
 RESUME_VERSION = 1
 DEADLINE_MARGIN_S = 5 * 60        # stop at RUNNER_DEADLINE - 5 min
@@ -132,7 +132,7 @@ class TrainConfig(BaseConfig):
     weight_decay: float = 1e-5
     clip: float = 0.5
     prober_steps: int = 0           # [assume] 0 = same as steps
-    prober_lr: float = 2e-3         # L-06a fit_prober default [assume]
+    prober_lr: float = 2e-3         # fit_prober default [assume]
     pred_hidden: int = 32           # [assume] see models/baselines.py
     lam_phys: float = 1.0           # [assume]
     lam_sig: float = 0.02           # design value
@@ -180,7 +180,7 @@ def build_model(kind: str, cfg: TrainConfig):
     return PredictiveGRU(hidden=cfg.pred_hidden, phys_reg=(kind == "pred_phys"), lam_phys=cfg.lam_phys), None
 
 
-# --------------------------------------------------------------------------- L-20a resume helpers
+# --------------------------------------------------------------------------- resume helpers
 
 
 def _attr_str(v) -> str:
@@ -290,7 +290,7 @@ def train(cfg: TrainConfig, data: str | Path, *, manifest_path: str | Path = mf.
     """Train, save the checkpoint, append one ``train`` row. Returns a summary dict.
     ``jepa_from``: stage-2-only refit on that checkpoint's frozen JEPA (module docstring).
 
-    L-20a: with ``resume_dir``, a stop at ``time_budget_min`` (minutes from this call), at
+    With ``resume_dir``, a stop at ``time_budget_min`` (minutes from this call), at
     RUNNER_DEADLINE - 5 min, or when ``stop_hook(stage, step)`` returns True (``stage`` is ``"stage1"``
     or ``"prober"``, ``step`` the steps done in it; for tests) saves the resume state and returns
     ``{"stopped": True, ...}`` without a checkpoint or manifest row. A state found in ``resume_dir`` is
@@ -496,9 +496,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--force", action="store_true", help="allow --ckpt to overwrite an existing file")
     ap.add_argument("--manifest", default=str(mf.DEFAULT_MANIFEST))
     ap.add_argument("--out")
-    ap.add_argument("--resume-dir", help="L-20a: save the resume state here on a stop; continue from it if present")
+    ap.add_argument("--resume-dir", help="Save the resume state here on a stop; continue from it if present")
     ap.add_argument("--time-budget-min", type=float,
-                    help=f"L-20a: stop after this many minutes, save to --resume-dir, exit {EXIT_RESUME}")
+                    help=f"Stop after this many minutes, save to --resume-dir, exit {EXIT_RESUME}")
     a = ap.parse_args(argv)
     if a.time_budget_min is not None and not a.resume_dir:
         ap.error("--time-budget-min needs --resume-dir")

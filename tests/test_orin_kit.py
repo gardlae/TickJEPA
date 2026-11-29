@@ -1,4 +1,4 @@
-"""L-10c: the Orin bring-up kit, tested off-device (CPU). No sudo, no tracked manifest.csv.
+"""The Orin bring-up kit, tested off-device (CPU). No sudo, no tracked manifest.csv.
 
 Doctor, calibration CLI, idle baseline no-op, timing-card summary and its LaTeX generator, the
 model factory (exact / nominal / untrained jepa / onnxruntime), the episode CLI with a `model:`
@@ -334,7 +334,7 @@ class TestScripts(unittest.TestCase):
         return env, state, log
 
     def test_real_run_restores_mode_after_failures(self):
-        """Not a dry run: steps fail, yet the board ends in its original mode (L-10c critic)."""
+        """Not a dry run: steps fail, yet the board ends in its original mode (found in review)."""
         for s in self.SCRIPTS:
             d, p = tmpdir()
             with d:
