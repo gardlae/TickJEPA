@@ -1,5 +1,5 @@
 # Continuous integration: lint, types, unit tests and the end-to-end smoke test, all on CPU.
-# The same commands run locally from the repository root (see CONTRIBUTING.md, "Checks").
+# The same commands run locally from the repository root (see docs/CONTRIBUTING.md, "Checks").
 name: CI
 
 on:

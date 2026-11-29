@@ -297,7 +297,7 @@ default) or by repeating the last action (`hold`).
 | `python -m latmpc.eval --ckpt <pt> --data <h5> --manifest <csv>` | open-loop multi-step error |
 | `python3 examples/validate_timing_card.py <dir>` | check timing-card CSVs against the schema (standard library only) |
 
-Runs append to `manifest.csv` at the repository root (header only in a fresh clone) unless you
+Runs append to `manifest.csv` at the repository root (created on the first run) unless you
 pass `--manifest`. Each row ties a run to its config hash, seed and git commit.
 
 </details>
@@ -328,7 +328,7 @@ pass `--manifest`. Each row ties a run to its config hash, seed and git commit.
 | `weights/ckpt/` | the paper's flown checkpoint |
 | `scripts/` | device setup and measurement scripts, the smoke test, the plan-age analysis, the figures |
 | `examples/` | the harness without our model, and a sample Jetson Orin Nano timing card (measured on the bench, so it understates the latency inside a running loop) |
-| `docs/` | full results, hardware notes, provenance, third-party licences |
+| `docs/` | full results, hardware notes, provenance, third-party licences, changelog, how to contribute |
 | `traces/synthetic/` | constant latency traces for the plan-age grids |
 | `cpp/` | the optional C++ MPPI core |
 | `tests/` | unit tests (`make test`) |
@@ -359,5 +359,5 @@ same entry.
 ## Licence
 
 MIT ([LICENSE](LICENSE)): use it, change it, ship it. Dependencies keep their own licences
-([docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
-Changes: [CHANGELOG.md](CHANGELOG.md).
+([docs/THIRD_PARTY.md](docs/THIRD_PARTY.md)). Contributions: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+Changes: [docs/CHANGELOG.md](docs/CHANGELOG.md).

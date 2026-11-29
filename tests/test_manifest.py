@@ -11,6 +11,7 @@ import numpy as np
 
 from latmpc import manifest as mf
 from latmpc.config import BaseConfig, config_hash
+from tests._release import needs  # noqa: E402
 
 DESIGN_COLUMNS = (
     "run_id, kind, git_commit, dirty, config_hash, seed, device, device_mode, model, "
@@ -40,6 +41,7 @@ class TestHeader(_TmpCase):
     def test_columns_match_design(self):
         self.assertEqual(mf.COLUMNS, tuple(c.strip() for c in DESIGN_COLUMNS.split(",")))
 
+    @needs("manifest.csv")
     def test_tracked_manifest_header(self):
         with open(mf.DEFAULT_MANIFEST, newline="") as fh:
             header = next(csv.reader(fh))

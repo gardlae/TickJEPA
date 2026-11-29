@@ -1,1 +1,0 @@
-run_id,kind,git_commit,dirty,config_hash,seed,device,device_mode,model,policy,clock,contention,ref_id,S,U,B,lambda,miss_rate,rmse_pos,rmse_att,j_per_s,p50,p95,p99,wall_s,trace_path,notes
