@@ -8,6 +8,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- README cut to a landing page (what it is, when to use it, the plan-age rule, quickstart, the four
+  steps, results) that points to the project page; the details moved to `docs/GUIDE.md`. CHANGELOG
+  and CONTRIBUTING moved to `docs/`, and `manifest.csv` is created on the first run.
 - Simplified after a whole-repository review: the private research analysis (the paper's number
   and figure generators, device-session reports and gates, the MPPI tuning sweeps) and its tests
   no longer ship, with five configs nothing read (about 13k lines); duplicated crash, notes, seed,
