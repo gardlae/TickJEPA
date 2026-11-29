@@ -6,6 +6,26 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Simplified after a whole-repository review: the private research analysis (the paper's number
+  and figure generators, device-session reports and gates, the MPPI tuning sweeps) and its tests
+  no longer ship, with five configs nothing read (about 13k lines); duplicated crash, notes, seed,
+  training-loop and ONNX-session code merged; dead planner policies, latency generators and the
+  ONNX weighting graph removed. Numeric outputs, config hashes and the run log format are unchanged.
+
+### Fixed
+
+- `make cliff` fails when a sweep worker fails; `make test` also runs the `examples/` tests.
+- The C++ core's build instructions use paths that exist in a clone.
+- `examples/validate_timing_card.py` accepts the C++ and fused-engine file names and a leading
+  `# cadence_s:` line.
+- `python -m latmpc.timing.doctor` and `from_live` import without torch.
+- The device scripts find the venvs `scripts/setup_orin.sh` and `scripts/setup_pi5.sh` make, and
+  the setup scripts point at `scripts/run_device_point.sh`.
+- `latmpc.data.gen` refuses an empty shard before writing a file.
+- The config-hash pins and the ONNX export tests run in public CI.
+
 ## [0.5.0.dev0] - 2026-11-28 (draft 4, release candidate)
 
 ### Added

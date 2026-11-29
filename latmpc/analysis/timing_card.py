@@ -31,21 +31,13 @@ import io
 import posixpath
 from pathlib import Path
 
+from latmpc.manifest import parse_notes
+
 DEADLINE_S = 0.010   # DESIGN §1: 100 Hz loop
 KEY_FIELDS = ("device", "mode", "backend", "precision", "what", "model", "graphs", "substep", "threads",
               "root", "S", "U")
 ID_FIELDS = KEY_FIELDS[:-2]
 COLUMNS = KEY_FIELDS + ("p50_ms", "p95_ms", "p99_ms", "lambda_100hz", "j_per_call", "idle_w", "run_id")
-
-
-def parse_notes(notes: str) -> dict:
-    """``"a; k=v; k2=v2"`` -> ``{"k": "v", "k2": "v2"}`` (segments without ``=`` ignored)."""
-    out = {}
-    for seg in (notes or "").split(";"):
-        if "=" in seg:
-            k, v = seg.split("=", 1)
-            out[k.strip()] = v.strip()
-    return out
 
 
 def _f(x):
@@ -192,46 +184,6 @@ def write_all(table, out_dir: str | Path) -> dict:
     paths["md"].write_text(to_markdown(table), encoding="utf-8")
     paths["tex"].write_text(to_latex(table), encoding="utf-8")
     return paths
-
-
-def used_run_ids(table) -> list[str]:
-    ids = []
-    for t in table:
-        for k in ("run_id", "idle_run_id"):
-            if t.get(k) and t[k] not in ids:
-                ids.append(t[k])
-    return ids
-
-
-def plan_rollout_deltas(table) -> list[dict]:
-    """L-25: per timing cell that has both a ``what=plan`` and a ``what=rollout`` row (same key otherwise),
-    the plan-minus-rollout p50 and p99 in ms (``d50_ms``, ``d99_ms``) with both run_ids."""
-    by: dict = {}
-    for t in table:
-        if t["what"] in ("plan", "rollout"):
-            k = tuple(t[f] for f in KEY_FIELDS if f != "what")
-            by.setdefault(k, {})[t["what"]] = t
-    out = []
-    for k in sorted(by):
-        p, r = by[k].get("plan"), by[k].get("rollout")
-        if p is None or r is None:
-            continue
-        out.append({f: p[f] for f in KEY_FIELDS if f != "what"} | {
-            "plan_p50_ms": p["p50_ms"], "plan_p99_ms": p["p99_ms"], "rollout_p50_ms": r["p50_ms"],
-            "rollout_p99_ms": r["p99_ms"], "d50_ms": p["p50_ms"] - r["p50_ms"], "d99_ms": p["p99_ms"] - r["p99_ms"],
-            "plan_run_id": p["run_id"], "rollout_run_id": r["run_id"]})
-    return out
-
-
-def delta_summary(deltas) -> dict:
-    """Median, min and max of Δ50 and Δ99 over :func:`plan_rollout_deltas` cells (None when empty)."""
-    import statistics as _st
-    out = {"n": len(deltas)}
-    for k in ("d50", "d99"):
-        v = [d[f"{k}_ms"] for d in deltas]
-        out |= {f"{k}_median": _st.median(v) if v else None, f"{k}_min": min(v, default=None),
-                f"{k}_max": max(v, default=None)}
-    return out
 
 
 LIVE_COLUMNS = ("mode", "model", "S", "U", "miss_rate", "lambda", "stale_frac", "rmse_pos_m",

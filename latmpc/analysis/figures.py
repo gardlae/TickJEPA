@@ -397,7 +397,7 @@ def fig_tracks(tracks: dict, out, formats: Sequence[str] = FORMATS, name: str = 
     """Plan view of the Gerono figure-eight of the in-between and the fast track, one reference each, start marked and
     direction of travel shown (``tracks``: tracks.json's "tracks")."""
     with matplotlib.rc_context(PAPER_RC):
-        fig, axes = _new(1, width_per=2.2, height=2.15)
+        fig, axes = _new(1, width_per=2.2, height=1.75)
         a = axes[0]
         for key, color, label in (("esc", TJ["orange"], "fast, 7 m/s"), ("esc2", TJ["green"], "in-between, 3 m/s")):
             c = tracks[key]["lem0"]

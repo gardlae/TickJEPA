@@ -43,13 +43,17 @@ def replan_ticks_of(r: dict) -> int | None:
     return None
 
 
+def schedule(rt: int, lam: float) -> tuple[int, int]:
+    """(call interval, landing delay) in ticks under a constant latency."""
+    lt = math.ceil(lam - 1e-9)
+    return rt * max(1, math.ceil(lt / rt)), lt
+
+
 def plan_age_ms(rt: int, lam: float) -> int:
     """Age of the oldest action executed, in ms: a call lands ``lt = ceil(Lambda)`` ticks after it was issued, the next
     call goes out at the first boundary at or after landing (interval ``I`` ticks) and lands ``lt`` later, so the plan
     is in use until tick I + lt after the state it was computed from (constant latency)."""
-    lt = math.ceil(lam - 1e-9)
-    interval = rt * max(1, math.ceil(lt / rt))
-    return 10 * (interval + lt)
+    return 10 * sum(schedule(rt, lam))
 
 
 def fmt(x, nd=2):
@@ -112,13 +116,10 @@ def main(argv=None) -> int:
     # Same schedule, same rows: with constant latency the loop only sees the call interval and the landing delay, so
     # two replan periods that give the same (interval, ceil(Lambda)) must give identical episodes (e.g. 5 and 10 at
     # Lambda 6-10, where a late plan at the default pushes the next call to tick 10).
-    def sched(rt, lam):
-        lt = math.ceil(lam - 1e-9)
-        return rt * max(1, math.ceil(lt / rt)), lt
     keyed = collections.defaultdict(dict)
     for r in rows:
         rt, lam = replan_ticks_of(r), round(float(r["lambda"]), 3)
-        keyed[(sched(rt, lam), int(float(r["S"])), r["ref_id"], r["seed"])][rt] = r
+        keyed[(schedule(rt, lam), int(float(r["S"])), r["ref_id"], r["seed"])][rt] = r
     pairs = [(v[a], v[b]) for v in keyed.values() for a in v for b in v if a < b]
     same = sum(p["rmse_pos"] == q["rmse_pos"] and notes_of(p).get("crashed") == notes_of(q).get("crashed")
                for p, q in pairs)

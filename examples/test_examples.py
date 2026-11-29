@@ -109,6 +109,19 @@ class TestTimingCardSchema(unittest.TestCase):
         self.assertEqual(vtc.validate_file(p, self.schema), [])
         self.assertEqual(vtc.main([str(p), "--quiet"]), 0)
 
+    def test_cpp_and_fused_names_pass(self):
+        for name in ("timing_plan_cpp_tensorrt_fp16_S512_U10_20261114-105749.csv",
+                     "timing_plan_fused_tensorrt_fp16_S512_U10_20261114-105749.csv"):
+            with self.subTest(name):
+                self.assertEqual(vtc.validate_file(self._write(name, [HEADER, *GOOD_ROWS]), self.schema), [])
+
+    def test_leading_cadence_line_passes(self):
+        p = self._write("timing_plan_tensorrt_fp16_S512_U10_20261114-144409.csv",
+                        ["# cadence_s: 0.05", HEADER, *GOOD_ROWS])
+        self.assertEqual(vtc.validate_file(p, self.schema), [])
+        p.write_text("\n".join([HEADER, "# cadence_s: 0.05", *GOOD_ROWS]) + "\n")
+        self.assertTrue(vtc.validate_file(p, self.schema), "only a leading cadence line is allowed")
+
     def test_malformed_files_fail(self):
         bad = {
             "bad_header": ["latency,S,U,t,device,device_mode,precision,backend,what,call", *GOOD_ROWS],

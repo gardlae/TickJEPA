@@ -6,7 +6,8 @@ per file (U is part of the file name: ``<name>_U20.onnx``). :class:`JEPAModel` (
 object exposing ``.jepa`` and ``.prober``) and generic ``nn.Module`` rollouts are
 wrapped; the model files are never modified.
 
-Export-friendly rewrites live only in :class:`ExportWrapper` (see :func:`export_notes`).
+Export-friendly rewrites live only in :class:`ExportWrapper`; the TCN (pad+conv1d), the GRUCell
+unrolled in Python and the SO(3) exp trace as-is on CPU (torch/onnx at L-10a).
 
 L-39: the wrapper passes ``a_hist`` to ``prober.integrate`` (as ``JEPAModel.rollout`` does), so the
 L-23 probers P2 (``jepa_p2``: thrust_gain + drag + motor_lag) and P4 (``jepa_p4``: P2 +
@@ -33,11 +34,6 @@ STATE_DIM, ACT_DIM = 18, 4
 OPSET = 17  # [assume]
 INPUT_NAMES = ("x_hist", "a_hist", "a_fut")
 OUTPUT_NAMES = ("x_pred",)
-
-
-def export_notes() -> str:
-    return ("TCN (pad+conv1d), GRUCell unrolled in Python and the SO(3) exp trace as-is on "
-            "CPU (torch/onnx at L-10a); see ExportWrapper for any rewrite.")
 
 
 class ExportWrapper(nn.Module):
@@ -114,6 +110,28 @@ def _affinity():
     return frozenset(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
 
 
+def _np32(t) -> np.ndarray:
+    return (t.detach().cpu().numpy() if isinstance(t, Tensor) else np.asarray(t)).astype(np.float32, copy=False)
+
+
+class _OrtSession:
+    """A make_session session rebuilt once when the calling thread's CPU mask changed (see OrtRollout)."""
+
+    def __init__(self, path, providers):
+        self._req, self.path = tuple(providers), str(path)
+        self.sess = make_session(path, self._req)
+        self.providers = list(self.sess.get_providers())
+        self.threads = self.sess.ort_threads
+        self._aff, self.rebuilds = _affinity(), 0
+
+    def run(self, feeds: dict):
+        aff = _affinity()
+        if aff != self._aff:
+            self.sess = make_session(self.path, self._req, self.threads)
+            self._aff, self.rebuilds = aff, self.rebuilds + 1
+        return self.sess.run(None, feeds)
+
+
 class OrtRollout:
     """onnxruntime runner with the DynamicsModel ``rollout`` signature (torch in/out).
 
@@ -124,21 +142,24 @@ class OrtRollout:
 
     def __init__(self, path: str | Path, U: int | None = None,
                  providers=("CPUExecutionProvider",), name: str = "onnx"):
-        self._req = tuple(providers)
-        self.sess = make_session(path, self._req)
+        self._s = _OrtSession(path, providers)
         self.name, self.U, self.path = name, U, str(path)
-        self.providers = list(self.sess.get_providers())
-        self.threads = self.sess.ort_threads
-        self._aff, self.rebuilds = _affinity(), 0
+        self.providers = self._s.providers
+
+    @property
+    def sess(self):
+        return self._s.sess
+
+    @property
+    def threads(self) -> int:
+        return self._s.threads
+
+    @property
+    def rebuilds(self) -> int:
+        return self._s.rebuilds
 
     def rollout(self, x_hist, a_hist, a_fut):
-        aff = _affinity()
-        if aff != self._aff:
-            self.sess = make_session(self.path, self._req, self.threads)
-            self._aff, self.rebuilds = aff, self.rebuilds + 1
-        conv = lambda t: (t.detach().cpu().numpy() if isinstance(t, Tensor) else np.asarray(t)
-                          ).astype(np.float32, copy=False)
-        out = self.sess.run(None, dict(zip(INPUT_NAMES, map(conv, (x_hist, a_hist, a_fut)))))[0]
+        out = self._s.run(dict(zip(INPUT_NAMES, map(_np32, (x_hist, a_hist, a_fut)))))[0]
         out = torch.from_numpy(out)
         return out.to(x_hist.dtype) if isinstance(x_hist, Tensor) else out
 

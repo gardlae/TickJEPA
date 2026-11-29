@@ -109,6 +109,16 @@ def new_run_id() -> str:
     return f"{stamp}-{uuid.uuid4().hex[:8]}"
 
 
+def parse_notes(notes: str | None) -> dict[str, str]:
+    """``"a; k=v; k2=v2"`` -> ``{"k": "v", "k2": "v2"}`` (segments without ``=`` ignored)."""
+    out = {}
+    for seg in (notes or "").split(";"):
+        if "=" in seg:
+            k, v = seg.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
 def _fmt(value: Any) -> str:
     """Stringify one cell. None -> "" (missing); bools -> true/false."""
     if value is None:

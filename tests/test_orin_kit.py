@@ -19,11 +19,11 @@ import torch
 import yaml
 
 from latmpc import manifest as mf
-from latmpc.analysis import paper
 from latmpc.analysis import timing_card as tc
 from latmpc.export.calib import make_calibration
 from latmpc.timing import doctor, idle
 from latmpc.timing.tegrastats import PowerSampler
+from tests._release import needs
 
 EXP = Path(__file__).resolve().parents[1]
 
@@ -170,6 +170,10 @@ class TestTimingCard(unittest.TestCase):
         with open(out / "timing_card.csv") as fh:
             self.assertEqual(len(list(csv.DictReader(fh))), 3)
         self.assertIn("| mode | backend", (out / "timing_card.md").read_text())
+
+    @needs("latmpc/analysis/paper.py")
+    def test_latex(self):
+        from latmpc.analysis import paper
         rows = [r for r in mf.read_manifest(self.m) if r["device"] == "orin-nano"]
         tex = self.p / "tab.tex"
         ids = paper.timing_card_table(rows, "tab_timing_card", tex)

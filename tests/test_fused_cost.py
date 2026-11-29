@@ -1,5 +1,5 @@
-"""L-08c: the fused rollout + MPPI cost ONNX graph, the weighting graph, the planner's engine path and the
-timing card's ``engine="fused"``.
+"""L-08c: the fused rollout + MPPI cost ONNX graph, the planner's engine path and the timing card's
+``engine="fused"``.
 
 Models: the JEPA with the default prober and with the L-23 P2 prober (D-036 a), small random prober weights
 as in test_export_p2.py. Cost parity is max |d| / max(1, |c|) (the costs are O(1e4) on these near-hover
@@ -14,7 +14,6 @@ import warnings
 from contextlib import redirect_stdout
 from pathlib import Path
 
-import numpy as np
 import torch
 
 try:
@@ -177,7 +176,7 @@ class TestFusedCost(unittest.TestCase):
 
     def test_record_grid_model_and_fused(self):
         # timing card: model-only and fused cells, rollout and plan; model-only rows have no engine field
-        from latmpc.timing import record_grid
+        from latmpc.timing.recorder import record_grid
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             man = d / "manifest.csv"
@@ -197,62 +196,6 @@ class TestFusedCost(unittest.TestCase):
                 self.assertTrue(Path(r["trace_path"]).is_file())
                 self.assertGreater(float(r["p50"]), 0.0)
             self.assertNotIn("engine", got[0]["notes"])
-
-
-class _CostStub:
-    """rollout_cost returns preset costs and records the samples (to feed the weighting graph)."""
-    name = "stub"
-
-    def __init__(self, costs):
-        self.costs, self.seen = costs, []
-
-    def rollout(self, *a):
-        raise AssertionError("engine path expected")
-
-    def rollout_cost(self, x_hist, a_hist, a_fut, *rest):
-        self.seen.append(a_fut.clone())
-        i = sum(t.shape[0] for t in self.seen[:-1])
-        return self.costs[i:i + a_fut.shape[0]]
-
-    def cost_per_rollout_step(self):
-        return {}
-
-
-@unittest.skipUnless(HAVE_ONNX, "onnx / onnxruntime not installed")
-class TestWeightingGraph(unittest.TestCase):
-    def test_weighting_parity_with_plan(self):
-        # the weighting graph vs MPPI.plan's own weighting (the stub's costs), cost_norm on/off, finite and
-        # partly non-finite costs, lam spread and near one-hot
-        warnings.filterwarnings("ignore")
-        from latmpc.export.fused import OrtWeighting, export_weighting, sample_cost_inputs
-        from latmpc.plan.mppi import MPPI, MPPIConfig
-        from latmpc.plan.sched import Anytime
-        S = 64
-        xh, ah, _, xr, ar, *_ = sample_cost_inputs(1, U, torch.Generator().manual_seed(4))
-        with tempfile.TemporaryDirectory() as d:
-            for cn in (True, False):
-                w = OrtWeighting(export_weighting(d, cn))
-                for lam in (1e-4, 0.3, 50.0):
-                    for bad in (False, True):
-                        with self.subTest(cost_norm=cn, lam=lam, nonfinite=bad):
-                            g = torch.Generator().manual_seed(int(lam * 10) + bad)
-                            costs = (100.0 + 3.0 * torch.randn(S, generator=g)).float()
-                            if bad:
-                                costs[[3, 17]] = float("inf")
-                                costs[40] = float("nan")
-                            stub = _CostStub(costs)
-                            mp = MPPI(stub, MPPIConfig(S=S, U=U, lam=lam, cost_norm=cn, chunk=16))
-                            u, info = mp.plan(xh[0], ah[0], {"x_ref": xr, "a_ref": ar}, policy=Anytime(U, S))
-                            a_done = torch.cat(stub.seen)
-                            ug, st = w.weigh(costs, a_done, lam)
-                            err = float((ug - u).abs().max())
-                            self.assertLess(err, TOL, f"u err {err:.2e}")
-                            self.assertLess(_rel(st[0], info.cost_min), TOL)
-                            self.assertLess(_rel(st[1], info.cost_mean), TOL)
-                            self.assertEqual(int(st[2]), S - 3 * bad)
-            # all non-finite: c_min = inf (the caller raises, as plan() does)
-            ug, st = w.weigh(torch.full((4,), float("inf")), torch.zeros(4, U, 4), 1e-4)
-            self.assertFalse(np.isfinite(float(st[0])))
 
 
 @unittest.skipUnless(HAVE_ONNX, "onnx / onnxruntime not installed")

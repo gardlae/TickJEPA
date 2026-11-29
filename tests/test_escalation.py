@@ -6,8 +6,8 @@
   geometry, seeded parameters, actuator limits on the nominal plant and on Table I draws;
 * the loop's ``reference:`` key and neighbour contract (refusals, notes, stop on error);
 * the sweep's ``vit30`` neighbour (tiny ViT, real processes, placement) and the timing CLI's ``--neighbour``;
-* the six A4 grids against the draft's hash table and the v1 pilots they copy;
-* the escalation stage of ``latmpc.analysis.prereg`` (same rules, own grids) and ``tools/esc_replay_grids.py``.
+* the escalation stage of ``latmpc.analysis.prereg`` (same rules, own grids). The six A4 grids and
+  ``tools/esc_replay_grids.py`` are in test_escalation_private.py.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import hashlib
 import json
 import math
 import os
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -81,7 +80,6 @@ def v1_grid_files():
 
 # --------------------------------------------------------------------------- off by default
 
-@needs("traces", "results/devpoint")
 class TestOffByDefault(unittest.TestCase):
     def test_gp_references_bit_identical(self):
         from latmpc.sim.quad import load_nominal
@@ -103,6 +101,7 @@ class TestOffByDefault(unittest.TestCase):
                     self.assertNotIn("reference", cap["cfg"])
                     self.assertNotIn("neighbour", row["notes"])
 
+    @needs("traces", "results/devpoint")
     def test_frozen_grid_keys_unchanged(self):
         from latmpc.sweep import load_grid
         h = hashlib.sha256()
@@ -111,6 +110,7 @@ class TestOffByDefault(unittest.TestCase):
             h.update((p.name + ":" + g.hash + ":" + ",".join(j.key for j in g.jobs) + "\n").encode())
         self.assertEqual(h.hexdigest()[:16], PIN_FROZEN_KEYS)
 
+    @needs("traces", "results/devpoint")
     def test_no_v1_grid_sets_the_new_keys_or_a_neighbour(self):
         from latmpc.sweep import NEIGHBOURS, load_grid, make_neighbour
         from latmpc.runtime.loop import apply_overrides
@@ -645,80 +645,6 @@ class TestTimingCliNeighbour(unittest.TestCase):
                 self.assertEqual(gen.check_neighbour(tr, "vit30"), sp)
 
 
-# --------------------------------------------------------------------------- A4 grids
-
-@needs("traces", "results/devpoint")
-class TestEscGrids(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        from latmpc.sweep import load_grid
-        from tests.test_prereg_configs import hash_table
-        cls.table = hash_table()
-        cls.grids = {n: load_grid(FROZEN / f"{n}.yaml") for n in ESC}
-
-    def test_listed_in_the_draft_and_in_prereg_py(self):
-        from latmpc.analysis import prereg as P
-        from latmpc.config import config_hash
-        self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc_*.yaml")), sorted(ESC + ESC_REPLAY))
-        self.assertEqual({h: n for h, n in P.ESC_GRIDS.items()},
-                         {self.table[f"{n}.yaml"][0]: n for n in ESC + ESC_REPLAY})
-        self.assertEqual(P.ESC_REPLAY_GRIDS, ESC_REPLAY)
-        jobs = {"esc_pilot_orin_gpu": 120, "esc_pilot_orin_cpu": 72, "esc_pilot_pi5": 60,
-                "esc_pilot_cloud_live": 60, "esc_pilot_l3_orin_gpu": 180, "esc_pilot_l3_cloud_live": 90,
-                "esc_replay_pi5": 144, "esc_replay_cloud_x86": 144,   # REPLAY grids frozen with A4 (Pi, cloud)
-                "esc_replay_orin_nano": 288}
-        self.assertEqual(P.ESC_GRID_JOBS, jobs)
-        from latmpc.sweep import load_grid
-        grids = {**self.grids, **{n: load_grid(FROZEN / f"{n}.yaml") for n in ESC_REPLAY}}
-        for n, g in grids.items():
-            ch, sha, nj = self.table[f"{n}.yaml"]
-            p = FROZEN / f"{n}.yaml"
-            with self.subTest(grid=n):
-                self.assertEqual(g.hash, ch)
-                self.assertEqual(config_hash(yaml.safe_load(p.read_text())), ch)
-                self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), sha)
-                self.assertEqual(len(g.jobs), nj)
-                self.assertEqual(nj, jobs[n])
-                self.assertEqual(g.name, n)
-                self.assertEqual(g.base.resolve(), BASE.resolve())
-        self.assertFalse(set(P.ESC_GRIDS) & set(P.GRIDS))
-
-    def test_each_is_its_v1_pilot_with_the_a4_changes(self):
-        ref = {"kind": "lemniscate", "speed": 7.0, "period": 6.0, "ramp_s": 1.5}
-        for n in ESC:
-            esc = yaml.safe_load((FROZEN / f"{n}.yaml").read_text())
-            v1 = yaml.safe_load((FROZEN / f"{n[len('esc_'):]}.yaml").read_text())
-            want = copy.deepcopy(v1)
-            want["name"] = n
-            want["set"] = dict(v1["set"], reference=ref)
-            dev = want["axes"]["device"][0]["set"]
-            levels = [{"id": "none", "set": {"contention": ""}}]
-            if dev["device_name"].startswith("orin"):     # GPU board: the ViT runs on the GPU; lowest mode 15W
-                self.assertEqual(dev["device_mode"], "MAXN_SUPER-jc")
-                dev["device_mode"] = "15W-jc"
-                levels.append({"id": "vit30", "set": {"contention": "vit30"}})
-            want["axes"]["contention"] = levels          # CPU-only units (Pi, cloud): none only
-            want["axes"]["ref"] = [{"id": "lem0", "set": {"ref_seed": 0}}, {"id": "lem1", "set": {"ref_seed": 1}}]
-            with self.subTest(grid=n):
-                self.assertEqual(esc, want)
-
-    def test_no_key_shared_with_a_v1_grid(self):
-        from latmpc.sweep import load_grid
-        v1 = set()
-        for p in v1_grid_files():
-            v1 |= {j.key for j in load_grid(p).jobs}
-        for n, g in self.grids.items():
-            with self.subTest(grid=n):
-                self.assertFalse({j.key for j in g.jobs} & v1)
-
-    def test_vit30_cells_pin_the_controller(self):
-        for n, g in self.grids.items():
-            for j in g.jobs:
-                if 'contention="vit30"' in j.overrides:
-                    ctrl = [json.loads(o.split("=", 1)[1]) for o in j.overrides if o.startswith("ctrl_cpus=")]
-                    self.assertTrue(ctrl and ctrl[-1], n)
-
-
 # --------------------------------------------------------------------------- prereg escalation stage
 
 class TestPreregEscalation(unittest.TestCase):
@@ -831,199 +757,6 @@ class TestPreregEscalation(unittest.TestCase):
             self.assertEqual(rep["coverage"]["grids"]["esc_pilot_pi5"]["jobs"], 60)
             self.assertTrue((Path(d) / "g3_escalation.md").read_text().startswith("# G3 after escalation"))
             self.assertFalse((Path(d) / "g3.json").exists())
-
-
-# --------------------------------------------------------------------------- REPLAY grid generator
-
-def _write_trace(path: Path, unit: str, mode_label: str, S: int, n: int = 20):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["latency_s", "S", "U", "t", "device", "device_mode", "precision", "backend", "what", "call"])
-        for i in range(n):
-            w.writerow([0.004 + 1e-5 * S + 1e-4 * i, S, 10, 0.01 * i, unit, mode_label, "fp32", "torch-cpu", "plan", i])
-
-
-def _write_proof(tdir: Path, traces, tag="neighbour_vit30_20261123-010000", t0=1000.0, **summary):
-    """The neighbour files ``latmpc.timing.cli --neighbour vit30`` leaves beside ``traces`` (A4 R1): one cells file
-    (name, sha256, wall-clock start and end of each cell) and the summary it names, covering every cell."""
-    nd = tdir / "neighbour"
-    nd.mkdir(parents=True, exist_ok=True)
-    cells = [{"trace": t.name, "sha256": hashlib.sha256(t.read_bytes()).hexdigest(), "run_id": f"r{i}",
-              "t_start": t0 + 10.0 * i + 1.0, "t_end": t0 + 10.0 * i + 9.0, "neighbour_n": 240}
-             for i, t in enumerate(traces)]
-    (nd / f"{tag}_cells.json").write_text(json.dumps({"neighbour": "vit30", "summary": f"{tag}_gpu.json",
-                                                      "cells": cells}))
-    s = {"kind": "gpu_vit", "size": "s", "target_hz": 30.0, "n": 300, "start_time": t0,
-         "end_time": t0 + 10.0 * len(traces) + 1.0, **summary}
-    (nd / f"{tag}_gpu.json").write_text(json.dumps(s))
-    return nd
-
-
-@needs("tools/esc_replay_grids.py")
-class TestEscReplayGenerator(unittest.TestCase):
-    def _folders(self, root: Path, unit="orin-nano", mode="15W-jc", vit30=True, bad=None):
-        for model in ("jepa_p2", "exact"):
-            for label in (mode, mode + "+vit30") if vit30 else (mode,):
-                traces = []
-                for S in (64, 128, 256, 512):
-                    ml = bad if (bad and label.endswith("+vit30") and model == "exact" and S == 64) else label
-                    traces.append(root / unit / label / "timing" / model /
-                                  f"timing_plan_torch-cpu_fp32_S{S}_U10_20261123-0100{S % 60:02d}.csv")
-                    _write_trace(traces[-1], unit, ml, S)
-                if label.endswith("+vit30"):
-                    _write_proof(traces[0].parent, traces)
-
-    def _main(self, *args):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("esc_replay_grids", LM / "tools" / "esc_replay_grids.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        with open(os.devnull, "w") as dn, mock.patch("sys.stdout", dn), mock.patch("sys.stderr", dn):
-            return mod.main(list(args))
-
-    @staticmethod
-    def _args(root, unit, mode, out):
-        return ["--unit", unit, "--mode", mode, "--dir", f"jepa_p2={root}/{unit}/{mode}",
-                "--dir", f"exact={root}/{unit}/{mode}", "--out", str(out)]
-
-    def test_orin_unit_both_levels_pilot_size(self):
-        from latmpc.sweep import load_grid
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "traces"
-            self._folders(root)
-            out = Path(d) / "esc_replay_orin_nano.yaml"
-            args = self._args(root, "orin-nano", "15W-jc", out)
-            self.assertEqual(self._main(*args), 0)
-            self.assertEqual(self._main(*args), 2)                    # never overwritten
-            self.assertEqual(self._main(*args, "--check"), 0)        # same folders, same bytes
-            g = load_grid(out)
-            self.assertEqual(g.name, "esc_replay_orin_nano")
-            self.assertEqual(len(g.jobs), 2 * 4 * 2 * 3 * 2 * 3)      # models x S x contention x clocks x refs x seeds
-            c = yaml.safe_load(out.read_text())
-            self.assertEqual(c["set"]["reference"], {"kind": "lemniscate", "speed": 7.0, "period": 6.0, "ramp_s": 1.5})
-            self.assertNotIn("contention", c["axes"])
-            self.assertEqual([e["id"] for e in c["axes"]["clock"]], ["REPLAY", "CONSTANT", "QUANTILE"])
-            self.assertEqual([e["id"] for e in c["axes"]["ref"]], ["lem0", "lem1"])     # the pilot's keys
-            self.assertEqual(c["axes"]["seed"], [0, 1, 2])
-            self.assertEqual(c["axes"]["device"][0]["set"],
-                             {"device_name": "replay-of-orin-nano", "device_mode": "15W-jc"})
-            for e in c["axes"]["policy"]:
-                lab = e["set"]["contention"]
-                self.assertEqual(lab, "vit30" if e["id"].endswith(".vit30") else "")
-                self.assertEqual("+vit30/" in e["set"]["clock.trace"], lab == "vit30")
-                self.assertIn(f"_S{e['set']['mppi.S']}_U10_", e["set"]["clock.trace"])
-            out2 = Path(d) / "big.yaml"                               # v1's sweep-sized variant
-            self.assertEqual(self._main(*args[:-2], "--out", str(out2), "--refs", "5", "--seeds", "6"), 0)
-            self.assertEqual(len(load_grid(out2).jobs), 2 * 4 * 2 * 3 * 5 * 6)
-
-    def test_cpu_only_unit_gets_none_only(self):
-        from latmpc.sweep import load_grid
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "traces"
-            self._folders(root, unit="pi5", mode="default-perf", vit30=False)
-            out = Path(d) / "esc_replay_pi5.yaml"
-            self.assertEqual(self._main(*self._args(root, "pi5", "default-perf", out)), 0)
-            c = yaml.safe_load(out.read_text())
-            self.assertTrue(all(e["id"].endswith(".none") and e["set"]["contention"] == "" for e in c["axes"]["policy"]))
-            self.assertEqual(len(load_grid(out).jobs), 2 * 4 * 1 * 3 * 2 * 3)
-            with self.assertRaises(SystemExit):     # asking for vit30 on the Pi needs +vit30 traces, which do not exist
-                self._main(*self._args(root, "pi5", "default-perf", Path(d) / "y.yaml"), "--contention", "none,vit30")
-            with self.assertRaises(SystemExit):     # a unit with no A4 LIVE grid needs --contention
-                self._main(*self._args(root, "rtx5080", "default-perf", Path(d) / "z.yaml"))
-
-    def test_refuses_unproven_or_ambiguous_traces(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "traces"
-            self._folders(root, bad="15W-jc")       # a "+vit30" trace recorded without --neighbour
-            with self.assertRaises(SystemExit):
-                self._main(*self._args(root, "orin-nano", "15W-jc", Path(d) / "x.yaml"))
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "traces"
-            self._folders(root)
-            _write_trace(root / "orin-nano" / "15W-jc" / "timing" / "exact" /
-                         "timing_plan_torch-cpu_fp32_S64_U10_20261124-000000.csv", "orin-nano", "15W-jc", 64)
-            args = self._args(root, "orin-nano", "15W-jc", Path(d) / "x.yaml")
-            with self.assertRaises(SystemExit):
-                self._main(*args)
-            self.assertEqual(self._main(*args, "--pick", "latest"), 0)
-            self.assertIn("20261124-000000", (Path(d) / "x.yaml").read_text())
-
-    def test_lists_the_neighbour_summary_of_each_vit30_cell(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "traces"
-            self._folders(root)
-            out = Path(d) / "x.yaml"
-            self.assertEqual(self._main(*self._args(root, "orin-nano", "15W-jc", out)), 0)
-            lines = out.read_text().splitlines()
-            nb = [i for i, l in enumerate(lines) if l.startswith("#     neighbour: ")]
-            self.assertEqual(len(nb), 8)                                   # 2 models x 4 S, vit30 only
-            self.assertTrue(all(".vit30: " in lines[i - 1] for i in nb))
-            self.assertTrue(all("/neighbour/neighbour_vit30_20261123-010000_gpu.json " in lines[i] for i in nb))
-
-    def test_r1_a_vit30_trace_needs_its_neighbour_summary(self):
-        """A4 critic fix R1: the folder name is not proof; each breach of the neighbour record is refused."""
-        def breach(fn):
-            with tempfile.TemporaryDirectory() as d:
-                root = Path(d) / "traces"
-                self._folders(root)
-                fn(root / "orin-nano" / "15W-jc+vit30" / "timing" / "exact")
-                with self.assertRaises(SystemExit) as cm:
-                    self._main(*self._args(root, "orin-nano", "15W-jc", Path(d) / "x.yaml"))
-                self.assertFalse((Path(d) / "x.yaml").exists())
-                return str(cm.exception)
-        tag = "neighbour_vit30_20261123-010000"
-
-        def summary(td, **kw):
-            p = td / "neighbour" / f"{tag}_gpu.json"
-            s = json.loads(p.read_text())
-            s.update(kw)
-            p.write_text(json.dumps(s))
-
-        def first(td):
-            return sorted(td.glob("timing_plan_*.csv"))[0]
-        self.assertIn("0 neighbour cell records", breach(lambda td: shutil.rmtree(td / "neighbour")))
-        self.assertIn("no neighbour summary",                       # SIGKILLed: the cells file but no summary
-                      breach(lambda td: (td / "neighbour" / f"{tag}_gpu.json").unlink()))
-        self.assertIn("size 'tiny'", breach(lambda td: summary(td, size="tiny")))
-        self.assertIn("n = 0", breach(lambda td: summary(td, n=0)))
-        self.assertIn("target_hz 5.0", breach(lambda td: summary(td, target_hz=5.0)))
-        self.assertIn("does not cover", breach(lambda td: summary(td, end_time=1005.0)))   # died after cell 0
-        self.assertIn("does not cover", breach(lambda td: summary(td, start_time=1050.0)))
-        self.assertIn("sha256", breach(lambda td: first(td).write_text(first(td).read_text() + "\n")))
-        self.assertIn("2 neighbour cell records",                   # one trace claimed by two neighbour runs
-                      breach(lambda td: _write_proof(td, [first(td)], tag="neighbour_vit30_20261123-020000")))
-
-    def test_r1_neighbour_rate_matches_stress(self):
-        import importlib.util
-        from latmpc.runtime.stress import NEIGHBOURS
-        spec = importlib.util.spec_from_file_location("esc_replay_grids", LM / "tools" / "esc_replay_grids.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        self.assertEqual(mod.NEIGHBOUR_HZ, NEIGHBOURS)
-
-    def test_frozen_orin_replay_grid_regenerates_unchanged(self):
-        """esc_replay_orin_nano (frozen by a dated A4 line) is the generator's output on the committed Orin traces."""
-        out = FROZEN / "esc_replay_orin_nano.yaml"
-        if not (LM / "traces" / "orin-nano" / "15W-jc+vit30").is_dir():
-            self.skipTest("Orin A4 traces not in this checkout")
-        self.assertEqual(self._main("--unit", "orin-nano", "--mode", "15W-jc", "--dir",
-                                    "jepa_p2=traces/orin-nano/15W-jc+cudagraphs", "--dir", "exact=traces/orin-nano/15W-jc",
-                                    "--out", str(out), "--check"), 0)
-
-    def test_r1_frozen_replay_grids_regenerate_unchanged(self):
-        """The Pi and cloud grids frozen with A4 have no vit30 cell, so R1 leaves their bytes as frozen."""
-        for unit, mode, folder in (("pi5", "default-perf", None), ("cloud-x86", "ctrl1", "results/devpoint/cloud-x86/omp1")):
-            out = FROZEN / f"esc_replay_{unit.replace('-', '_')}.yaml"
-            dirs = [] if folder is None else ["--dir", f"jepa_p2={folder}", "--dir", f"exact={folder}"]
-            text = out.read_text()
-            if "# Traces (sha256):" not in text:
-                self.skipTest("frozen grid without its trace list")
-            missing = [l.split()[2] for l in text.splitlines() if l.startswith("#   ") and ": " in l
-                       and not (LM / l.split()[2]).is_file()]
-            if missing:
-                self.skipTest(f"traces not in this checkout: {missing[:2]}")
-            self.assertEqual(self._main("--unit", unit, "--mode", mode, *dirs, "--out", str(out), "--check"), 0, unit)
 
 
 # --------------------------------------------------------------------------- A5 (in-between track)

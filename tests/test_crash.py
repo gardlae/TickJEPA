@@ -1,4 +1,4 @@
-"""The shared crash rule (latmpc.crash) and its use in G2, the smoke and the envelope (fast, no torch)."""
+"""The shared crash rule (latmpc.crash) and its use in the envelope (fast, no torch)."""
 
 import csv
 import json
@@ -11,8 +11,6 @@ import numpy as np
 
 from latmpc import crash
 from latmpc.analysis import envelope as env
-from latmpc.analysis import g2
-from latmpc.analysis import smoke
 from latmpc.manifest import COLUMNS
 
 
@@ -80,17 +78,18 @@ class TestFirstCrash(unittest.TestCase):
         old = ~np.isfinite(x).all(-1) | ~(err <= 5.0) | ~(tilt <= 60.0)
         np.testing.assert_array_equal(crash.breaches(x, ref, 5.0, 60.0)["bad"], old)
 
-    def test_smoke_classify_unchanged(self):
+    def test_explicit_thresholds(self):
         ref = hover_states(300)
         x = ref.copy()
         x[:, 0] = 0.1
-        out = smoke.classify(x, ref, 5.0, 60.0)
-        self.assertEqual(out, {"crash": False, "reason": None, "t_crash": None, "max_pos_err": 0.1,
-                               "max_tilt_deg": 0.0, "rmse_pos_after1s": 0.1})
+        out = crash.first_crash(x, ref, max_pos_err=5.0, max_tilt_deg=60.0)
+        self.assertEqual((out["crash"], out["reason"], out["t_crash"]), (False, None, None))
+        self.assertAlmostEqual(out["max_pos_err"], 0.1)
+        self.assertEqual(out["max_tilt_deg"], 0.0)
         tilt_about_x(x, 123, 70.0)
-        out = smoke.classify(x, ref, 5.0, 60.0)
-        self.assertEqual((out["crash"], out["reason"], out["t_crash"]), (True, "tilt", 1.23))
-        self.assertIsNone(out["rmse_pos_after1s"])
+        out = crash.first_crash(x, ref, max_pos_err=5.0, max_tilt_deg=60.0)
+        self.assertEqual((out["crash"], out["reason"], out["tick"]), (True, "tilt", 123))
+        self.assertAlmostEqual(out["t_crash"], 1.23)
 
     def test_notes_fields(self):
         self.assertEqual(crash.notes_fields({"crash": False}), "crashed=0; crash_rule=L-37")
@@ -138,12 +137,12 @@ class TestLogAndRow(unittest.TestCase):
         self.assertEqual(crash.row_status(row, self.d)[::2], (False, "log_no_tilt"))
         self.assertEqual(crash.row_status(row)[::2], (None, "unknown"))     # relative path, no base
 
-    def test_g2_checks_tilt_where_logged(self):
+    def test_row_status_checks_tilt_where_logged(self):
         write_log(self.d / "t.csv", [0.1, 0.2], tilt=[1, 75])
         row = {"rmse_pos": "0.2", "rmse_att": "2", "trace_path": "t.csv", "notes": ""}
-        self.assertEqual(g2.episode_crash(row, self.d), (True, "tilt 75.0 deg > 60 deg at tick 1", True))
+        self.assertEqual(crash.row_status(row, self.d), (True, "tilt 75.0 deg > 60 deg at tick 1", "log"))
         row["notes"] = "crashed=0"
-        self.assertEqual(g2.episode_crash(row, self.d), (False, "survived", True))
+        self.assertEqual(crash.row_status(row, self.d), (False, "survived", "notes"))
 
 
 def synth(n_dev=4, n_cells=5, n_seeds=4, seed=0):

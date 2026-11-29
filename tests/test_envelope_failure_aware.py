@@ -13,6 +13,7 @@ from latmpc import crash
 from latmpc.analysis import crash_table as ct
 from latmpc.analysis import envelope as env
 from latmpc.manifest import COLUMNS
+from tests._release import needs
 
 CRASH_NOTE = "crashed=1; t_fail_s=2.50; fail_reason=pos_err; crash_rule=L-37"
 OK_NOTE = "crashed=0; crash_rule=L-37"
@@ -153,7 +154,7 @@ class TestTwoMetreColumn(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_check_log_at_matches_l37_at_5m_and_contains_it_at_2m(self):
+    def test_check_log_matches_l37_at_5m_and_contains_it_at_2m(self):
         rng = np.random.default_rng(1)
         p = self.d / "l.csv"
         n5 = n2 = 0
@@ -164,8 +165,8 @@ class TestTwoMetreColumn(unittest.TestCase):
             tilt = list(rng.uniform(0, 70, size=len(pos))) if i % 3 == 0 else None
             write_log(p, pos, tilt)
             c5, _ = crash.check_log(p)
-            self.assertEqual(ct.check_log_at(p, crash.POS_ERR_M)[0], c5)
-            c2, _ = ct.check_log_at(p)
+            self.assertEqual(crash.check_log(p, crash.POS_ERR_M)[0], c5)
+            c2, _ = crash.check_log(p, ct.SENSITIVITY_POS_ERR_M)
             if c5:
                 self.assertTrue(c2, (pos, tilt))
             n5 += c5
@@ -254,6 +255,7 @@ class TestTwoMetreRateNotInflated(unittest.TestCase):
             self.assertEqual((s["rate"], s["rate_lo"], s["rate_hi"]), (0.5, 0.5, 0.5))
             self.assertAlmostEqual(s["wilson_hi"], env.wilson_upper(1, 2))
 
+    @needs("latmpc/analysis/paper.py")
     def test_paper_crash_cell_counts_over_all_rows(self):
         from latmpc.analysis import paper as P
         self.assertEqual(P._crash_cell([True, None, None, False]), "1/4 (2?)")

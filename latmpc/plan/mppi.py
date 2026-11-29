@@ -160,7 +160,7 @@ import math
 import os
 import time
 import warnings
-from typing import Any, ClassVar, Mapping, Protocol, Sequence, runtime_checkable
+from typing import TYPE_CHECKING, Any, ClassVar, Mapping, Sequence
 
 import numpy as np
 import torch
@@ -168,7 +168,10 @@ from torch import Tensor
 
 from latmpc.plan.sched import BudgetPolicy, Fixed
 from latmpc.sim.quad import _MIX, QuadParams, QuadSim, load_nominal
-from latmpc.utils import so3_log, vec9_to_mat
+from latmpc.utils import derive_seed, so3_log, vec9_to_mat
+
+if TYPE_CHECKING:
+    from latmpc.models.api import DynamicsModel
 
 MODEL_DT = 0.05  # s, DESIGN §1
 _EWMA_ALPHA = 0.3
@@ -215,17 +218,6 @@ class _StageTimer:
         return out
 
 
-@runtime_checkable
-class DynamicsModel(Protocol):
-    """Local copy of the DESIGN §3.3 protocol (``models/api.py`` is L-06's)."""
-
-    name: str
-
-    def rollout(self, x_hist: Tensor, a_hist: Tensor, a_fut: Tensor) -> Tensor: ...
-
-    def cost_per_rollout_step(self) -> dict: ...
-
-
 @dataclasses.dataclass
 class MPPIConfig:
     S: int = 512
@@ -258,8 +250,16 @@ class PlanInfo:
     cost_mean: float
 
 
-def _seed_for(seed: int, call: int) -> int:
-    return int(np.random.SeedSequence([int(seed), int(call)]).generate_state(1, np.uint32)[0])
+def _check_cfg(cfg: MPPIConfig) -> None:
+    """The config checks shared by :class:`MPPI` and ``latmpc.plan.cpp.CppMPPI``."""
+    if cfg.lam <= 0:
+        raise ValueError("lam must be positive")
+    if cfg.chunk < 1 or cfg.S < 1 or cfg.U < 1:
+        raise ValueError("S, U and chunk must be >= 1")
+    if len(cfg.sigma) != 4 or len(cfg.R) != 4 or len(cfg.Q) != 4:
+        raise ValueError("sigma and R need 4 entries (per motor), Q 4 (blocks)")
+    if cfg.noise_space not in ("wrench", "motor"):
+        raise ValueError("noise_space must be 'wrench' or 'motor'")
 
 
 def draw_noise(seed: int, call: int, S: int, U: int) -> Tensor:
@@ -270,13 +270,13 @@ def draw_noise(seed: int, call: int, S: int, U: int) -> Tensor:
     guarantee this: its vectorised path changes with the element count). This is
     what pairs Fixed runs at different ``S`` and Anytime runs with any ``S_used``.
     """
-    rng = np.random.default_rng(_seed_for(seed, call))
+    rng = np.random.default_rng(derive_seed(seed, call))
     return torch.from_numpy(rng.standard_normal((int(S), int(U), 4)))
 
 
 def _draw_noise_into(seed: int, call: int, out: np.ndarray) -> None:
     """L-53: :func:`draw_noise` written into ``out`` (float64, C-contiguous (S, U, 4)); same values."""
-    np.random.default_rng(_seed_for(seed, call)).standard_normal(out=out)
+    np.random.default_rng(derive_seed(seed, call)).standard_normal(out=out)
 
 
 def _fit_rows(t: Tensor, n: int) -> Tensor:
@@ -312,14 +312,7 @@ class MPPI:
     def __init__(self, model: DynamicsModel, cfg: MPPIConfig, device="cpu"):
         if not hasattr(model, "rollout"):
             raise TypeError("model must implement rollout(x_hist, a_hist, a_fut)")
-        if cfg.lam <= 0:
-            raise ValueError("lam must be positive")
-        if cfg.chunk < 1 or cfg.S < 1 or cfg.U < 1:
-            raise ValueError("S, U and chunk must be >= 1")
-        if len(cfg.sigma) != 4 or len(cfg.R) != 4 or len(cfg.Q) != 4:
-            raise ValueError("sigma and R need 4 entries (per motor), Q 4 (blocks)")
-        if cfg.noise_space not in ("wrench", "motor"):
-            raise ValueError("noise_space must be 'wrench' or 'motor'")
+        _check_cfg(cfg)
         self.model = model
         self.cfg = cfg
         nom = load_nominal()

@@ -1,13 +1,10 @@
 """L-23 (D-036 pending): the prober options (thrust gain, drag, motor lag, zero latents), the config
-and checkpoint plumbing, the stage-2-only refit and the action-response check.
+and checkpoint plumbing and the stage-2-only refit (the action-response check is in test_l23_response.py).
 
-The defaults must leave behaviour unchanged, so the first tests pin that. Tests that need the real data
-or the L-07p checkpoints skip when those files are absent. Manifests go to temp dirs.
+The defaults must leave behaviour unchanged, so the first tests pin that. Manifests go to temp dirs.
 """
 
-import json
 import math
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,8 +12,6 @@ from pathlib import Path
 import torch
 
 from latmpc import manifest as mf
-from latmpc.analysis import openloop as ol
-from latmpc.analysis import response as rsp
 from latmpc.config import config_hash, load_yaml, to_dict
 from latmpc.data.gen import DataGenConfig, generate
 from latmpc.models.jepa import JEPA
@@ -27,10 +22,6 @@ from latmpc.train import main as train_main
 
 EXP = Path(__file__).resolve().parents[1]
 CFG = EXP / "configs"
-# The real data and L-07p checkpoint are not committed: set LATMPC_DATA_5K / LATMPC_G1CPU_CKPT to point
-# elsewhere; the defaults are the README's paths under the experiment.
-DATA = Path(os.environ.get("LATMPC_DATA_5K", EXP / "runs" / "data" / "data_5k.h5"))
-CKPT = Path(os.environ.get("LATMPC_G1CPU_CKPT", EXP / "runs" / "train" / "g1cpu-jepa-s0.pt"))
 P2 = dict(thrust_gain=True, drag=True, motor_lag=True)
 P4 = dict(P2, zero_latent_residual=True)
 
@@ -60,35 +51,10 @@ def _randomise(prober, seed=1):
 
 
 class TestDefaultsUnchanged(unittest.TestCase):
-    def test_default_integrate_is_the_plain_step_loop(self):
-        xh, ah, af, s = _inputs()
+    def test_default_prober_has_no_options(self):
         pr = PIProber()
-        _randomise(pr)
-        ref, x = [], xh[:, -1]
-        for k in range(af.shape[1]):
-            x = pr.step(x, af[:, k], s[:, k])
-            ref.append(x)
-        ref = torch.stack(ref, 1)
-        self.assertTrue(torch.equal(pr.integrate(xh[:, -1], af, s), ref))
-        self.assertTrue(torch.equal(pr.integrate(xh[:, -1], af, s, a_hist=ah), ref))
         self.assertEqual(pr.opts(), {})
         self.assertFalse(any(k.startswith(("gain", "drag")) for k in pr.state_dict()))   # same keys as before
-
-    @unittest.skipUnless(CKPT.exists() and DATA.exists(),
-                         f"L-07p checkpoint ({CKPT}) or data ({DATA}) absent; set LATMPC_G1CPU_CKPT / LATMPC_DATA_5K")
-    def test_real_checkpoint_rollout_is_the_plain_step_loop(self):
-        from latmpc.data.dataset import windows
-        m = load_model(CKPT)
-        self.assertEqual(m.name, "jepa")
-        ds = windows(DATA, 10, 20, split="test")
-        xh, ah, af, _ = (torch.stack(t) for t in zip(*[ds[i] for i in range(0, len(ds), max(1, len(ds) // 32))][:32]))
-        with torch.no_grad():
-            s = m.jepa.latents(xh, ah, af)[:, :-1]
-            x, ref = xh[:, -1], []
-            for k in range(af.shape[1]):
-                x = m.prober.step(x, af[:, k], s[:, k])
-                ref.append(x)
-            self.assertTrue(torch.equal(m.rollout(xh, ah, af), torch.stack(ref, 1)))
 
     def test_names(self):
         self.assertEqual(variant_name({}), "jepa")
@@ -237,7 +203,7 @@ class TestConfigAndCheckpoint(unittest.TestCase):
         self.assertTrue(torch.equal(pr.integrate(xh[:, -1], af, s, a_hist=ah), pr2.integrate(xh[:, -1], af, s, a_hist=ah)))
 
 
-class TestRefitAndResponse(unittest.TestCase):
+class TestRefit(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
@@ -322,59 +288,6 @@ class TestRefitAndResponse(unittest.TestCase):
         with self.assertRaises(ValueError):
             train_main(["--config", str(self.d / "p2.yaml"), "--data", str(self.h5), "--jepa-from", str(pred),
                         "--ckpt", str(self.d / "x.pt"), "--manifest", str(self.man)])
-
-    def test_response_ratio_is_one_for_the_true_model_and_report_has_no_verdict(self):
-        class TrueModel:
-            name = "truth"
-
-            def __init__(self, params):
-                self.params, self.n = params, 0
-
-            def rollout(self, xh, ah, af):
-                return rsp.true_rollout_fn(self.params)(xh, ah, af)
-
-        ds, idx, xh, ah, af = rsp.select_windows(self.h5, 40)
-        params = rsp.episode_params(self.h5, ds, idx)
-        nom = load_nominal()
-        self.assertEqual(len(params), len(idx))
-        truth = rsp.truth_responses(params, xh, ah, af, nom.a_min, nom.a_max)
-        got = rsp.model_responses(TrueModel(params), xh, ah, af, nom.a_min, nom.a_max)
-        for k in truth:
-            self.assertGreater(float(truth[k].abs().max()), 0.0, k)
-            torch.testing.assert_close(got[k], truth[k])
-        stats = rsp.ratio_stats(got["collective10"], truth["collective10"], torch.tensor([p.mass for p in params]).numpy())
-        self.assertAlmostEqual(stats["ratio_median"], 1.0, places=6)
-        self.assertEqual(stats["sign_agree"], 1.0)
-
-    def test_response_cli_writes_json_and_md(self):
-        out = self.d / "resp"
-        rsp.main(["--ckpt", "nominal", "--data", str(self.h5), "--n", "60", "--out", str(out)])
-        js = json.loads((out / "response-nominal.json").read_text())
-        self.assertTrue((out / "response-nominal.md").exists())
-        self.assertEqual(set(js["metrics"]), {"collective10", "collective20", "roll5", "roll10"})
-        self.assertIn("all", js["metrics"]["collective10"])
-        text = json.dumps(js).lower()
-        for bad in ('"pass"', '"verdict"', '"passed"'):
-            self.assertNotIn(bad, text)
-        self.assertEqual(sum(1 for r in mf.read_manifest(self.man)), len(mf.read_manifest(self.man)))  # no row written by the CLI
-        self.assertEqual([r["kind"] for r in mf.read_manifest(self.man)].count("eval"), 0)
-        c = js["metrics"]["collective10"]["all"]
-        self.assertTrue(0.3 < c["ratio_median"] < 3.0)          # nominal physics responds to thrust, roughly like the truth
-
-
-class TestOpenloopKeepsVariantsApart(unittest.TestCase):
-    def test_variant_is_its_own_group_and_not_the_g1_jepa_row(self):
-        def entry(model, pos):
-            return ol.Entry(model, "0", "r-" + model, "t", f"{model}.pt", "d.h5", 10,
-                            {"pos_rmse": [pos] * 60, "att_rms_deg": [1.0] * 60})
-        es = [entry("jepa", 13.0), entry("jepa_p2", 2.4), entry("pred", 1.7)]
-        groups = ol.by_model(es)
-        self.assertEqual(list(groups), ["jepa", "pred", "jepa_p2"])
-        self.assertEqual([e.run_id for e in groups["jepa"]], ["r-jepa"])
-        ev = ol.g1_evidence(groups)
-        self.assertEqual(ev["per_seed"][0]["jepa_pos"], 13.0)          # the published-prober row, not the variant
-        self.assertEqual(ev["mean"]["jepa_pos"], 13.0)
-        self.assertNotIn("jepa_p2", json.dumps(ev))
 
 
 if __name__ == "__main__":

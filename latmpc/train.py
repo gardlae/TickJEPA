@@ -461,23 +461,27 @@ def train(cfg: TrainConfig, data: str | Path, *, manifest_path: str | Path = mf.
 
 
 def load_model(ckpt: str | Path, device: str = "cpu"):
-    """Checkpoint path -> DynamicsModel (``"nominal"`` -> NominalPhysics)."""
+    """Checkpoint path -> DynamicsModel (``"nominal"`` -> NominalPhysics, ``"nominal_mhat"`` ->
+    NominalMhatPhysics). A checkpoint's model carries its training ``run_id``."""
     if str(ckpt) == "nominal":
         from latmpc.models.baselines import NominalPhysics
         return NominalPhysics(device=device)
+    if str(ckpt) == "nominal_mhat":
+        from latmpc.models.baselines import NominalMhatPhysics
+        return NominalMhatPhysics(device=device)
     blob = torch.load(ckpt, map_location=device, weights_only=True)  # tensors and plain data only: no code runs on load
     from latmpc.config import from_dict
     cfg = from_dict(TrainConfig, blob["config"])
-    net, prober = build_model(blob["model"], cfg)
+    net, prober = build_model(blob["model"], cfg)      # the config's prober_opts are the checkpoint's
     if blob["model"] == "jepa":
-        opts = blob.get("prober_opts") or {}
-        if opts:
-            prober = PIProber(**check_prober_opts(opts))
         net.load_state_dict(blob["state"]["jepa"])
         prober.load_state_dict(blob["state"]["prober"])
-        return JEPAModel(net.to(device), prober.to(device))
-    net.load_state_dict(blob["state"]["pred"])
-    return net.to(device).eval()
+        m = JEPAModel(net.to(device), prober.to(device))
+    else:
+        net.load_state_dict(blob["state"]["pred"])
+        m = net.to(device).eval()
+    m.run_id = blob.get("run_id", "")
+    return m
 
 
 def main(argv: Sequence[str] | None = None) -> int:

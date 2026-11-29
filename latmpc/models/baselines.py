@@ -83,7 +83,7 @@ from typing import Callable, Iterable
 import torch
 from torch import Tensor, nn
 
-from latmpc.models.jepa import A_MID, ACT_DIM, STATE_DIM, lr_at
+from latmpc.models.jepa import A_MID, ACT_DIM, STATE_DIM, _fit, lr_at
 from latmpc.plan.mppi import ExactQuadModel
 from latmpc.sim.quad import G, QuadParams, QuadSim, load_nominal
 from latmpc.utils import mat_to_vec9, so3_exp, so3_log, vec9_to_mat
@@ -211,34 +211,12 @@ def fit_predictive(model: PredictiveGRU, batches: Iterable, steps: int, *, peak_
     L-20a resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
     restored when present; ``step``, ``stopped`` and, after an early stop, ``opt`` written back) and
     ``stop(step)`` work as in :func:`latmpc.models.jepa.fit_jepa`."""
-    if stop is not None and state is None:
-        raise ValueError("stop needs a state dict")
-    opt = torch.optim.Adam(model.parameters(), lr=0.0, weight_decay=weight_decay)
-    if state is not None and state.get("opt") is not None:
-        opt.load_state_dict(state["opt"])
     total = steps if total is None else total
-    hist, step = [], int(start_step)
     model.train()
-    while step < steps:
-        for xb in batches:
-            if step >= steps:
-                break
-            for g in opt.param_groups:
-                g["lr"] = lr_at(step + 1, peak_lr, final_lr, warmup, total)
-            out = model.loss(*xb)
-            opt.zero_grad()
-            out["loss"].backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
-            opt.step()
-            hist.append(float(out["loss"].detach()))
-            step += 1
-            if stop is not None and step < steps and stop(step):
-                state.update(step=step, stopped=True, opt=opt.state_dict())
-                model.eval()
-                return hist
+    hist = _fit(list(model.parameters()), lambda xb: model.loss(*xb)["loss"], batches, steps, lr=0.0,
+                weight_decay=weight_decay, clip=clip, start_step=start_step, state=state, stop=stop,
+                lr_of=lambda k: lr_at(k, peak_lr, final_lr, warmup, total))
     model.eval()
-    if state is not None:
-        state.update(step=step, stopped=False)
     return hist
 
 

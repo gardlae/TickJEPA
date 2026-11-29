@@ -1,6 +1,6 @@
 """Build the latmpc_cpp pybind11 module (L-10fa, L-10fb) without CUDA.
 
-    cd experiments/latent-mpc/cpp && python3 setup.py build_ext --inplace
+    cd cpp && python3 setup.py build_ext --inplace
 
 puts ``latmpc_cpp*.so`` next to this file, where ``latmpc/plan/cpp.py`` looks for it.
 Needs a C++17 compiler and ``pip install pybind11``. No -ffast-math: the parity tests need IEEE order.

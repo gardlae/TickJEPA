@@ -16,8 +16,7 @@ import unittest
 import numpy as np
 import torch
 
-from latmpc.plan import (MPPI, Anytime, ExactQuadModel, Feedback, Fixed, MPPIConfig, PlanInfo,
-                         Table)
+from latmpc.plan import MPPI, Anytime, ExactQuadModel, Fixed, MPPIConfig, PlanInfo
 from latmpc.sim import QuadSim, load_nominal
 from latmpc.sim.quad import G
 

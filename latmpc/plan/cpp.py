@@ -25,7 +25,7 @@ the input dtype. CPU only (``device="cpu"``); ``use_cuda_graphs`` and ``fast_ste
 effect (the C++ step has no host-side staging to save). PlanInfo.t_start/t_end are ``time.perf_counter()``.
 
 Finding the module: a normal import first, then ``cpp/`` (``setup.py build_ext --inplace``) and
-``cpp/build/`` (CMake) under ``experiments/latent-mpc``. ``latmpc_cpp`` is None when it is not built, or
+``cpp/build/`` (CMake) under the package root. ``latmpc_cpp`` is None when it is not built, or
 when it is stale: its ``SOURCE_HASH`` differs from the hash of the checkout's ``cpp/src`` and
 ``cpp/include`` (``cpp/source_hash.py``); ``UNAVAILABLE_REASON`` then says why (with a warning).
 """
@@ -45,7 +45,7 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from latmpc.plan.mppi import MPPI, ExactQuadModel, MPPIConfig, PlanInfo, draw_noise
+from latmpc.plan.mppi import MPPI, ExactQuadModel, MPPIConfig, PlanInfo, _check_cfg, draw_noise
 from latmpc.plan.sched import BudgetPolicy, Fixed
 from latmpc.sim.quad import load_nominal
 
@@ -78,7 +78,7 @@ def _import_cpp():
         try:
             mod = importlib.import_module("latmpc_cpp")
         except ImportError:
-            UNAVAILABLE_REASON = "latmpc_cpp not built (see experiments/latent-mpc/cpp/README.md)"
+            UNAVAILABLE_REASON = "latmpc_cpp not built (see cpp/README.md)"
             return None
     want = checkout_source_hash()
     got = getattr(mod, "SOURCE_HASH", None)
@@ -136,14 +136,7 @@ class CppMPPI:
             raise ImportError(UNAVAILABLE_REASON or "latmpc_cpp is not available")
         if torch.device(device).type != "cpu":
             raise ValueError("CppMPPI runs on the CPU (the CUDA path is L-10g)")
-        if cfg.lam <= 0:
-            raise ValueError("lam must be positive")
-        if cfg.chunk < 1 or cfg.S < 1 or cfg.U < 1:
-            raise ValueError("S, U and chunk must be >= 1")
-        if len(cfg.sigma) != 4 or len(cfg.R) != 4 or len(cfg.Q) != 4:
-            raise ValueError("sigma and R need 4 entries (per motor), Q 4 (blocks)")
-        if cfg.noise_space not in ("wrench", "motor"):
-            raise ValueError("noise_space must be 'wrench' or 'motor'")
+        _check_cfg(cfg)
         self.model = model
         self.cfg = cfg
         self.device = torch.device("cpu")

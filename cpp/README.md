@@ -13,22 +13,22 @@ The module records `SOURCE_HASH` (`source_hash.py`: sha256 of `src/*.cpp` and `i
 wrapper treats a module whose hash differs from the checkout as unavailable (warning; tests skip with the
 reason), so rebuild after editing the sources.
 
-## Build (CPU, no CUDA)
+## Build (CPU, no CUDA; from the package root)
 
     pip install pybind11
-    cd experiments/latent-mpc/cpp && python3 setup.py build_ext --inplace
+    cd cpp && python3 setup.py build_ext --inplace
 
 or with CMake (module in `cpp/build/`):
 
-    cmake -S experiments/latent-mpc/cpp -B experiments/latent-mpc/cpp/build \
+    cmake -S cpp -B cpp/build \
           -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)"
-    cmake --build experiments/latent-mpc/cpp/build -j
+    cmake --build cpp/build -j
 
 `latmpc/plan/cpp.py` finds the module in either place. Build outputs are git-ignored.
 
 ## Test
 
-    cd experiments/latent-mpc && python3 -m unittest tests.test_cpp_planner -v
+    python3 -m unittest tests.test_cpp_planner -v
 
 The tests skip (unittest skip) when the module is not built.
 

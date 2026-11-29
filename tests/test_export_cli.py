@@ -1,6 +1,6 @@
 """L-20b: ONNX export CLI from a checkpoint, calibration CLI from an HDF5 file, committed artefacts.
 
-Uses the committed g1cpu-jepa-s0 checkpoint (100 kB) for one small U and a tiny synthetic HDF5
+Uses the shipped g1long-jepa_p2-s0 checkpoint (219 kB) for one small U and a tiny synthetic HDF5
 written here (no data generation), so the suite gains only a few seconds.
 """
 
@@ -19,8 +19,7 @@ except Exception:  # noqa: BLE001
     HAVE_ONNX = False
 
 ROOT = Path(__file__).resolve().parents[1]
-CKPT = ROOT / "weights" / "ckpt" / "g1cpu-jepa-s0.pt"
-CKPT_P2 = ROOT / "weights" / "ckpt" / "g1cpu-jepa_p2-s0.pt"
+CKPT = ROOT / "weights" / "ckpt" / "g1long-jepa_p2-s0.pt"     # the one checkpoint the release ships
 MB = 1e6
 ONNX_DIR, CALIB_DIR = ROOT / "weights" / "onnx", ROOT / "weights" / "calib"
 # Inside the research repository these weights are tracked, so a missing file must fail, not skip (tests/_release.py
@@ -55,9 +54,9 @@ class TestExportCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             rc = onnx_export.main(["--ckpt", str(CKPT), "--U", "3", "--out-dir", d])
             self.assertEqual(rc, 0)
-            p = Path(d) / "g1cpu-jepa-s0_U3.onnx"
+            p = Path(d) / "g1long-jepa_p2-s0_U3.onnx"
             self.assertTrue(p.is_file())
-            from latmpc.export import check_parity
+            from latmpc.export.onnx_export import check_parity
             from latmpc.train import load_model
             self.assertLess(check_parity(load_model(CKPT), p, S=4, U=3), 1e-4)
             # tol 0 can never pass (err < 0 is false): nonzero exit, and the existing file
@@ -68,14 +67,14 @@ class TestExportCli(unittest.TestCase):
             self.assertEqual(p.read_bytes(), before)
             self.assertNotEqual(onnx_export.main(["--ckpt", str(CKPT), "--U", "3", "--out-dir", d,
                                                   "--name", "t", "--tol", "0"]), 0)
-            self.assertEqual(sorted(f.name for f in Path(d).iterdir()), ["g1cpu-jepa-s0_U3.onnx"])
+            self.assertEqual(sorted(f.name for f in Path(d).iterdir()), ["g1long-jepa_p2-s0_U3.onnx"])
 
-    @unittest.skipUnless(IN_REPO or CKPT_P2.is_file(), _absent(CKPT_P2))
+    @unittest.skipUnless(IN_REPO or CKPT.is_file(), _absent(CKPT))
     def test_exports_a_hist_prober(self):
         # L-39 lifted L-20b's refusal: a P2 checkpoint (prober needs a_hist) now exports
         from latmpc.export import onnx_export
         with tempfile.TemporaryDirectory() as d:
-            rows = onnx_export.export_checkpoint(CKPT_P2, [3], d)
+            rows = onnx_export.export_checkpoint(CKPT, [3], d)
             self.assertLess(rows[0]["max_abs_err"], 1e-4)
             self.assertEqual(rows[0]["prober_opts"], ["drag", "motor_lag", "thrust_gain"])
 

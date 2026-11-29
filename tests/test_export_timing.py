@@ -8,8 +8,8 @@ from pathlib import Path
 import torch
 
 from latmpc.manifest import COLUMNS, read_manifest
-from latmpc.timing import TRACE_COLUMNS, parse_line, record_grid
-from latmpc.timing.tegrastats import PowerSampler, integrate_energy
+from latmpc.timing.recorder import TRACE_COLUMNS, record_grid
+from latmpc.timing.tegrastats import PowerSampler, integrate_energy, parse_line
 
 try:
     import onnx  # noqa: F401
@@ -71,7 +71,7 @@ class TestTegrastats(unittest.TestCase):
 @unittest.skipUnless(HAVE_ONNX, "onnx/onnxruntime not installed")
 class TestOnnx(unittest.TestCase):
     def test_parity_dynamic_batch(self):
-        from latmpc.export import check_parity, export_rollout
+        from latmpc.export.onnx_export import check_parity, export_rollout
         from latmpc.models import JEPAModel
         torch.manual_seed(0)
         m = JEPAModel()
@@ -84,7 +84,7 @@ class TestOnnx(unittest.TestCase):
             for S in (1, 7, 64):                # batch is dynamic
                 err = check_parity(m, path, S=S, tol=1e-4)
                 self.assertLess(err, 1e-4)
-            from latmpc.export import OrtRollout
+            from latmpc.export.onnx_export import OrtRollout
             from latmpc.timing.recorder import make_inputs
             out = OrtRollout(path, 12).rollout(*make_inputs(5, 12))
             self.assertEqual(tuple(out.shape), (5, 12, 18))
@@ -100,7 +100,7 @@ class TestOnnx(unittest.TestCase):
         OMP_NUM_THREADS; timing rows record it in notes and in the config hash (onnxruntime only)."""
         import os
         from unittest import mock
-        from latmpc.export import OrtRollout, export_rollout
+        from latmpc.export.onnx_export import OrtRollout, export_rollout
         from latmpc.export.onnx_export import ort_threads
         from latmpc.models import JEPAModel
         with mock.patch.dict(os.environ, {"OMP_NUM_THREADS": "2"}):

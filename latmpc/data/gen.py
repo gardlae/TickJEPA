@@ -122,7 +122,7 @@ from latmpc.ctrl.geometric import GeoGains, GeometricController
 from latmpc.plan.mppi import MPPI, ExactQuadModel, MPPIConfig
 from latmpc.sim.quad import DEFAULT_RANGES, G, QuadParams, QuadSim, load_nominal
 from latmpc.sim.refgen import DEFAULT_KERNELS, gp_reference
-from latmpc.utils import mat_to_vec9, orthonormalise, so3_exp, vec9_to_mat
+from latmpc.utils import derive_seed, mat_to_vec9, orthonormalise, so3_exp, vec9_to_mat
 
 GENERATOR_VERSION = "L-04.2"
 EXPERIMENT_DIR = mf.EXPERIMENT_DIR
@@ -161,7 +161,7 @@ class DataGenConfig(BaseConfig):
     dt_sim: float = 1e-3             # plant RK4 step (DESIGN §1)
     ctrl_dt: float = 0.01            # [assume] geometric control period (100 Hz)
     p_mppi: float = 0.3              # DESIGN §5.4
-    platform: str = "configs/platform_nominal.yaml"   # relative to experiments/latent-mpc
+    platform: str = "configs/platform_nominal.yaml"   # relative to the package root
     ranges: dict = dataclasses.field(default_factory=_default_ranges)    # Table I
     kernels: dict = dataclasses.field(default_factory=_default_kernels)  # refgen defaults
     x0_pos: float = 0.3              # [assume] m, uniform +-
@@ -202,11 +202,6 @@ class DataGenConfig(BaseConfig):
 
 
 # --------------------------------------------------------------------------- helpers
-
-
-def derive_seed(*keys: int) -> int:
-    """Deterministic 32-bit seed from integer keys (numpy SeedSequence)."""
-    return int(np.random.SeedSequence([int(k) for k in keys]).generate_state(1, np.uint32)[0])
 
 
 def _rng(*keys: int) -> np.random.Generator:
@@ -465,6 +460,8 @@ def generate(cfg: DataGenConfig, out_path: str | Path | None = None, *,
     si, sn = shard if shard is not None else (0, 1)
     if sn < 1 or not 0 <= si < sn:
         raise ValueError(f"bad shard {shard}")
+    if si >= cfg.n_episodes:   # no k < n_episodes has k % sn == si
+        raise ValueError(f"shard {si}/{sn} has no episodes (n_episodes={cfg.n_episodes})")
     stag = f"-s{si}of{sn}" if shard is not None else ""
     out = (Path(out_path) if out_path is not None
            else DEFAULT_OUT_DIR / f"{cfg.name}-{chash}{stag}-{run_id}.h5")

@@ -93,7 +93,7 @@ class TestTraceAndClocks(unittest.TestCase):
         self.assertTrue(np.array_equal(back2.latency_s, lat) and back2.S is None)
 
     def test_constant_quantile_replay_match_trace(self):
-        lat = inject.lognormal(500, 0.006, 0.012, seed=3).latency_s
+        lat = np.random.default_rng(3).lognormal(np.log(0.006), 0.4, 500)
         tr = ck.Trace(lat)
         self.assertEqual(ck.ConstantClock(tr).plan_latency(None, 7), float(lat.mean()))
         self.assertEqual(ck.QuantileClock(tr).plan_latency(0.5, 0), float(np.quantile(lat, 0.95)))
@@ -162,12 +162,7 @@ class TestMetrics(unittest.TestCase):
 
 
 class TestInject(unittest.TestCase):
-    def test_distribution_targets(self):
-        for gen in (inject.lognormal, inject.gamma):
-            tr = gen(60000, 0.006, 0.012, seed=1)
-            s = tr.stats()
-            self.assertAlmostEqual(s["mean"] / 0.006, 1.0, delta=0.03, msg=gen.__name__)
-            self.assertAlmostEqual(s["p95"] / 0.012, 1.0, delta=0.04, msg=gen.__name__)
+    def test_constant(self):
         c = inject.constant(5, 0.004)
         self.assertTrue((c.latency_s == 0.004).all())
 
@@ -180,12 +175,6 @@ class TestInject(unittest.TestCase):
         # changing the bad level does not move the miss pattern (separate streams)
         d = inject.bursty(500, 0.2, 4, bad_s=0.05, seed=5).latency_s
         self.assertTrue(np.array_equal(a > 0.01, d > 0.01))
-
-    def test_spikes(self):
-        tr = inject.periodic_spikes(1000, 0.004, 0.03, period=10, width=2, phase=3)
-        miss = tr.latency_s > 0.01
-        self.assertAlmostEqual(miss.mean(), 0.2)
-        self.assertEqual(list(np.flatnonzero(miss)[:4]), [3, 4, 13, 14])
 
     def test_envelope_targets(self):
         for lam, m, run in ((2.0, 0.2, 4.0), (3.0, 0.1, 8.0), (1.5, 0.3, 2.0), (0.8, 0.02, 2.0)):
@@ -228,16 +217,6 @@ class TestLoopTrace(unittest.TestCase):
                 fh.write("latency_s,S,U,what\n0.004,128,20,rollout\n0.006,128,20,plan\n")
             with self.assertRaises(ValueError):
                 ck.read_trace(f)
-
-    def test_feedback_sees_charged_not_host_latency(self):
-        """REPLAY of a slow device trace (30 ms/call): a Feedback policy must react to the
-        trace, not to this host's compute time (L-12 finding, fixed in loop._observe)."""
-        from latmpc.plan.sched import Feedback
-        S0 = int(CFG.S)
-        fb = Feedback(target_p95=0.008, window=8, S_min=8, S_max=S0, U=int(CFG.U), S0=S0)
-        r = run(ck.ReplayClock(ck.Trace(np.full(9, 0.030))), policy=fb)
-        self.assertTrue(r.metrics["finite"])
-        self.assertLess(fb.S, S0)   # it cut S: it saw 30 ms, not the host's few ms
 
     def test_zero_latency_equals_ideal(self):
         for miss in ("shift", "hold"):

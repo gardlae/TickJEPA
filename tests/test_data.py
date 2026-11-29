@@ -260,6 +260,12 @@ class TestL04b(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gen.parse_shard(bad)
 
+    def test_empty_shard_is_refused_before_any_file(self):
+        out = self.tmp / "empty.h5"
+        with self.assertRaisesRegex(ValueError, "no episodes"):
+            generate(tiny_cfg(n_episodes=3), out, manifest_path=self.man, shard=(3, 5))
+        self.assertFalse(out.exists())
+
     def test_shards_cover_and_each_has_own_files_and_row(self):
         keys = []
         for i, p in enumerate(self.shards):
@@ -377,11 +383,8 @@ class TestL04b(unittest.TestCase):
         self.assertEqual(c5.mppi_expert, "true_params")
         self.assertTrue(c5.inertia_triangle)
         self.assertEqual((c5.mppi.noise_space, c5.mppi.lam, c5.mppi.cost_norm), ("motor", 100.0, False))
-        for name in ("data_5k", "data_smoke2"):
-            c = load_yaml(root / f"{name}.yaml", DataGenConfig)
-            for ax in "xyz":
-                self.assertEqual([tuple(k) for k in c.kernels[ax]],
-                                 [tuple(k) for k in CALIBRATED_KERNELS[ax]], f"{name}/{ax}")
+        for ax in "xyz":
+            self.assertEqual([tuple(k) for k in c5.kernels[ax]], [tuple(k) for k in CALIBRATED_KERNELS[ax]], ax)
         old = load_yaml(root / "data_smoke.yaml", DataGenConfig)       # old dataset's meaning
         self.assertEqual((old.mppi.noise_space, old.mppi.cost_norm, old.mppi.U, old.mppi.lam),
                          ("motor", False, 20, 100.0))   # the Nov 6 L-04 smoke run predates wrench noise (L-12)

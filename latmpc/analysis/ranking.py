@@ -26,7 +26,6 @@ Crashed episodes are not removed here: their RMSE (often tens of metres) enters 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import math
 from dataclasses import replace
@@ -35,7 +34,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from latmpc.analysis.envelope import _f, _jsonable, _n, load_episode_rows
+from latmpc.analysis.envelope import _f, _jsonable, _n, _read, load_episode_rows
 
 REFERENCE_CLOCK = "LIVE"
 PROXY_ORDER = ("CONSTANT", "QUANTILE", "REPLAY")   # report order; other clocks follow, sorted
@@ -53,12 +52,7 @@ DEFAULT_RESULTS = Path(__file__).resolve().parents[2] / "results"
 
 # --------------------------------------------------------------------------- shared IO
 
-def read_raw(source) -> list[dict]:
-    """Manifest path or iterable of row dicts -> list of dicts (the file is opened read-only)."""
-    if isinstance(source, (str, Path)):
-        with open(source, newline="", encoding="utf-8") as fh:
-            return [dict(r) for r in csv.DictReader(fh)]
-    return [dict(r) for r in source]
+read_raw = _read   # manifest path or iterable of row dicts -> list of dicts (the file is opened read-only)
 
 
 def write_report(out, name: str, rep: dict, md: str, manifest=None) -> dict:

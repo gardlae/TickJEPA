@@ -281,36 +281,55 @@ def fit_jepa(model: JEPA, batches: Iterable, steps: int, *, peak_lr: float = 5e-
     loop early, in which case the optimiser and generator states are written back. ``stop(step)``
     is asked after each completed step before the last; it needs ``state``. The history returned
     covers only the steps run in this call."""
+    gen = None if seed is None else torch.Generator().manual_seed(int(seed))
+    if gen is not None and state is not None and state.get("opt") is not None and state.get("gen") is not None:
+        gen.set_state(state["gen"])
+
+    def loss_of(xb):
+        out = model.loss(*xb, generator=gen)
+        if parts is not None:
+            parts.setdefault("pred", []).append(float(out["pred"].detach()))
+            parts.setdefault("sigreg", []).append(float(out["sigreg"].detach()))
+        return out["loss"]
+
+    total = steps if total is None else total
+    model.train()
+    hist = _fit(list(model.parameters()), loss_of, batches, steps, lr=0.0, weight_decay=weight_decay,
+                clip=clip, start_step=start_step, state=state, stop=stop,
+                lr_of=lambda k: lr_at(k, peak_lr, final_lr, warmup, total))
+    if state is not None and state["stopped"]:
+        state["gen"] = None if gen is None else gen.get_state()
+    return hist
+
+
+def _fit(params: list, loss_of: Callable, batches: Iterable, steps: int, *, lr: float, weight_decay: float,
+         clip: float, start_step: int, state: dict | None, stop: Callable[[int], bool] | None,
+         lr_of: Callable[[int], float] | None = None) -> list[float]:
+    """The Adam loop of ``fit_jepa``, ``fit_predictive`` and ``fit_prober``: ``loss_of(batch)`` per step,
+    gradients of ``params`` clipped to ``clip``; ``lr_of(step + 1)``, if given, sets the learning rate
+    before each step. ``start_step``, ``state`` and ``stop`` as in :func:`fit_jepa` (``opt`` only)."""
     if stop is not None and state is None:
         raise ValueError("stop needs a state dict")
-    gen = None if seed is None else torch.Generator().manual_seed(int(seed))
-    opt = torch.optim.Adam(model.parameters(), lr=0.0, weight_decay=weight_decay)
+    opt = torch.optim.Adam(params, lr=lr, weight_decay=weight_decay)
     if state is not None and state.get("opt") is not None:
         opt.load_state_dict(state["opt"])
-        if gen is not None and state.get("gen") is not None:
-            gen.set_state(state["gen"])
-    total = steps if total is None else total
     hist, step = [], int(start_step)
-    model.train()
     while step < steps:
         for xb in batches:
             if step >= steps:
                 break
-            for g in opt.param_groups:
-                g["lr"] = lr_at(step + 1, peak_lr, final_lr, warmup, total)
-            out = model.loss(*xb, generator=gen)
+            if lr_of is not None:
+                for g in opt.param_groups:
+                    g["lr"] = lr_of(step + 1)
+            loss = loss_of(xb)
             opt.zero_grad()
-            out["loss"].backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(params, clip)
             opt.step()
-            hist.append(float(out["loss"].detach()))
-            if parts is not None:
-                parts.setdefault("pred", []).append(float(out["pred"].detach()))
-                parts.setdefault("sigreg", []).append(float(out["sigreg"].detach()))
+            hist.append(float(loss.detach()))
             step += 1
             if stop is not None and step < steps and stop(step):
-                state.update(step=step, stopped=True, opt=opt.state_dict(),
-                             gen=None if gen is None else gen.get_state())
+                state.update(step=step, stopped=True, opt=opt.state_dict())
                 return hist
     if state is not None:
         state.update(step=step, stopped=False)

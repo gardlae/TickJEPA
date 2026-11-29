@@ -1,4 +1,4 @@
-"""Fused rollout + MPPI cost as one ONNX graph, and a separate weighting graph (L-08c, D-026 a option 3).
+"""Fused rollout + MPPI cost as one ONNX graph (L-08c, D-026 a option 3).
 
 Fused cost graph (``<name>_cost_U<U>.onnx``)
     inputs  ``x_hist (1,10,18)``, ``a_hist (1,10,4)``, ``a_fut (S,U,4)``, ``x_ref (U,18)``, ``a_ref (U,4)``,
@@ -10,14 +10,6 @@ Fused cost graph (``<name>_cost_U<U>.onnx``)
     Constants are graph INPUTS, not baked: Q, R and the mixer can change without a re-export. ``MT`` is the
     transposed X mixer M^T in ``noise_space="wrench"``; in ``"motor"`` space pass the identity
     (``da @ I == da`` exactly for finite values), so one file serves both noise spaces.
-
-Weighting graph (``mppi_weighting[_nonorm].onnx``)
-    inputs ``costs (S,)``, ``a_done (S,U,4)``, ``lam (1,)``; outputs ``u (U,4)`` (the weighted mean) and
-    ``stats (3,)`` = [c_min, c_mean over the finite costs, n_finite]. ``S`` and ``U`` are dynamic.
-    The reference planner's formula (``MPPI.plan``): non-finite costs -> inf, c_min, with ``cost_norm``
-    lam *= unbiased std of the finite costs (when > 0 and n_finite > 1), w = softmax(-(c - c_min)/lam).
-    ``cost_norm`` is baked (two files). All-non-finite costs give c_min = inf: the caller raises, as the
-    reference does. Anytime: call the fused cost graph per chunk, concatenate, weight once.
 
 Engine protocol used by :class:`latmpc.plan.mppi.MPPI` (opt-in): a model object with
 ``rollout_cost(x_hist, a_hist, a_fut, x_ref, a_ref, q, r, MT) -> (S,)`` (``MT`` None in motor space)
@@ -38,13 +30,11 @@ import torch
 from torch import Tensor, nn
 
 from latmpc.export.onnx_export import (ACT_DIM, OPSET, STATE_DIM, ExportWrapper, OrtRollout,
-                                       _affinity, make_session, sample_inputs)
+                                       _np32, _OrtSession, make_session, sample_inputs)
 from latmpc.plan.mppi import trajectory_cost
 
 COST_INPUTS = ("x_hist", "a_hist", "a_fut", "x_ref", "a_ref", "q", "r", "MT")
 COST_OUTPUTS = ("cost",)
-WEIGHT_INPUTS = ("costs", "a_done", "lam")
-WEIGHT_OUTPUTS = ("u", "stats")
 
 
 class FusedCostWrapper(nn.Module):
@@ -62,37 +52,8 @@ class FusedCostWrapper(nn.Module):
         return trajectory_cost(X, a_fut, x_ref, a_ref, q, r, MT)
 
 
-class WeightingWrapper(nn.Module):
-    """MPPI weighting (module docstring) without host syncs; ``cost_norm`` fixed at construction."""
-
-    def __init__(self, cost_norm: bool = True):
-        super().__init__()
-        self.cost_norm = bool(cost_norm)
-
-    def forward(self, costs: Tensor, a_done: Tensor, lam: Tensor):
-        finite = torch.isfinite(costs)
-        c = torch.where(finite, costs, torch.full_like(costs, float("inf")))
-        c_min = c.min()
-        nf = finite.to(costs.dtype).sum()
-        zero = torch.zeros_like(c)
-        mean = torch.where(finite, c, zero).sum() / nf
-        lam = lam.reshape(())
-        if self.cost_norm:
-            d = torch.where(finite, c - mean, zero)
-            var = (d * d).sum() / torch.clamp(nf - 1.0, min=1.0)
-            sp = var.sqrt()
-            lam = torch.where((nf > 1.0) & (sp > 0.0), lam * sp, lam)
-        w = torch.softmax(-(c - c_min) / lam, dim=0)
-        u = (w[:, None, None] * a_done).sum(0)
-        return u, torch.stack((c_min, mean, nf))
-
-
 def fused_path(out_dir: str | Path, name: str, U: int) -> Path:
     return Path(out_dir) / f"{name}_cost_U{int(U)}.onnx"
-
-
-def weighting_path(out_dir: str | Path, cost_norm: bool = True) -> Path:
-    return Path(out_dir) / ("mppi_weighting.onnx" if cost_norm else "mppi_weighting_nonorm.onnx")
 
 
 def mixer_T(noise_space: str = "wrench", dtype=torch.float32) -> Tensor:
@@ -137,41 +98,6 @@ def export_fused_cost(model, U: int, out_dir: str | Path, *, name: str | None = 
             wrap, ex, str(path), input_names=list(COST_INPUTS), output_names=list(COST_OUTPUTS),
             opset_version=opset, dynamo=False, dynamic_axes={"a_fut": {0: "S"}, "cost": {0: "S"}})
     return path
-
-
-def export_weighting(out_dir: str | Path, cost_norm: bool = True, opset: int = OPSET) -> Path:
-    path = weighting_path(out_dir, cost_norm)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    g = torch.Generator().manual_seed(0)
-    ex = (torch.rand(8, generator=g), torch.randn(8, 5, ACT_DIM, generator=g), torch.tensor([1e-4]))
-    with torch.no_grad():
-        torch.onnx.export(
-            WeightingWrapper(cost_norm), ex, str(path), input_names=list(WEIGHT_INPUTS),
-            output_names=list(WEIGHT_OUTPUTS), opset_version=opset, dynamo=False,
-            dynamic_axes={"costs": {0: "S"}, "a_done": {0: "S", 1: "U"}, "u": {0: "U"}})
-    return path
-
-
-def _np32(t) -> np.ndarray:
-    return (t.detach().cpu().numpy() if isinstance(t, Tensor) else np.asarray(t)).astype(np.float32, copy=False)
-
-
-class _OrtSession:
-    """A make_session session rebuilt once when the calling thread's CPU mask changed (as OrtRollout)."""
-
-    def __init__(self, path, providers):
-        self._req, self.path = tuple(providers), str(path)
-        self.sess = make_session(path, self._req)
-        self.providers = list(self.sess.get_providers())
-        self.threads = self.sess.ort_threads
-        self._aff, self.rebuilds = _affinity(), 0
-
-    def run(self, feeds: dict):
-        aff = _affinity()
-        if aff != self._aff:
-            self.sess = make_session(self.path, self._req, self.threads)
-            self._aff, self.rebuilds = aff, self.rebuilds + 1
-        return self.sess.run(None, feeds)
 
 
 class OrtFusedCost:
@@ -219,19 +145,6 @@ class OrtFusedCost:
         return {}
 
 
-class OrtWeighting:
-    """onnxruntime runner of the weighting graph: ``weigh(costs, a_done, lam) -> (u (U,4), stats (3,))``."""
-
-    def __init__(self, path: str | Path, providers=("CPUExecutionProvider",)):
-        self._s = _OrtSession(path, providers)
-        self.path, self.providers = str(path), self._s.providers
-
-    def weigh(self, costs, a_done, lam: float):
-        u, st = self._s.run({"costs": _np32(costs), "a_done": _np32(a_done),
-                             "lam": np.asarray([lam], dtype=np.float32)})
-        return torch.from_numpy(u), torch.from_numpy(st)
-
-
 def check_fused_parity(model, path: str | Path, S: int = 8, U: int | None = None, seed: int = 0,
                        tol: float = 1e-5, noise_space: str = "wrench") -> float:
     """Max relative error (|d| / max(1, |c|)) of the torch float32 fused cost vs onnxruntime CPU;
@@ -247,47 +160,3 @@ def check_fused_parity(model, path: str | Path, S: int = 8, U: int | None = None
     if not err < tol:
         raise AssertionError(f"fused cost parity failed: max rel err {err:.3e} >= {tol:.1e}")
     return err
-
-
-def export_fused_checkpoint(ckpt: str | Path, Us, out_dir: str | Path, *, name: str | None = None,
-                            tol: float = 1e-5, S: int = 8, seed: int = 0) -> list[dict]:
-    """Load ``ckpt`` (``latmpc.train.load_model``), export ``<name>_cost_U<U>.onnx`` per U plus both
-    weighting graphs, and check fused parity in both noise spaces (raises ``AssertionError``)."""
-    from latmpc.train import load_model
-    model = load_model(ckpt)
-    name = name or Path(ckpt).stem
-    rows = []
-    for U in Us:
-        p = export_fused_cost(model, int(U), out_dir, name=name)
-        err = max(check_fused_parity(model, p, S=S, U=int(U), seed=seed, tol=tol, noise_space=ns)
-                  for ns in ("wrench", "motor"))
-        rows.append({"U": int(U), "path": str(p), "max_rel_err": err})
-    for cn in (True, False):
-        rows.append({"U": None, "path": str(export_weighting(out_dir, cn)), "max_rel_err": None})
-    return rows
-
-
-def main(argv=None) -> int:
-    """``python3 -m latmpc.export.fused --ckpt weights/ckpt/<f>.pt --U 15 --out-dir weights/onnx``."""
-    import argparse
-    ap = argparse.ArgumentParser(description="Export the fused rollout + MPPI cost graph (L-08c).")
-    ap.add_argument("--ckpt", required=True)
-    ap.add_argument("--U", type=int, nargs="+", default=[10, 15, 20])
-    ap.add_argument("--out-dir", default="weights/onnx")
-    ap.add_argument("--name", default=None)
-    ap.add_argument("--tol", type=float, default=1e-5)
-    a = ap.parse_args(argv)
-    try:
-        rows = export_fused_checkpoint(a.ckpt, a.U, a.out_dir, name=a.name, tol=a.tol)
-    except (AssertionError, RuntimeError) as e:
-        print(f"fused: FAIL: {e}")
-        return 1
-    for r in rows:
-        err = "" if r["max_rel_err"] is None else f" max_rel_err={r['max_rel_err']:.3e}"
-        u = "" if r["U"] is None else f" U={r['U']}"
-        print(f"fused: {r['path']}{u}{err}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -33,6 +33,8 @@ from typing import Mapping
 
 import numpy as np
 
+from latmpc.manifest import parse_notes
+
 RULE = "L-37"
 POS_ERR_M = 5.0
 TILT_DEG = 60.0
@@ -95,9 +97,9 @@ def _num(v):
     return f if math.isfinite(f) else None
 
 
-def check_log(path) -> tuple[bool | None, str]:
-    """``(crashed, why)`` from a per-tick log (``pos_err``, and ``tilt_deg`` where logged);
-    ``(None, why)`` when there is no log to judge. A missing or non-finite value is a crash."""
+def check_log(path, max_pos_err: float = POS_ERR_M, max_tilt_deg: float = TILT_DEG) -> tuple[bool | None, str]:
+    """``(crashed, why)`` from a per-tick log (``pos_err``, and ``tilt_deg`` where logged), strict ``>`` at
+    each threshold; ``(None, why)`` when there is no log to judge. A missing or non-finite value is a crash."""
     if path is None:
         return None, "no trace_path"
     path = Path(path)
@@ -114,25 +116,16 @@ def check_log(path) -> tuple[bool | None, str]:
             v = _num(row.get("pos_err"))
             if v is None:
                 return True, f"non-finite pos_err at tick {i}"
-            if v > POS_ERR_M:
-                return True, f"pos_err {v:.2f} m > {POS_ERR_M:g} m at tick {i}"
+            if v > max_pos_err:
+                return True, f"pos_err {v:.2f} m > {max_pos_err:g} m at tick {i}"
             if has_tilt:
                 tl = _num(row.get("tilt_deg"))
                 if tl is None:
                     return True, f"non-finite tilt_deg at tick {i}"
-                if tl > TILT_DEG:
-                    return True, f"tilt {tl:.1f} deg > {TILT_DEG:g} deg at tick {i}"
+                if tl > max_tilt_deg:
+                    return True, f"tilt {tl:.1f} deg > {max_tilt_deg:g} deg at tick {i}"
             worst = max(worst, v)
     return False, f"max pos_err {worst:.3g} m" + ("" if has_tilt else " (no tilt_deg column: tilt not checked)")
-
-
-def _notes(r: Mapping) -> dict:
-    out = {}
-    for seg in (r.get("notes", "") or "").split(";"):
-        if "=" in seg:
-            k, v = seg.split("=", 1)
-            out[k.strip()] = v.strip()
-    return out
 
 
 def resolve_trace(r: Mapping, base) -> Path | None:
@@ -161,7 +154,7 @@ def row_status(r: Mapping, base=None) -> tuple[bool | None, str, str]:
     component only (say the body rates) sets ``crashed=1`` in the notes but may read as a survivor,
     or crash a tick later, in its log. The notes flag is the record; the log is the fallback.
     """
-    n = _notes(r)
+    n = parse_notes(r.get("notes"))
     if n.get("crashed") in ("0", "1"):
         crashed = n["crashed"] == "1"
         why = (f"{n.get('fail_reason', '?')} at {n.get('t_fail_s', '?')} s" if crashed else "survived")

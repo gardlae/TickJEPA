@@ -151,14 +151,6 @@ class TestVec9(unittest.TestCase):
         torch.testing.assert_close(vec9_to_mat(v), M, rtol=0, atol=0)
 
 
-class TestTimer(unittest.TestCase):
-    def test_elapsed(self):
-        with utils.Timer() as t:
-            sum(range(1000))
-        self.assertIsNotNone(t.elapsed_s)
-        self.assertGreaterEqual(t.elapsed_s, 0.0)
-
-
 if __name__ == "__main__":
     unittest.main()
 

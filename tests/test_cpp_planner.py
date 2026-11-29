@@ -17,7 +17,7 @@
   argument checks, FloatingPointError for a NaN / det <= 0 attitude, the source hash against a stale module.
 
 Tolerance 1e-5 (abs on actions/states, rel on costs). Skipped (unittest skip) when the module is not built
-(build: experiments/latent-mpc/cpp/README.md).
+(build: cpp/README.md).
 """
 
 import dataclasses

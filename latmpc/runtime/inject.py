@@ -9,10 +9,6 @@ jitter, 2 = the Markov chain), so changing one knob does not reshuffle the other
 Generators
 ----------
 * :func:`constant`
-* :func:`lognormal`, :func:`gamma`: i.i.d., exact target mean and p95 *of the
-  distribution* (the sample statistics converge as 1/sqrt(n)).
-* :func:`periodic_spikes`: ``base_s`` with a spike of ``spike_s`` for ``width`` calls
-  every ``period`` calls.
 * :func:`bursty`: two-state Markov chain (good / bad); ``miss_rate`` is the stationary
   fraction of bad calls, ``mean_run`` the mean length of a run of bad calls
   (``mean_run = 1 / P(bad -> good)``; ``mean_run = 1 / (1 - miss_rate)`` is i.i.d.).
@@ -43,12 +39,10 @@ import math
 from statistics import NormalDist
 
 import numpy as np
-import torch
 
 from latmpc.runtime.clock import Trace
 
 DEADLINE_S = 0.01
-_Z95 = NormalDist().inv_cdf(0.95)
 
 
 def _rng(seed: int, stream: int) -> np.random.Generator:
@@ -72,77 +66,6 @@ def constant(n: int, latency_s: float) -> Trace:
     if latency_s < 0:
         raise ValueError("latency_s must be >= 0")
     return Trace(np.full(n, float(latency_s)), meta=_meta("constant", latency_s=latency_s))
-
-
-def lognormal_params(mean_s: float, p95_s: float) -> tuple[float, float]:
-    """(mu, sigma) of a lognormal with the given mean and p95 (needs p95 >= mean)."""
-    if mean_s <= 0 or p95_s < mean_s:
-        raise ValueError("need 0 < mean <= p95 for a lognormal (smaller-sigma root)")
-    ln = math.log(p95_s / mean_s)
-    disc = _Z95 ** 2 - 2.0 * ln
-    if disc < 0:
-        raise ValueError(f"p95/mean = {p95_s / mean_s:.2f} is beyond what a lognormal can reach "
-                         f"({math.exp(_Z95 ** 2 / 2):.2f})")
-    sigma = _Z95 - math.sqrt(disc)
-    return math.log(mean_s) - sigma ** 2 / 2.0, sigma
-
-
-def lognormal(n: int, mean_s: float, p95_s: float, seed: int = 0) -> Trace:
-    n = _check_n(n)
-    mu, sigma = lognormal_params(mean_s, p95_s)
-    x = np.exp(mu + sigma * _rng(seed, 0).standard_normal(n))
-    return Trace(x, meta=_meta("lognormal", mean_s=mean_s, p95_s=p95_s, seed=seed))
-
-
-def _gamma_q95(k: float) -> float:
-    """p95 of Gamma(shape k, scale 1) by bisection on the regularised incomplete gamma."""
-    kk = torch.tensor(float(k), dtype=torch.float64)
-    lo, hi = 0.0, float(k) + 40.0 * math.sqrt(k) + 40.0
-    for _ in range(80):
-        mid = 0.5 * (lo + hi)
-        if float(torch.special.gammainc(kk, torch.tensor(mid, dtype=torch.float64))) < 0.95:
-            lo = mid
-        else:
-            hi = mid
-    return 0.5 * (lo + hi)
-
-
-def gamma_shape(mean_s: float, p95_s: float) -> float:
-    """Shape k with p95/mean = Q95(k)/k (ratio falls from ~20 at k=0.05 to 1 as k -> inf)."""
-    r = p95_s / mean_s
-    if r < 1.0:
-        raise ValueError("need p95 >= mean")
-    lo, hi = 0.05, 1e5
-    if not (_gamma_q95(hi) / hi <= r <= _gamma_q95(lo) / lo):
-        raise ValueError(f"p95/mean = {r:.2f} outside the gamma range")
-    for _ in range(60):
-        mid = math.sqrt(lo * hi)
-        if _gamma_q95(mid) / mid > r:
-            lo = mid
-        else:
-            hi = mid
-    return math.sqrt(lo * hi)
-
-
-def gamma(n: int, mean_s: float, p95_s: float, seed: int = 0) -> Trace:
-    n = _check_n(n)
-    k = gamma_shape(mean_s, p95_s)
-    x = _rng(seed, 0).gamma(k, mean_s / k, size=n)
-    return Trace(x, meta=_meta("gamma", mean_s=mean_s, p95_s=p95_s, seed=seed))
-
-
-def periodic_spikes(n: int, base_s: float, spike_s: float, period: int, width: int = 1,
-                    phase: int = 0, jitter: float = 0.0, seed: int = 0) -> Trace:
-    """``base_s`` with ``spike_s`` for ``width`` calls every ``period`` (call i spikes when
-    ``(i - phase) % period < width``); optional lognormal jitter (relative sigma)."""
-    n = _check_n(n)
-    if period < 1 or not 1 <= width <= period:
-        raise ValueError("need period >= 1 and 1 <= width <= period")
-    i = np.arange(n)
-    x = np.where((i - int(phase)) % int(period) < int(width), float(spike_s), float(base_s))
-    if jitter > 0:
-        x = x * np.exp(jitter * _rng(seed, 0).standard_normal(n) - jitter ** 2 / 2)
-    return Trace(x, meta=_meta("spikes", base_s=base_s, spike_s=spike_s, period=period, width=width, seed=seed))
 
 
 def markov_states(n: int, miss_rate: float, mean_run: float, seed: int = 0) -> np.ndarray:

@@ -52,7 +52,7 @@ from typing import Iterable, Mapping, Sequence
 import numpy as np
 
 from latmpc import manifest as _manifest
-from latmpc.crash import _notes, resolve_trace
+from latmpc.crash import resolve_trace
 from latmpc.runtime.clock import Trace, read_trace, write_trace
 
 TICK_DT = 0.01
@@ -96,7 +96,7 @@ def select_rows(rows: Iterable[Mapping], *, grid_hash: str | None = None, device
             continue
         if (r.get("dirty") or "").strip().lower() != "false":
             continue
-        if grid_hash is not None and _notes(r).get("sweep_grid") != grid_hash:
+        if grid_hash is not None and _manifest.parse_notes(r.get("notes")).get("sweep_grid") != grid_hash:
             continue
         if device is not None and _norm(r, "device") != device:
             continue
@@ -192,7 +192,7 @@ def trace_from_rows(rows: Sequence[Mapping], base: str | Path | None, *, precisi
     S = np.concatenate([c["S"] for c in parts])
     U = np.concatenate([c["U"] for c in parts])
     t = np.concatenate([c["t"] for c in parts])
-    grids = sorted({_notes(r).get("sweep_grid", "") for r in rows} - {""})
+    grids = sorted({_manifest.parse_notes(r.get("notes")).get("sweep_grid", "") for r in rows} - {""})
     now = now or _dt.datetime.now(_dt.timezone.utc)
     comments = {
         "generator": GENERATOR,

@@ -3,7 +3,7 @@
     python3 -m latmpc.sweep --grid configs/sweep/smoke.yaml --manifest <csv> --log-dir <dir> \
         [--plan --plan-file P [--cap-min N]] [--chunk k --plan-file P] [--worker i/n] [--dry-run] [--threads N]
 
-Run from ``experiments/latent-mpc`` (episode configs name traces relative to it).
+Run from the package root (episode configs name traces relative to it).
 
 Grid config (``configs/sweep/smoke.yaml`` is the example)
 ---------------------------------------------------------

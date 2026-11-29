@@ -31,7 +31,6 @@ from latmpc.plan import cpp as cppw
 from latmpc.plan.mppi import ExactQuadModel, MPPIConfig
 from latmpc.runtime import loop
 from latmpc.sim import load_nominal
-from tests._release import needs, needs_run_log  # noqa: E402
 
 LM = Path(__file__).resolve().parents[1]
 SMOKE = LM / "configs" / "episode_smoke.yaml"
@@ -61,7 +60,6 @@ class TestConfigAndRows(unittest.TestCase):
         self.assertEqual(a.info["planner"], "python")
         self.assertEqual(a.manifest_row["config_hash"], b.manifest_row["config_hash"])
         self.assertEqual(a.metrics["rmse_pos"], b.metrics["rmse_pos"])
-        self.assertEqual(loop.planner_of_notes("config=x; crashed=0"), "python")   # pre-L-10h rows
         self.assertEqual(env.planner_of({"notes": "a=1"}), "python")
 
     def test_bad_planner_refused(self):
@@ -276,20 +274,6 @@ class _NoPower:
 
     def __exit__(self, *a):
         return False
-
-
-@needs("runner")
-class TestRunnerJob(unittest.TestCase):
-    def test_timing_card_planner_validation(self):
-        from runner import jobs
-        call, why = jobs.parse(["job:timing_card", "--planner", "cpp"], "orin")
-        self.assertIsNone(why)
-        self.assertEqual(call.parsed["--planner"], "cpp")
-        for bad in (["--planner", "fortran"], ["--planner"], ["--planner", "cpp", "--planner", "cpp"]):
-            with self.subTest(bad=bad):
-                call, why = jobs.parse(["job:timing_card", *bad], "orin")
-                self.assertIsNone(call)
-                self.assertTrue(why)
 
 
 if __name__ == "__main__":

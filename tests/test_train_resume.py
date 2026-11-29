@@ -20,11 +20,11 @@ from unittest import mock
 import torch
 
 from latmpc import manifest as mf
-from latmpc.analysis import paper
 from latmpc.config import load_yaml
 from latmpc.data.gen import DataGenConfig, generate
 from latmpc.train import EXIT_RESUME, RESUME_FILE, TrainConfig, train
 from latmpc.train import main as train_main
+from tests._release import needs
 
 EXP = Path(__file__).resolve().parents[1]
 LONG = EXP / "configs" / "train_g1_cpu_long.yaml"
@@ -202,7 +202,9 @@ def _synth(d, man, model, seed, pos60, ckpt):
 
 
 class TestPaperOnG1Long(unittest.TestCase):
+    @needs("latmpc/analysis/paper.py")
     def test_tab_openloop_and_pos_k60(self):
+        from latmpc.analysis import paper
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
             man = d / "m.csv"

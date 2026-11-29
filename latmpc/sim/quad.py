@@ -75,7 +75,7 @@ from latmpc.utils import hat, orthonormalise
 
 G = 9.81
 
-#: experiments/latent-mpc/configs/platform_nominal.yaml
+#: configs/platform_nominal.yaml under the package root
 NOMINAL_YAML = Path(__file__).resolve().parents[2] / "configs" / "platform_nominal.yaml"
 
 #: Table I [S§V-B]. ("rel", lo, hi): multiply the nominal value by U(lo, hi);

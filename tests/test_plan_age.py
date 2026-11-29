@@ -1,17 +1,13 @@
-"""Exploratory plan-age analysis (PL21): the schedule arithmetic, the generators over the committed results, and the
-figure. The generator tests read results/exploratory/sim-cliff/ and manifest.csv, which the release export does not
-ship; they skip there."""
+"""Exploratory plan-age analysis (PL21): the schedule arithmetic and the figure. The generator tests over the committed
+results read manifest.csv, which the release export does not ship; they are in test_repo_only.py."""
 
-import csv
 import importlib.util
-import json
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SIM = ROOT / "scripts" / "cliff"
-HAVE_RESULTS = (SIM / "plan_age.json").is_file() and (SIM / "replan_period.json").is_file()
 
 
 def _load(name):
@@ -59,49 +55,6 @@ class Schedule(unittest.TestCase):
     def test_float_latency_rounds_like_the_loop(self):
         # 0.14 / 0.01 is 14.000000000000002 in floating point; the loop subtracts 1e-9 before ceil.
         self.assertEqual(self.pa.schedule(15, 0.14 / 0.01), (15, 14))
-
-
-@unittest.skipUnless(HAVE_RESULTS and (ROOT / "manifest.csv").is_file(), "results/exploratory not shipped")
-class Generators(unittest.TestCase):
-    NAMES = ("plan_age_safe_ms", "plan_age_safe_rows", "plan_age_100ms", "plan_age_150_160ms", "plan_age_all_crash_ms",
-             "plan_age_first_full_ms", "plan_age_late_rows", "plan_age_100ms_from_latency",
-             "replan100_zero_delay", "replan150_zero_delay", "replan_same_schedule", "plan_age_hold_160ms",
-             "plan_age_hold_safe_ms", "plan_age_v1_160ms", "plan_age_v1_safe_ms", "plan_age_esc_zero_delay",
-             "plan_age_esc_100ms", "plan_age_exact_safe_ms", "plan_age_exact_150_160ms", "plan_age_exact_all_crash_ms")
-
-    @classmethod
-    def setUpClass(cls):
-        from latmpc.analysis import paper_prereg as P
-        cls.P = P
-        cls.rows = list(csv.DictReader(open(ROOT / "manifest.csv", newline="")))
-        cls.have = {r["run_id"] for r in cls.rows}
-
-    def test_every_generator_cites_rows_in_the_manifest(self):
-        for name in self.NAMES:
-            with self.subTest(name=name):
-                value, ids = getattr(self.P, name)(self.rows, name)
-                self.assertTrue(value)
-                self.assertTrue(ids)
-                self.assertLessEqual(set(ids), self.have)
-
-    def test_missing_rows_fail_loudly(self):
-        with self.assertRaises(ValueError):
-            self.P.plan_age_100ms(self.rows[:10], "plan_age_100ms")
-
-    def test_cliff_ordering(self):
-        pa = json.loads((SIM / "plan_age.json").read_text())
-        for series in ("jepa_p2/esc2/shift", "jepa_p2/esc2/hold", "jepa_p2/v1/shift", "exact/esc2/shift"):
-            with self.subTest(series=series):
-                s = pa["by_age"][series]
-                self.assertLess(s["max_age_no_crash_ms"], s["first_full_crash_ms"])
-                self.assertLessEqual(s["first_full_crash_ms"], s["min_age_all_crash_ms"])
-                tail = {int(a): c for a, c in s["by_age"].items() if int(a) >= s["min_age_all_crash_ms"]}
-                self.assertTrue(all(c["crashed"] == c["n"] for c in tail.values()))  # every older age, not just one
-
-    def test_same_schedule_rows_identical(self):
-        chk = json.loads((SIM / "replan_period.json").read_text())["same_schedule_check"]
-        self.assertGreater(chk["pairs"], 0)
-        self.assertEqual(chk["identical"], chk["pairs"])
 
 
 class Figure(unittest.TestCase):

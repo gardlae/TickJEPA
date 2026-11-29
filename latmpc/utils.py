@@ -1,4 +1,4 @@
-"""Seeding, SO(3) helpers and a timer (DESIGN §1, §2).
+"""Seeding and SO(3) helpers (DESIGN §1, §2).
 
 SO(3) functions are torch, batched over any leading dims, and keep the input
 dtype/device (use float64 where precision matters). Rotation matrices are
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import math
 import random
-import time
 
 import numpy as np
 import torch
@@ -37,6 +36,11 @@ def seed_all(seed: int) -> None:
     torch.manual_seed(seed)  # also seeds all CUDA devices
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def derive_seed(*keys: int) -> int:
+    """Deterministic 32-bit seed from integer keys (numpy SeedSequence)."""
+    return int(np.random.SeedSequence([int(k) for k in keys]).generate_state(1, np.uint32)[0])
 
 
 # --------------------------------------------------------------------------- SO(3)
@@ -153,30 +157,3 @@ def vec9_to_mat(r: Tensor) -> Tensor:
 def rotation_angle_deg(R_a: Tensor, R_b: Tensor) -> Tensor:
     """Geodesic angle between rotations, in degrees (attitude error, DESIGN §3.3)."""
     return torch.rad2deg(so3_log(R_a.transpose(-1, -2) @ R_b).norm(dim=-1))
-
-
-# --------------------------------------------------------------------------- timing
-
-
-class Timer:
-    """Wall-clock context manager (``time.perf_counter``).
-
-    With ``cuda_sync=True`` it calls ``torch.cuda.synchronize()`` on entry and
-    exit, so GPU work is included. Warm-up exclusion is the caller's job.
-    """
-
-    def __init__(self, cuda_sync: bool = False):
-        self.cuda_sync = cuda_sync and torch.cuda.is_available()
-        self.elapsed_s: float | None = None
-        self._t0 = 0.0
-
-    def __enter__(self) -> "Timer":
-        if self.cuda_sync:
-            torch.cuda.synchronize()
-        self._t0 = time.perf_counter()
-        return self
-
-    def __exit__(self, *exc) -> None:
-        if self.cuda_sync:
-            torch.cuda.synchronize()
-        self.elapsed_s = time.perf_counter() - self._t0

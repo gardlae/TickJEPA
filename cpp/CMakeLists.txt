@@ -1,7 +1,7 @@
-# C++ MPPI core (L-10fa, L-10fb). CPU only; no CUDA needed.
-#   cmake -S experiments/latent-mpc/cpp -B experiments/latent-mpc/cpp/build \
+# C++ MPPI core (L-10fa, L-10fb). CPU only; no CUDA needed. From the package root:
+#   cmake -S cpp -B cpp/build \
 #         -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)" -DCMAKE_BUILD_TYPE=Release
-#   cmake --build experiments/latent-mpc/cpp/build -j
+#   cmake --build cpp/build -j
 # The module lands in cpp/build/, where latmpc/plan/cpp.py also looks.
 cmake_minimum_required(VERSION 3.18)
 project(latmpc_cpp LANGUAGES CXX)

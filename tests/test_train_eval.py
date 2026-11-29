@@ -14,7 +14,6 @@ from latmpc import manifest as mf
 from latmpc.config import config_hash, load_yaml
 from latmpc.data.gen import DataGenConfig, generate
 from latmpc.eval import main as eval_main
-from latmpc.eval import ratios
 from latmpc.models.baselines import NominalPhysics, PredictiveGRU
 from latmpc.models.prober import JEPAModel
 from latmpc.train import TrainConfig, apply_overrides, load_model
@@ -106,13 +105,6 @@ class TestTrainEvalCLI(unittest.TestCase):
             self.assertTrue(Path(n["results"]).with_suffix(".md").exists())
             if m != "nominal":
                 self.assertEqual(n["train_run"], self.train_rows[m]["run_id"])
-
-    def test_ratios(self):
-        """SkyJEPA Eq. 29-30: CR_k = rollout / teacher-forced error, ER_k = e_k - e_{k-1}."""
-        import numpy as np
-        cr, er = ratios(np.array([1.0, 2.0, 3.0, 8.0]), np.array([1.0, 1.0, 1.5, 2.0]))
-        np.testing.assert_allclose(cr, [1, 2, 2, 4])
-        np.testing.assert_allclose(er, [1, 1, 1, 5])
 
     def test_teacher_forced_uses_true_history(self):
         """With the exact simulator model, TF one-step error is tiny and CR_1 = 1 (k = 1 is the

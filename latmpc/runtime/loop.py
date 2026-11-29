@@ -165,7 +165,7 @@ Planner stack (L-10h, D-026 b step 3)
 config (absent = ``python``) pick the planner: ``python`` is :class:`latmpc.plan.mppi.MPPI` (unchanged),
 ``cpp`` is :class:`latmpc.plan.cpp.CppMPPI` (same ``plan()`` signature and noise, step in C++; built by
 :func:`make_planner`). Every episode row's notes end with ``planner=<python|cpp>``; manifest rows without the
-key were all recorded by the Python planner and are read as ``python`` (:func:`planner_of_notes`). The row cfg
+key were all recorded by the Python planner and are read as ``python`` (``analysis.envelope.planner_of``). The row cfg
 gets ``planner_impl: cpp`` only for ``cpp``, so Python rows keep their config hashes. ``cpp`` is refused, with a
 ValueError and no fallback, for: a model other than ExactQuadModel / NominalPhysics with one parameter set
 (learned models, ORT/TRT runners: the C++ TensorRT runner is L-10g), a non-CPU ``device``, and
@@ -262,15 +262,6 @@ WARM_STARTS = ("ref", "hover")
 PLANNERS = ("python", "cpp")        # L-10h: the planner stack (module docstring "Planner stack")
 DEFAULT_PLANNER = "python"          # rows without a planner= note were recorded by the Python planner
 CPP_MODEL_KINDS = ("exact", "nominal")
-
-
-def planner_of_notes(notes: str) -> str:
-    """The ``planner=`` value of a row's notes; ``python`` when the key is absent (pre-L-10h rows)."""
-    for seg in (notes or "").split(";"):
-        k, sep, v = seg.partition("=")
-        if sep and k.strip() == "planner" and v.strip():
-            return v.strip()
-    return DEFAULT_PLANNER
 
 
 def check_planner(planner: str) -> str:
@@ -518,14 +509,9 @@ def _budget_of(policy: BudgetPolicy, cfg: MPPIConfig):
 
 
 
-def _observe(policy, pinfo, lat: float, met: bool) -> None:
-    """Tell the budget policy what this call cost. A policy with ``observe_latency`` (Feedback)
-    gets the latency the CLOCK charged: under REPLAY/CONSTANT/QUANTILE that is the device trace,
-    not this host's compute time (L-12 finding); under LIVE the two are the same."""
-    if hasattr(policy, "observe_latency"):
-        policy.observe_latency(float(lat))
-    else:
-        policy.observe(dataclasses.replace(pinfo, deadline_met=met))
+def _observe(policy, pinfo, met: bool) -> None:
+    """Tell the budget policy about this call (its PlanInfo, ``deadline_met`` as the clock charged it)."""
+    policy.observe(dataclasses.replace(pinfo, deadline_met=met))
 
 def _charged_latency(clock, call: int, measured_s: float, S: int, U: int) -> float:
     if hasattr(clock, "budget_latency"):
@@ -841,7 +827,7 @@ def _run_trace(*, model, planner, cfg, policy, budget, clock, plan_ref, params, 
                 calls["S_used"].append(pinfo.S_used)
                 calls["U_used"].append(pinfo.U_used)
                 calls["deadline_met"].append(bool(lat <= deadline_s + 1e-12))
-                _observe(policy, pinfo, lat, bool(lat <= deadline_s + 1e-12))
+                _observe(policy, pinfo, bool(lat <= deadline_s + 1e-12))
                 last_call_tick = k
                 call += 1
                 if arrive <= k:
@@ -960,7 +946,7 @@ def _run_live(*, model, planner, cfg, policy, budget, clock, plan_ref, params, x
             calls["S_used"].append(pinfo.S_used)
             calls["U_used"].append(pinfo.U_used)
             calls["deadline_met"].append(met)
-            _observe(policy, pinfo, lat, met)
+            _observe(policy, pinfo, met)
             if fast:
                 t_pf = time.perf_counter()     # L-53 stage "prefetch": next call's noise, outside the latency
                 nb = policy.budget(cfg)

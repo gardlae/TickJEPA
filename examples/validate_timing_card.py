@@ -8,8 +8,8 @@
 Exit code 0 if every file is valid, 1 if any file is invalid or no CSV was found, 2 on bad usage.
 The checks implemented are the subset of JSON Schema the schema uses (type number / integer /
 string, minimum, exclusiveMinimum, maximum, enum, pattern, minLength, required,
-additionalProperties false) plus its ``x-csv`` file rules (header order, no comment lines,
-constant columns, ``call`` = row index, non-decreasing ``t``, file-name consistency).
+additionalProperties false) plus its ``x-csv`` file rules (header order, no comment lines but an optional
+leading ``# cadence_s:`` line, constant columns, ``call`` = row index, non-decreasing ``t``, file-name consistency).
 At most ``--max-errors`` messages are printed per file (default 10).
 """
 from __future__ import annotations
@@ -84,6 +84,9 @@ def validate_file(path: str | Path, schema: dict, max_errors: int = 10) -> list[
     except (OSError, UnicodeDecodeError) as e:
         return [f"cannot read: {e}"]
     lines = text.splitlines()
+    lead = rules.get("leading_comment")
+    if lead and lines and re.match(lead, lines[0]):
+        lines = lines[1:]
     if rules.get("comment_lines") == "none" and any(l.startswith("#") for l in lines):
         if err("comment lines ('#') are not allowed"):
             return errs

@@ -39,7 +39,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PY="${PY:-$(if [ -n "${VIRTUAL_ENV:-}" ]; then echo "$VIRTUAL_ENV/bin/python"; elif [ -x "$PWD/.venv/bin/python" ]; then echo "$PWD/.venv/bin/python"; else echo python3; fi)}"
+PY="${PY:-$(if [ -n "${VIRTUAL_ENV:-}" ]; then echo "$VIRTUAL_ENV/bin/python"; elif [ -x "$PWD/.venv/bin/python" ]; then echo "$PWD/.venv/bin/python"; elif [ -x "$PWD/.venv-orin/bin/python" ]; then echo "$PWD/.venv-orin/bin/python"; elif [ -x "$HOME/.venv-youonai/bin/python" ]; then echo "$HOME/.venv-youonai/bin/python"; else echo python3; fi)}"
 PROTOCOL="devpoint-v0"
 EXACT_DT="0.025"     # the exact model's substep, in the timing cells and in LIVE alike
 DRY=0

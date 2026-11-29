@@ -7,7 +7,7 @@
 #   scripts/setup_orin.sh --check      report versions only: no venv creation, no pip, no apt, no sudo
 #   scripts/setup_orin.sh --no-tests   skip the unit tests at the end
 #
-# Ends by printing the --python path to pass to runner/install_device_runner.sh.
+# Ends by printing the next step: scripts/run_device_point.sh with this venv's python.
 #
 # DEFAULTS AND SOURCES (items 1-8 accessed 2026-11-11 by the A-03 research pass, whose findings are
 # recorded in notes/outputs/projects/latent-mpc-orin/HARDWARE-RUNBOOK.md, "Sources"; the script itself
@@ -483,4 +483,4 @@ if [ "$MODE" = check ]; then
 fi
 
 if [ "$MODE" = dry ]; then echo "dry run: nothing was installed, created or written."; fi
-echo "Next: bash runner/install_device_runner.sh --python $VPY"
+echo "Next: PY=$VPY scripts/run_device_point.sh --device-label orin-nano --dry-run (README, \"Test your own computer\")"

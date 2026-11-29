@@ -7,11 +7,12 @@
   "x-csv": {
     "header": ["latency_s", "S", "U", "t", "device", "device_mode", "precision", "backend", "what", "call"],
     "comment_lines": "none",
+    "leading_comment": "^# cadence_s: [0-9.eE+-]+$",
     "min_rows": 1,
     "constant_within_file": ["S", "U", "device", "device_mode", "precision", "backend", "what"],
     "call_is_row_index": true,
     "t_non_decreasing": true,
-    "file_name_pattern": "^timing_(?P<what>[a-z]+)_(?P<backend>[a-z-]+)_(?P<precision>[a-z0-9]+)_S(?P<S>[0-9]+)_U(?P<U>[0-9]+)_[0-9]{8}-[0-9]{6}\\.csv$",
+    "file_name_pattern": "^timing_(?P<what>[a-z]+)(?:_fused)?(?:_cpp)?_(?P<backend>[a-z-]+)_(?P<precision>[a-z0-9]+)_S(?P<S>[0-9]+)_U(?P<U>[0-9]+)_[0-9]{8}-[0-9]{6}\\.csv$",
     "file_name_rule": "If the file name starts with 'timing_' it must match file_name_pattern and its what, backend, precision, S and U must equal the rows' values."
   },
   "required": ["latency_s", "S", "U", "t", "device", "device_mode", "precision", "backend", "what", "call"],

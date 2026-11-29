@@ -21,13 +21,12 @@ import argparse
 import collections
 import csv
 import json
-import math
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from replan_period import plan_age_ms  # noqa: E402
+from replan_period import plan_age_ms, schedule  # noqa: E402
 from sim_cliff import LM, cell, notes_of  # noqa: E402
 
 MODELS = ("jepa_p2", "exact")
@@ -37,12 +36,6 @@ REFS = {"esc2": ("lem0", "lem1"), "esc": ("lem0", "lem1"), "v1": ("gp0", "gp1")}
 SPEED = {"v1": "calibrated 2 m/s references", "esc2": "3 m/s figure-eight", "esc": "7 m/s figure-eight"}
 KEY_MAPS = ("cliff_plan_age_exact_esc2.keys.json",)
 NEEDS_MAP = ("plan-age-exact",)  # causes whose rows vary replan_ticks without tagging it
-
-
-def schedule(rt: int, lam: float) -> tuple[int, int]:
-    """(call interval, landing delay) in ticks under a constant latency; plan_age_ms is 10 x their sum."""
-    lt = math.ceil(lam - 1e-9)
-    return rt * max(1, math.ceil(lt / rt)), lt
 
 
 def load_key_maps() -> tuple[dict, set]:

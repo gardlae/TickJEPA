@@ -1,7 +1,7 @@
 # TickJEPA: common tasks. Run from the repository root.
 #
 #   make venv    create .venv from the pinned lock (requirements-lock.txt), CPU torch preferred
-#   make test    unit tests (CPU; about 2-4 minutes)
+#   make test    unit tests and the examples/ tests (CPU; about 2-4 minutes)
 #   make smoke   end-to-end CPU smoke test: data, training, evaluation, three closed-loop
 #                episodes and a timing cell (target: under 10 minutes on 2 CPUs)
 #   make cliff   the plan-age cliff in simulation: 180 exact-model episodes under constant latencies
@@ -46,6 +46,7 @@ $(VENV)/.installed: requirements-lock.txt pyproject.toml
 
 test:
 	$(PY) -m unittest discover -s tests
+	$(PY) -m unittest discover -s examples
 
 smoke:
 	$(PY) scripts/smoke.py
@@ -53,10 +54,11 @@ smoke:
 CLIFF_GRID := configs/exploratory/cliff_plan_age_exact_esc2.yaml
 cliff:
 	@mkdir -p runs/cliff
-	@for i in $$(seq 0 $$(( $(WORKERS) - 1 ))); do \
+	@pids=; for i in $$(seq 0 $$(( $(WORKERS) - 1 ))); do \
 	  $(PY) -m latmpc.sweep --grid $(CLIFF_GRID) --manifest manifest.csv --log-dir runs/cliff \
-	    --worker $$i/$(WORKERS) --threads 2 > runs/cliff/worker-$$i.log 2>&1 & \
-	done; wait; tail -qn1 runs/cliff/worker-*.log
+	    --worker $$i/$(WORKERS) --threads 2 > runs/cliff/worker-$$i.log 2>&1 & pids="$$pids $$!"; \
+	done; rc=0; for p in $$pids; do wait $$p || rc=1; done; tail -qn1 runs/cliff/worker-*.log; \
+	if [ $$rc -ne 0 ]; then echo "== a sweep worker failed: see runs/cliff/worker-*.log" >&2; exit 1; fi
 	$(PY) scripts/cliff/plan_age.py --manifest manifest.csv --out-dir runs/cliff | sed -n '/^## exact/,$$p'
 
 clean:

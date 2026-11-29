@@ -23,7 +23,6 @@ import torch
 import yaml
 
 from latmpc import manifest as mf
-from latmpc.analysis import paper as P
 from latmpc.config import config_hash, load_yaml, to_dict
 from latmpc.data.gen import DataGenConfig, generate
 from latmpc.eval import main as eval_main
@@ -33,6 +32,7 @@ from latmpc.plan.mppi import ExactQuadModel
 from latmpc.sim.quad import G, QuadSim, load_nominal
 from latmpc.train import TrainConfig, load_model
 from latmpc.train import main as train_main
+from tests._release import needs
 
 EXP = Path(__file__).resolve().parents[1]
 LONG_P2 = EXP / "configs" / "train_g1_cpu_long_p2.yaml"
@@ -156,8 +156,10 @@ class TestEvalNominalMhat(unittest.TestCase):
         self.assertEqual(len(res["curves"]["pos_rmse"]), 60)
         self.assertAlmostEqual(res["at_K"]["pos_rmse"], float(self.rows["nominal_mhat"]["rmse_pos"]), places=9)
 
+    @needs("latmpc/analysis/paper.py")
     def test_paper_generator_accepts_row(self):
         """The registry entry openloop_nominal_mhat_pos_k60 queries kind=eval;model=nominal_mhat."""
+        from latmpc.analysis import paper as P
         row = self.rows["nominal_mhat"]
         val, runs = P.openloop_pos_k60([row], "openloop_nominal_mhat_pos_k60")
         self.assertEqual(runs, [row["run_id"]])

@@ -69,15 +69,6 @@ from latmpc.train import load_model
 from latmpc.utils import rotation_angle_deg, seed_all, vec9_to_mat
 
 DEFAULT_OUT_DIR = mf.EXPERIMENT_DIR / "runs" / "eval"
-NO_CKPT_MODELS = ("nominal", "nominal_mhat")     # --ckpt values that name a model, not a file
-
-
-def _load(ckpt: str, device: str = "cpu"):
-    """``load_model`` plus L-42's ``nominal_mhat`` (NominalMhatPhysics)."""
-    if str(ckpt) == "nominal_mhat":
-        from latmpc.models.baselines import NominalMhatPhysics
-        return NominalMhatPhysics(device=device)
-    return load_model(ckpt, device)
 
 
 @dataclasses.dataclass
@@ -186,10 +177,8 @@ def evaluate(cfg: EvalConfig, *, manifest_path: str | Path = mf.DEFAULT_MANIFEST
     git0 = mf.git_state()               # the commit the run starts on (manifest git_start)
     seed_all(cfg.seed)
     run_id = mf.new_run_id()
-    model = _load(cfg.ckpt, cfg.device)
-    train_run = ""
-    if cfg.ckpt not in NO_CKPT_MODELS:
-        train_run = torch.load(cfg.ckpt, map_location="cpu", weights_only=True).get("run_id", "")
+    model = load_model(cfg.ckpt, cfg.device)
+    train_run = getattr(model, "run_id", "")          # "" for nominal / nominal_mhat
     ds = windows(cfg.data, cfg.H, cfg.K, split=cfg.split)
     err = open_loop_errors(model, ds, cfg.batch, cfg.max_windows, cfg.device)
     K = cfg.K

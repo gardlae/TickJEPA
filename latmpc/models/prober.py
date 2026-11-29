@@ -34,7 +34,7 @@ Euler, as Eq. 16). R' stays orthonormal up to float error because exp is exact.
   physics integrator. Hidden activation GELU.
 * The prober loss is the unweighted sum of squares over the 18 state numbers (Eq. 17).
 * **L-23 deviation from SkyJEPA's Eq. 14-15, behind flags (D-036 pending; every flag defaults to
-  off, and with all of them off the code path and outputs are those above, bit for bit).**
+  off, and with all of them off the outputs are those above, bit for bit).**
   Evidence: ``notes/outputs/discussions/2026-11-09-g1-preview-diagnosis.md``. The paper's psi sees only the
   state latent, and in this project's data the platform mass is not in the states, only in the
   expert's thrust level. The flags add, per window, information the data do carry:
@@ -72,15 +72,11 @@ from typing import Callable, Iterable, Mapping
 import torch
 from torch import Tensor, nn
 
-from latmpc.models.jepa import ACT_DIM, JEPA, LATENT_DIM
-from latmpc.sim.quad import G, QuadParams, load_nominal
+from latmpc.models.jepa import ACT_DIM, JEPA, LATENT_DIM, _fit
+from latmpc.sim.quad import _MIX, G, QuadParams, load_nominal
 from latmpc.utils import hat, so3_exp, vec9_to_mat
 
 MODEL_DT = 0.05
-_MIX = torch.tensor(((1.0, 1.0, 1.0, 1.0),
-                     (1.0, 1.0, -1.0, -1.0),
-                     (-1.0, 1.0, 1.0, -1.0),
-                     (1.0, -1.0, 1.0, -1.0)))  # [F_z, tau_x/d, tau_y/d, tau_z/km] = _MIX f
 
 #: L-23 prober options (module docstring); all default off.
 PROBER_FLAGS = ("thrust_gain", "drag", "motor_lag", "zero_latent_residual")
@@ -143,7 +139,7 @@ class PIProber(nn.Module):
         d = p.arm / 2 ** 0.5
         self.mass = float(p.mass)
         self.register_buffer("inertia", torch.tensor(p.inertia, dtype=torch.float32))
-        self.register_buffer("mix", _MIX.clone())
+        self.register_buffer("mix", torch.tensor(_MIX))             # [F_z, tau_x/d, tau_y/d, tau_z/km] = mix f
         self.register_buffer("mix_scale", torch.tensor([1.0, d, d, p.km], dtype=torch.float32))
         self.register_buffer("e3", torch.tensor([0.0, 0.0, 1.0]))
         # L-23 parts are created only when asked for, so a default prober's state dict is unchanged.
@@ -174,20 +170,6 @@ class PIProber(nn.Module):
         o = self.out(self.mlp(s))
         return o[..., :3], o[..., 3:].reshape(*o.shape[:-1], 3, ACT_DIM)
 
-    def step(self, x: Tensor, f: Tensor, s: Tensor) -> Tensor:
-        """One Eq. 15-16 step. x (B,18), f (B,4), s (B,D) -> x' (B,18)."""
-        dt = self.dt
-        p, v, R, w = x[:, 0:3], x[:, 3:6], vec9_to_mat(x[:, 6:15]), x[:, 15:18]
-        dv, K = self.forward(s)
-        u = (f @ self.mix.T) * self.mix_scale
-        zb = R[:, :, 2]                                                  # R e3
-        v_dot = (u[:, 0:1] / self.mass) * zb - G * self.e3 + dv          # Eq. 15
-        Jw = self.inertia * w
-        w_dot = (u[:, 1:4] - torch.linalg.cross(w, Jw, dim=-1)) / self.inertia \
-            + (K @ f.unsqueeze(-1)).squeeze(-1)                          # nominal + Delta tau
-        R1 = R @ so3_exp(w * dt)                                         # Eq. 16
-        return torch.cat((p + v * dt, v + v_dot * dt, R1.reshape(-1, 9), w + w_dot * dt), -1)
-
     def gain(self, s0: Tensor, a_hist: Tensor) -> Tensor:
         """Per-window thrust gain g_c = exp(psi_c(s_t, T_bar / (m_nom g) - 1)) (B,1); 1 at init."""
         c = a_hist.sum(-1).mean(-1, keepdim=True) / (self.mass * G)
@@ -211,12 +193,6 @@ class PIProber(nn.Module):
         if self.thrust_gain or self.motor_lag:
             if a_hist is None:
                 raise ValueError("this prober (thrust_gain / motor_lag) needs a_hist in integrate()")
-        if not self.flagged:                       # paper-form path, unchanged
-            out, x = [], x0
-            for k in range(a_fut.shape[1]):
-                x = self.step(x, a_fut[:, k], s_seq[:, k])
-                out.append(x)
-            return torch.stack(out, 1)
         dt = self.dt
         g = self.gain(s_seq[:, 0] if s0 is None else s0, a_hist) if self.thrust_gain else None
         f_lag = self.lag_init(a_hist) if self.motor_lag else None
@@ -267,35 +243,19 @@ def fit_prober(jepa: JEPA, prober: PIProber, batches: Iterable, steps: int, *, l
     L-20a resume (defaults keep the old behaviour): ``start_step``, ``state`` (in/out: ``opt``
     restored when present; ``step``, ``stopped`` and, after an early stop, ``opt`` written back) and
     ``stop(step)`` work as in :func:`latmpc.models.jepa.fit_jepa`."""
-    if stop is not None and state is None:
-        raise ValueError("stop needs a state dict")
     jepa.eval()
     for p_ in jepa.parameters():
         p_.requires_grad_(False)
-    opt = torch.optim.Adam(prober.parameters(), lr=lr, weight_decay=weight_decay)
-    if state is not None and state.get("opt") is not None:
-        opt.load_state_dict(state["opt"])
-    hist, step = [], int(start_step)
-    while step < steps:
-        for xh, ah, af, xf in batches:
-            if step >= steps:
-                break
-            with torch.no_grad():
-                s = jepa.latents(xh, ah, af)[:, :-1].detach()
-            x_pred = prober.integrate(xh[:, -1], af, s, a_hist=ah)
-            loss = ((x_pred - xf) ** 2).sum(-1).mean()                   # Eq. 17
-            opt.zero_grad()
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(prober.parameters(), clip)
-            opt.step()
-            hist.append(float(loss.detach()))
-            step += 1
-            if stop is not None and step < steps and stop(step):
-                state.update(step=step, stopped=True, opt=opt.state_dict())
-                return hist
-    if state is not None:
-        state.update(step=step, stopped=False)
-    return hist
+
+    def loss_of(b):
+        xh, ah, af, xf = b
+        with torch.no_grad():
+            s = jepa.latents(xh, ah, af)[:, :-1].detach()
+        x_pred = prober.integrate(xh[:, -1], af, s, a_hist=ah)
+        return ((x_pred - xf) ** 2).sum(-1).mean()                      # Eq. 17
+
+    return _fit(list(prober.parameters()), loss_of, batches, steps, lr=lr, weight_decay=weight_decay,
+                clip=clip, start_step=start_step, state=state, stop=stop)
 
 
 class JEPAModel:
