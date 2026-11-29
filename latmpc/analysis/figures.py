@@ -207,7 +207,7 @@ def fig_plan_age(by_age: dict, out, formats: Sequence[str] = FORMATS, name: str 
         if not drawn:
             _empty(ax, "no plan-age rows")
             return _save(fig, out, name, formats)
-        ax.set_xlabel("oldest plan executed (ms): realised call interval + latency")
+        ax.set_xlabel("age of the oldest executed plan (ms)")
         ax.set_ylabel("fraction of runs crashed")
         ax.set_ylim(-0.03, 1.03)
         ax.set_xlim(40, PLAN_AGE_MAX_MS)
@@ -247,3 +247,167 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# ---- Draft 4 results figures (2026-11-28): one house style for every paper figure, matching the TikZ figures
+# (paper/macros.tex palette, Times-like serif at the caption size). Data come in already selected
+# (latmpc.analysis.paper_prereg), so these functions only draw.
+
+TJ = {"ink": "#1F2328", "soft": "#6B7280", "line": "#E2E4E8", "green": "#2A6B55", "orange": "#D9480F",
+      "blue": "#2B6CB0", "amber": "#B7791F", "purple": "#6B4C9A", "raspberry": "#B03A63"}
+PAPER_RC = {**RC, "font.family": "serif",
+            "font.serif": ["Nimbus Roman", "Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"],
+            "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8,
+            "axes.titleweight": "bold", "axes.titlelocation": "left", "legend.fontsize": 7, "xtick.labelsize": 7,
+            "ytick.labelsize": 7, "axes.edgecolor": TJ["soft"], "axes.labelcolor": TJ["ink"], "xtick.color": TJ["soft"],
+            "ytick.color": TJ["soft"], "text.color": TJ["ink"], "axes.spines.top": False, "axes.spines.right": False,
+            "axes.linewidth": 0.6, "lines.linewidth": 1.2, "legend.frameon": False}
+CLIFF_BAND_MS = (100, 150)     # plan-age band where the in-between-track step happens (PL21), shaded, not computed
+REPLAN_TICKS = 5               # configs/prereg/base_episode.yaml: replan_ticks
+TWO_CLIFFS_SERIES = (("jepa_p2/esc2/shift", "in-between track, 3 m/s", TJ["green"], "-", "o"),
+                     ("jepa_p2/esc/shift", "fast track, 7 m/s", TJ["orange"], "--", "v"))
+
+
+def _band(ax):
+    ax.axvspan(*CLIFF_BAND_MS, color=TJ["line"], lw=0, zorder=0)
+
+
+REPLAN_SERIES = (("jepa_p2/esc2/shift/rt5", "every 50 ms", TJ["green"], "-", "o"),
+                 ("jepa_p2/esc2/shift/rt10", "every 100 ms", TJ["blue"], "-", "s"),
+                 ("jepa_p2/esc2/shift/rt15", "every 150 ms", TJ["purple"], "-", "^"))
+
+
+def fig_two_cliffs(sample: dict, groups: dict, by_age: dict, survivors: list, out, formats: Sequence[str] = FORMATS,
+                   name: str = "fig_two_cliffs"):
+    """Four panels. (a) crash fraction against the sample count with every plan on time (``sample``:
+    {model: [(S, crashed, n), ...]}); (b) crash fraction against latency per replan period (``groups``: plan_age.json's
+    "groups"); (c) the same runs against plan age, with the fast track (``by_age``); (d) the surviving runs' position RMSE
+    against plan age (``survivors``: [(age_ms, rmse), ...])."""
+    import numpy as np
+    with matplotlib.rc_context(PAPER_RC):
+        fig, axes = _new(4, width_per=1.78, height=1.95)
+        a, b, c, d = axes
+        styles = {"jepa_p2": ("JEPA", TJ["green"], "-", "o"), "exact": ("exact model", TJ["soft"], "--", "D")}
+        for model, pts in sample.items():
+            lab, col, ls, mk = styles[model]
+            pts = sorted(pts)
+            a.plot([p[0] for p in pts], [p[1] / p[2] for p in pts], color=col, ls=ls, marker=mk, ms=3, label=lab)
+        a.set_xscale("log", base=2)
+        a.set_xticks([32, 64, 128, 256, 512])
+        a.set_xticklabels(["32", "64", "128", "256", "512"])
+        a.minorticks_off()
+        a.set_xlabel("samples per plan")
+        a.set_ylabel("fraction of runs crashed")
+        a.set_title("(a) Sample cliff")
+        a.legend(loc="upper right")
+        for key, label, color, ls, marker in REPLAN_SERIES:
+            g = groups[key]
+            pts = sorted((float(l), v["pooled_128_512"]["crashed"] / v["pooled_128_512"]["n"]) for l, v in g.items())
+            b.plot([p[0] for p in pts if p[0] <= 12], [p[1] for p in pts if p[0] <= 12], color=color, ls=ls,
+                   marker=marker, ms=3, label=label)
+            ages = sorted((int(v["plan_age_ms"]), v["pooled_128_512"]["crashed"] / v["pooled_128_512"]["n"]) for v in g.values())
+            c.plot([p[0] for p in ages if p[0] <= 300], [p[1] for p in ages if p[0] <= 300], color=color, ls=ls,
+                   marker=marker, ms=3, label=label.replace("every ", ""))
+        b.set_xlabel("planning latency (control ticks)")
+        b.set_xlim(-0.4, 12.4)
+        b.set_title("(b) Replan period")
+        b.legend(loc="center right", bbox_to_anchor=(1.04, 0.42), title="replanning", title_fontsize=6, fontsize=6, handlelength=1.0, handletextpad=0.4)
+        fast = sorted((int(x), v["crashed"] / v["n"]) for x, v in by_age["jepa_p2/esc/shift"]["by_age"].items()
+                      if v["n"] and int(x) <= 300)
+        c.plot([p[0] for p in fast], [p[1] for p in fast], color=TJ["orange"], ls="--", marker="v", ms=3,
+               label="50 ms, fast track")
+        _band(c)
+        c.set_xlabel("age of the oldest executed plan (ms)")
+        c.set_xlim(40, 300)
+        c.set_title("(c) Lateness cliff")
+        c.legend(loc="lower right", bbox_to_anchor=(1.04, -0.03), title="replanning every", title_fontsize=6, fontsize=6, handlelength=1.0,
+                 handletextpad=0.4)
+        for ax in (a, b, c):
+            ax.set_ylim(-0.03, 1.03)
+        ages = sorted({x for x, _ in survivors})
+        med = [float(np.median([r for x, r in survivors if x == g])) for g in ages]
+        lo = [float(np.percentile([r for x, r in survivors if x == g], 25)) for g in ages]
+        hi = [float(np.percentile([r for x, r in survivors if x == g], 75)) for g in ages]
+        nn = [sum(1 for x, _ in survivors if x == g) for g in ages]
+        d.errorbar(ages, med, yerr=[[m - l for m, l in zip(med, lo)], [h - m for m, h in zip(med, hi)]],
+                   color=TJ["green"], marker="o", ms=3, capsize=2, elinewidth=0.8)
+        d.annotate(f"{nn[-1]} survivors", (ages[-1], med[-1]), textcoords="offset points", xytext=(-5, 5), ha="right",
+                   fontsize=6.5, color=TJ["soft"])
+        _band(d)
+        d.set_xlabel("age of the oldest executed plan (ms)")
+        d.set_ylabel("survivors' position RMSE (m)")
+        d.set_xlim(40, 200)
+        d.set_ylim(0, None)
+        d.set_title("(d) Between the cliffs")
+        return _save(fig, out, name, formats)
+
+
+def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return c - h, c + h
+
+
+def fig_replay_cells(flights: list, out, formats: Sequence[str] = FORMATS, name: str = "fig_replay_cells"):
+    """Flights with a prediction committed before them, their budgets pooled: crash fraction flown and predicted by the
+    replayed trace and by the trace's mean, each with its 95 % Wilson interval, grouped by the flight's side of the
+    lateness cliff. ``flights``: [(side, label, (k, n) flown, (k, n) replay, (k, n) mean), ...] with side "below",
+    "on" or "past", in drawing order."""
+    import numpy as np
+    with matplotlib.rc_context(PAPER_RC):
+        fig, axes = _new(1, width_per=3.46, height=2.35)
+        ax = axes[0]
+        x, pos, last = [], 0.0, None
+        for side, *_ in flights:
+            if last is not None and side != last:
+                pos += 0.7                                   # a gap between the sides of the cliff
+            x.append(pos)
+            pos += 1.0
+            last = side
+        x = np.array(x)
+        w = 0.27
+        for i, (dx, color, label) in enumerate(((-w, TJ["ink"], "flown"), (0, TJ["green"], "replayed trace"),
+                                                (w, TJ["orange"], "trace's mean"))):
+            kn = [f[2 + i] for f in flights]
+            fr = np.array([k / n for k, n in kn])
+            lo, hi = np.array([_wilson(k, n) for k, n in kn]).T
+            ax.bar(x + dx, fr, width=w, color=color, label=label)
+            ax.errorbar(x + dx, fr, yerr=[fr - lo, hi - fr], fmt="none", ecolor=TJ["soft"], elinewidth=0.6, capsize=1.2,
+                        capthick=0.6)
+            for xx, f, h in zip(x, fr, hi):
+                if f == 0:                                   # a zero bar is invisible, so say it
+                    ax.text(xx + dx, h + 0.015, "0", ha="center", va="bottom", fontsize=5.5, color=TJ["soft"])
+        for side, title in (("below", "below the cliff"), ("on", "on the cliff"), ("past", "past the cliff")):
+            xs = [xx for xx, f in zip(x, flights) if f[0] == side]
+            if xs:
+                ax.text(np.mean(xs), 1.09, title, ha="center", va="bottom", fontsize=6.5, color=TJ["soft"])
+                if side == "on":
+                    ax.axvspan(min(xs) - 0.5, max(xs) + 0.5, color=TJ["line"], lw=0, zorder=0)
+        ax.set_xticks(x)
+        ax.set_xticklabels([f[1] for f in flights], fontsize=6, rotation=0)
+        ax.set_ylim(0, 1.16)
+        ax.set_yticks([0, 0.5, 1])
+        ax.set_ylabel("fraction of runs crashed")
+        legend_below(fig, ax, ncol=3)
+        return _save(fig, out, name, formats)
+
+
+def fig_tracks(tracks: dict, out, formats: Sequence[str] = FORMATS, name: str = "fig_tracks"):
+    """Plan view of the Gerono figure-eight of the in-between and the fast track, one reference each, start marked and
+    direction of travel shown (``tracks``: tracks.json's "tracks")."""
+    with matplotlib.rc_context(PAPER_RC):
+        fig, axes = _new(1, width_per=2.2, height=2.15)
+        a = axes[0]
+        for key, color, label in (("esc", TJ["orange"], "fast, 7 m/s"), ("esc2", TJ["green"], "in-between, 3 m/s")):
+            c = tracks[key]["lem0"]
+            a.plot(c["x"], c["y"], color=color, lw=1.2, label=label)
+            a.plot(c["x"][0], c["y"][0], marker="o", ms=3.5, color=color, ls="")
+            k = min(len(c["x"]) - 3, 50)                      # an arrow 2.5 s in shows the direction of travel
+            a.annotate("", xy=(c["x"][k + 2], c["y"][k + 2]), xytext=(c["x"][k], c["y"][k]),
+                       arrowprops=dict(arrowstyle="-|>", color=color, lw=1.0, mutation_scale=8))
+        a.set_aspect("equal", adjustable="datalim")
+        a.set_xlabel("x (m)")
+        a.set_ylabel("y (m)")
+        legend_below(fig, a, ncol=2, fontsize=6.5)
+        return _save(fig, out, name, formats)

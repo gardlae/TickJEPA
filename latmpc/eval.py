@@ -189,7 +189,7 @@ def evaluate(cfg: EvalConfig, *, manifest_path: str | Path = mf.DEFAULT_MANIFEST
     model = _load(cfg.ckpt, cfg.device)
     train_run = ""
     if cfg.ckpt not in NO_CKPT_MODELS:
-        train_run = torch.load(cfg.ckpt, map_location="cpu", weights_only=False).get("run_id", "")
+        train_run = torch.load(cfg.ckpt, map_location="cpu", weights_only=True).get("run_id", "")
     ds = windows(cfg.data, cfg.H, cfg.K, split=cfg.split)
     err = open_loop_errors(model, ds, cfg.batch, cfg.max_windows, cfg.device)
     K = cfg.K

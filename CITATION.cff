@@ -2,8 +2,9 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below. An accompanying paper is in preparation; its preprint identifier will be added here when it exists."
 type: software
 title: "TickJEPA: a deadline harness for learned-model MPC on edge devices"
-version: 0.4.0.dev0
+version: 0.5.0.dev0
 license: MIT
+repository-code: "https://github.com/gardlae/TickJEPA"
 authors:
   - family-names: Laeskogen
     given-names: Gard
@@ -18,10 +19,10 @@ keywords:
   - quadrotor
 preferred-citation:
   type: unpublished
-  title: "TickJEPA: Does Deadline Behaviour Predict Learned-Model Control Accuracy Across Compute Devices?"
+  title: "TickJEPA: Two Cliffs Decide How a Computer Flies a Learned-Model Controller"
   authors:
     - family-names: Laeskogen
       given-names: Gard
       affiliation: "NTNU (work done while a visiting student at UC Berkeley)"
   year: 2026
-  notes: "Paper in preparation (draft 3, 25 November 2026). No preprint identifier yet."
+  notes: "Paper in preparation (draft 4, 28 November 2026). No preprint identifier yet."

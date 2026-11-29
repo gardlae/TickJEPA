@@ -305,7 +305,7 @@ def train(cfg: TrainConfig, data: str | Path, *, manifest_path: str | Path = mf.
     if jepa_from is not None:
         if cfg.model != "jepa":
             raise ValueError("--jepa-from needs model 'jepa'")
-        src = torch.load(jepa_from, map_location="cpu", weights_only=False)
+        src = torch.load(jepa_from, map_location="cpu", weights_only=True)
         if src.get("model") != "jepa" or not src.get("run_id"):
             raise ValueError(f"{jepa_from}: not a JEPA checkpoint with a run id")
         cfg = dataclasses.replace(cfg, jepa_from=str(src["run_id"]))
@@ -465,7 +465,7 @@ def load_model(ckpt: str | Path, device: str = "cpu"):
     if str(ckpt) == "nominal":
         from latmpc.models.baselines import NominalPhysics
         return NominalPhysics(device=device)
-    blob = torch.load(ckpt, map_location=device, weights_only=False)
+    blob = torch.load(ckpt, map_location=device, weights_only=True)  # tensors and plain data only: no code runs on load
     from latmpc.config import from_dict
     cfg = from_dict(TrainConfig, blob["config"])
     net, prober = build_model(blob["model"], cfg)
@@ -500,7 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ap.error("--time-budget-min needs --resume-dir")
     seed = a.seed
     if a.jepa_from and seed is None:     # a refit inherits the source checkpoint's seed unless --seed says otherwise
-        src_cfg = torch.load(a.jepa_from, map_location="cpu", weights_only=False).get("config") or {}
+        src_cfg = torch.load(a.jepa_from, map_location="cpu", weights_only=True).get("config") or {}
         seed = src_cfg.get("seed")
     cfg = apply_overrides(load_yaml(a.config, TrainConfig), a.model, a.steps, seed)
     s = train(cfg, a.data, manifest_path=a.manifest, out_dir=a.out, ckpt_path=a.ckpt, force=a.force,

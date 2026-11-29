@@ -1039,6 +1039,19 @@ def _esc2_gen():
     return mod
 
 
+def _a7_grid_names() -> set:
+    """Stems of the frozen grids whose hash rows stand in PREREG.md section 10 under ``### A7`` (up to the next ``### ``
+    heading or the end of the file), plus any still in an amendment draft ``configs/PREREG-A*-draft.md``."""
+    import re
+    row = re.compile(r"^\| `configs/prereg/(esc2_[^`]+)\.yaml` \| `[0-9a-f]{12}` \|", re.M)
+    text = (FROZEN.parent / "PREREG.md").read_text(encoding="utf-8")
+    m = re.search(r"^### A7\b.*?(?=^### |\Z)", text, re.M | re.S)
+    out = set(row.findall(m.group(0))) if m else set()
+    for draft in sorted(FROZEN.parent.glob("PREREG-A*-draft.md")):
+        out |= set(row.findall(draft.read_text(encoding="utf-8")))
+    return out
+
+
 @needs("tools/esc2_grids.py")
 class TestEsc2Grids(unittest.TestCase):
     """A5: each esc2_ grid is its frozen esc_ grid with only the A5 header, the name and the speed changed."""
@@ -1052,12 +1065,12 @@ class TestEsc2Grids(unittest.TestCase):
         cls.grids = {n: load_grid(FROZEN / f"{n}.yaml") for n in MID}
 
     def test_generator_regenerates_the_frozen_files(self):
-        import re
         from latmpc.analysis.sealed_any import A6_GRID_JOBS      # A6's A5-track laptop grids: test_sealed_any.py
         # A7's grids (the replan-period cliff and its robustness runs R1-R10) are frozen by their own hash rows in
-        # configs/PREREG-A7-draft.md, not generated from the esc_ grids.
-        draft = FROZEN.parent / "PREREG-A7-draft.md"
-        a7 = set(re.findall(r"`configs/prereg/(esc2_[^`]+)\.yaml`", draft.read_text())) if draft.exists() else set()
+        # PREREG.md section 10, "### A7" (moved from configs/PREREG-A7-draft.md on 2026-11-27), not generated from
+        # the esc_ grids: the hash rows of that section (and of a draft, while one exists) name them.
+        a7 = set(_a7_grid_names())
+        self.assertGreaterEqual(len(a7), 16)
         self.assertEqual(sorted(p.stem for p in FROZEN.glob("esc2_*.yaml") if p.stem not in A6_GRID_JOBS and p.stem not in a7),
                          sorted(MID))
         self.assertEqual(tuple(self.gen.esc2_name(n) for n in self.gen.ESC_NAMES), MID)

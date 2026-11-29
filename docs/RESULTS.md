@@ -1,7 +1,7 @@
 # Results in detail
 
 The [README](../README.md) gives the short version. This is the full summary of the accompanying paper
-(draft 3, 25 November 2026) and of the exploratory simulations after it. Everything below is
+(draft 4, 28 November 2026) and of the exploratory simulations behind it. Everything below is
 simulation-in-the-loop: the plant is simulated, the computers and their latency are real.
 
 ## The question
@@ -12,8 +12,8 @@ and what measurement on a new computer predicts its flights without flying it th
 
 ## What the study found
 
-The accompanying paper, *TickJEPA: Does Deadline Behaviour Predict Learned-Model Control Accuracy
-Across Compute Devices?* (draft 3), pre-registered its tests in [`configs/PREREG.md`](../configs/PREREG.md)
+The accompanying paper, *TickJEPA: Two Cliffs Decide How a Computer Flies a Learned-Model
+Controller* (draft 4), pre-registered its tests in [`configs/PREREG.md`](../configs/PREREG.md)
 and ran them software-in-the-loop on real computers: the GPU and CPU of a Jetson Orin Nano, a
 Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU and a desktop GPU.
 
@@ -46,8 +46,13 @@ Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU 
   night with a below-threshold control (0 of 12); on the threshold (15 W beside a
   30 Hz vision network) the in-loop replay predicted 1 of 6 and 3 of 6 crashes at two budgets and the
   flights gave 2 of 6 and 4 of 6, where the trace's mean predicted 5 of 6 and 6 of 6. With six runs
-  per cell the per-cell test does not reject the mean either; the replay fits better on the Brier
-  score (skill 0.33 against −0.07). Below the threshold the replay also holds (a desktop GPU, 5 of 12
+  per cell the per-cell test does not reject the mean either. Over every in-loop flight on the cliff,
+  the Raspberry Pi 5's included, the replay's Brier score is 0.20 against the mean's 0.28, and on a
+  fresh boot with twice the runs per budget the per-cell test rejects the mean in 2 of 4 budgets and
+  the replay in none. On the Pi, whose trace has little jitter, the two clocks predicted alike and
+  missed only the budget whose plans straddle the replan period. The in-loop traces came from earlier
+  flights of the same configuration, so these are predictions of new reference-seed pairs after a
+  warm-up, not of a board never seen. Below the threshold the replay also holds (a desktop GPU, 5 of 12
   crashes flown against 6 of 12 predicted at S = 64, none above), but so does zero latency.
 - **The trace must come from the loop.** A trace recorded on the bench beside the same vision
   network ran about a fifth faster than the loop, placed the board under the limit, and the replay
@@ -57,8 +62,8 @@ Raspberry Pi 5, one thread of a shared cloud x86 server, a laptop's GPU and CPU 
 What this does not claim: that the JEPA beats a physics model (here it ties physics with a mass
 estimate and is the workload); that anything flew (the plant is simulated, the computers and their
 latency are real); that timing predicts graded tracking error; or that the age limit is a constant
-(one controller, horizon and model step; a planner that is not pipelined; one board on the threshold,
-a Raspberry Pi 5 registered as the second).
+(one controller, horizon and model step; a planner that is not pipelined; two boards on the threshold,
+six runs per cell).
 
 Two findings concern the measurement itself. On the Jetson, the clock governors, not the network,
 set the planner's closed-loop latency (`python3 -m latmpc.clocks` reads the clock state, and every

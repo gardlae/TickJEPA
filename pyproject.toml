@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tickjepa"
-version = "0.4.0.dev0"
+version = "0.5.0.dev0"
 description = "Measure the planning latency of learned-model MPC inside the running loop and replay it in simulation to predict crashes before you fly"
 readme = "README.md"
 license = "MIT"

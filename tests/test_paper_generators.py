@@ -24,7 +24,11 @@ layout (``paper``, ``notes/outputs/claims/LEDGER.md``), so
 ``check_claims.py`` finds the ledger via ``HERE.parent``; the copy's registry points
 ``manifest:`` at the fixture and ``package_root:`` at this experiment directory. Every device holds an S sweep, so the Fixed
 baseline must be pinned (paper.FIXED_BASELINE = (256, 10), as PREREG will): the pipeline test runs
-gen_results.py with that pin, and checks that without it only the two policy entries stay TBD.
+gen_results.py with that pin; the unpinned ambiguity is checked on the generator (test_insufficient_data_raises).
+
+Paper draft 4 (2026-11-28) took the L-16 / L-10 / L-44 entries out of paper/results-registry.yaml; their generators
+stay in latmpc.analysis.paper for the site and the results files, so this module keeps their registry lines in
+DRAFT3_ENTRIES and exercises the generators from there. Registry-level assertions cover registered ids only.
 """
 
 import csv
@@ -178,14 +182,14 @@ def episode_rows(seed=0):
 
 def eval_rows(d: Path):
     """Open-loop evals (k = 60, linear curves), 5080 full recipe (g1gpu, L-42b): jepa pos 1.0/1.2/1.1,
-    pred 2.0/1.5, jepa_p2 0.9/1.1, jepa_p4 0.8/1.0, nominal_mhat 2.5 (checkpoint-free); one CPU-recipe
+    pred 2.0/1.5, jepa_p2 0.9/1.1, jepa_p4 0.8/1.0, nominal_mhat 2.5 and nominal 9.0 (checkpoint-free); one CPU-recipe
     (g1long) jepa_p2 eval at 99 that the open-loop generators must exclude."""
     rows = []
     for m, s, pos, att, rec in (("jepa", 0, 1.0, 2.0, "g1gpu"), ("jepa", 1, 1.2, 4.0, "g1gpu"),
                                 ("jepa", 2, 1.1, 3.0, "g1gpu"), ("pred", 0, 2.0, 3.0, "g1gpu"),
                                 ("pred", 1, 1.5, 3.5, "g1gpu"), ("jepa_p2", 0, 0.9, 2.5, "g1gpu"),
                                 ("jepa_p2", 1, 1.1, 3.5, "g1gpu"), ("jepa_p4", 0, 0.8, 2.0, "g1gpu"),
-                                ("jepa_p4", 1, 1.0, 3.0, "g1gpu"), ("nominal_mhat", 0, 2.5, 5.0, ""),
+                                ("jepa_p4", 1, 1.0, 3.0, "g1gpu"), ("nominal_mhat", 0, 2.5, 5.0, ""), ("nominal", 0, 9.0, 6.0, ""),
                                 ("jepa_p2", 2, 99.0, 99.0, "g1long")):
         rid = f"ev-{rec or 'nockpt'}-{m}-s{s}"
         ks = range(1, 61)
@@ -290,6 +294,36 @@ def _registry():
 
 STAGE_MODULE = "latmpc.analysis.paper_prereg:"
 
+# Registry entries of paper drafts 1-3 (copied verbatim from paper/results-registry.yaml at f944bcd2). They left the
+# registry with paper draft 4 on 2026-11-28; the generators stay in code (latmpc.analysis.paper) for the site and the
+# results files, so the fixture tests below still run them with their original queries.
+_Q_XO = "kind=episode;device=orin-nano;clock=LIVE;policy=fixed/shift;contention="
+DRAFT3_ENTRIES = {
+    "fig1_envelope":           {"ledger": "PL1", "kind": "figure", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:fig_envelope"},
+    "tab_lodo":                {"ledger": "PL2", "kind": "table",  "wp": "L-16", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:lodo_table"},
+    "var_explained_env":       {"ledger": "PL1", "kind": "number", "wp": "L-16", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:var_explained_env"},
+    "var_explained_device":    {"ledger": "PL1", "kind": "number", "wp": "L-16", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:var_explained_device"},
+    "lodo_err_over_seed_spread": {"ledger": "PL2", "kind": "number", "wp": "L-16", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:lodo_ratio"},
+    "abs_lodo":                {"ledger": "PL2", "kind": "number", "wp": "L-16", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:lodo_ratio"},
+    "fig_clock_rank":          {"ledger": "PL3", "kind": "figure", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:fig_clock_rank"},
+    "spearman_constant":       {"ledger": "PL3", "kind": "number", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:spearman_constant"},
+    "spearman_quantile":       {"ledger": "PL3", "kind": "number", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:spearman_quantile"},
+    "spearman_replay":         {"ledger": "PL3", "kind": "number", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:spearman_replay"},
+    "abs_clock":               {"ledger": "PL3", "kind": "number", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:spearman_constant"},
+    "fig_crossover":           {"ledger": "PL4", "kind": "figure", "wp": "L-16", "query": _Q_XO,                     "generator": "latmpc.analysis.paper:fig_crossover"},
+    "bstar":                   {"ledger": "PL4", "kind": "number", "wp": "L-16", "query": _Q_XO,                     "generator": "latmpc.analysis.paper:bstar"},
+    "bstar_ci":                {"ledger": "PL4", "kind": "number", "wp": "L-16", "query": _Q_XO,                     "generator": "latmpc.analysis.paper:bstar_ci"},
+    "abs_crossover":           {"ledger": "PL4", "kind": "number", "wp": "L-16", "query": _Q_XO,                     "generator": "latmpc.analysis.paper:bstar"},
+    "tab_policy":              {"ledger": "PL5", "kind": "table",  "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:policy_table"},
+    "anytime_gap_closed_min":  {"ledger": "PL5", "kind": "number", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:anytime_gap_min"},
+    "fig_energy":              {"ledger": "PL6", "kind": "figure", "wp": "L-16", "query": "kind=episode",            "generator": "latmpc.analysis.paper:fig_energy"},
+    "fig_precision":           {"ledger": "PL7", "kind": "figure", "wp": "L-16", "query": "kind=episode;device=orin-nano", "generator": "latmpc.analysis.paper:fig_precision"},
+    "tab_timing_card":         {"ledger": "PL9", "kind": "table",  "wp": "L-10", "query": "kind=timing;device=orin-nano", "generator": "latmpc.analysis.paper:timing_card_table"},
+    "tab_timing_devices":      {"ledger": "PL9", "kind": "table",  "wp": "L-44", "query": "kind=timing|episode",     "generator": "latmpc.analysis.paper:timing_devices_table"},
+    "tab_live_devices":        {"ledger": "PL1", "kind": "table",  "wp": "L-44", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:live_devices_table"},
+    "fig_envelope_shakedown":  {"ledger": "PL1", "kind": "figure", "wp": "L-44", "query": "kind=episode;clock=LIVE", "generator": "latmpc.analysis.paper:fig_envelope_shakedown"},
+}
+
 
 def _stage_ids() -> set:
     """Draft-2 entries scored by the frozen PREREG code (latmpc.analysis.paper_prereg). The L-29 fixture has no
@@ -353,14 +387,13 @@ class TestPaperPipeline(unittest.TestCase):
                 self.assertGreater((self.paper / "generated" / f"{rid}.{ext}").stat().st_size, 100, rid)
 
     def test_a_unpinned_fixed_baseline(self):
-        """Without FIXED_BASELINE, the S sweeps make the Fixed baseline ambiguous: exactly the two
-        policy entries stay TBD, with that reason."""
+        """Without FIXED_BASELINE, the S sweeps make the Fixed baseline ambiguous. The two policy entries that
+        depended on the pin (tab_policy, anytime_gap_closed_min) left the registry with draft 4, so no registered
+        entry may turn TBD without it; the generator's own refusal is test_insufficient_data_raises."""
+        self.assertEqual(self.unpinned.returncode, 0, self.unpinned.stderr)
         tbd = [(r, w) for r, w in re.findall(r"(?m)^TBD\s+(\S+)\s+(.*)$", self.unpinned.stdout)
                if r not in _stage_ids()]
-        self.assertEqual(sorted(r for r, _ in tbd), ["anytime_gap_closed_min", "tab_policy"],
-                         self.unpinned.stdout)
-        for _, why in tbd:
-            self.assertRegex(why, r"\S+/\S+ has several Fixed settings .*FIXED_BASELINE")
+        self.assertEqual(tbd, [], self.unpinned.stdout)
 
     def test_b_claims_final(self):
         """--final passes except for the stage entries, which the fixture cannot fill."""
@@ -374,14 +407,17 @@ class TestPaperPipeline(unittest.TestCase):
         self.assertNotIn(str(TRACKED_MANIFEST), self.gen.stdout)
 
     def test_known_values_in_results_tex(self):
+        """results.tex defines every registered id once; the non-stage ones carry a value, not \\tbd (the planted
+        clock-rank / crossover / policy values are checked on the generators in TestGenerators.test_e_known_values,
+        their ids having left the registry with draft 4)."""
         res = (self.paper / "generated" / "results.tex").read_text()
         vals = dict(re.findall(r"\\defresult\{([^}]*)\}\{(.*)\}\{[^}]*\}\s*$", res, re.M))
-        self.assertEqual(vals["spearman_constant"], "0.80")
-        self.assertEqual(vals["abs_clock"], "0.80")
-        self.assertEqual(vals["spearman_quantile"], "0.90")
-        self.assertEqual(vals["spearman_replay"], "1.00")
-        self.assertEqual(vals["anytime_gap_closed_min"], "60\\%")
-        self.assertEqual(vals["bstar"], vals["abs_crossover"])
+        reg, stage = _registry(), _stage_ids()
+        self.assertEqual(set(vals), set(reg))
+        for rid in set(reg) - stage:
+            self.assertNotIn("\\tbd", vals[rid], rid)
+        for rid in stage:
+            self.assertEqual(vals[rid], f"\\tbd{{{rid}}}", rid)
 
 
 @NEEDS_PAPER                                  # every test reads the paper's results registry
@@ -399,7 +435,7 @@ class TestGenerators(unittest.TestCase):
         man = build_fixture(cls.d / "fixture")
         with open(man, newline="", encoding="utf-8") as fh:
             cls.rows = [dict(r) for r in csv.DictReader(fh)]
-        cls.reg = _registry()
+        cls.reg = {**DRAFT3_ENTRIES, **_registry()}   # the generators of drafts 1-3 keep their original queries
 
     @classmethod
     def tearDownClass(cls):
@@ -441,6 +477,8 @@ class TestGenerators(unittest.TestCase):
         lo, hi = (float(x) for x in re.findall(r"[\d.]+", ci))
         self.assertTrue(lo <= float(b) <= hi, (lo, b, hi))
         self.assertTrue(512 <= lo and hi <= 2048, ci)
+        self.assertEqual(self.call("abs_clock")[0], "0.80")          # abs_* ids share the generator
+        self.assertEqual(self.call("abs_crossover")[0], b)
         for rid, want in (("spearman_constant", "0.80"), ("spearman_quantile", "0.90"),
                           ("spearman_replay", "1.00")):
             v, ids = self.call(rid)
@@ -533,7 +571,8 @@ class TestGenerators(unittest.TestCase):
                     for r in self.rows if "phase=confirmatory" in r["notes"]]
         self.assertGreater(len(untagged), 100)
         bets = [rid for rid, e in self.reg.items()      # stage entries filter by prereg.confirmatory instead
-                if e["ledger"] in {f"PL{i}" for i in range(1, 8)} and e["wp"] != "L-44" and rid not in _stage_ids()]
+                if e["ledger"] in {f"PL{i}" for i in range(1, 8)} and e["wp"] != "L-44"
+                and e["generator"].startswith("latmpc.analysis.paper:")]
         self.assertEqual(len(bets), 19)
         for rid in bets:
             e = self.reg[rid]
@@ -579,14 +618,16 @@ class TestStaleOutputs(unittest.TestCase):
             paper = copy_paper(root / "tree", man)
             gen = paper / "generated"
             gen.mkdir(exist_ok=True)
-            (gen / "tab_lodo.tex").write_text("% stale: an earlier run's table\n", encoding="utf-8")
-            (gen / "fig1_envelope.pdf").write_bytes(b"%PDF-1.4 stale")
+            # tab_openloop needs eval rows and fig_plan_age the committed sim-cliff runs: both turn TBD here
+            (gen / "tab_openloop.tex").write_text("% stale: an earlier run's table\n", encoding="utf-8")
+            (gen / "fig_plan_age.pdf").write_bytes(b"%PDF-1.4 stale")
             res = _gen(paper, pin=False)
             self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertRegex(res.stdout, r"(?m)^TBD\s+tab_lodo\s+.*no confirmatory rows")
-            self.assertFalse((gen / "tab_lodo.tex").exists())
-            self.assertFalse((gen / "fig1_envelope.pdf").exists())
-            self.assertIn("\\defresult{tab_lodo}{\\tbd{tab_lodo}}{}", (gen / "results.tex").read_text())
+            self.assertRegex(res.stdout, r"(?m)^TBD\s+tab_openloop\s+.*no manifest rows match")
+            self.assertRegex(res.stdout, r"(?m)^TBD\s+fig_plan_age\s")
+            self.assertFalse((gen / "tab_openloop.tex").exists())
+            self.assertFalse((gen / "fig_plan_age.pdf").exists())
+            self.assertIn("\\defresult{tab_openloop}{\\tbd{tab_openloop}}{}", (gen / "results.tex").read_text())
         self.assertEqual(_sha(TRACKED_MANIFEST), before)
 
 

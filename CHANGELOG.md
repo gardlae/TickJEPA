@@ -6,7 +6,23 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0.dev0] - 2026-11-28 (draft 4, release candidate)
+
+### Added
+
+- The checkpoint every computer flies in the paper, `weights/ckpt/g1long-jepa_p2-s0.pt` (219 KB),
+  so the learned-model cliff grids run without retraining. The README gives its training run and
+  sha256.
+
 ### Changed
+
+- Every checkpoint loader (`load_model`, `latmpc.eval`, the ONNX export, `--jepa-from`, the latent
+  diagnostics) opens checkpoints with `torch.load(..., weights_only=True)`: tensors and plain data
+  only, no code runs on load.
+- README rewritten for developers using the harness as a tool: when to use it, the two cliffs and
+  the plan-age rule, a four-step procedure for testing a computer, the paper's model, and how to
+  reproduce the paper. Results and citation follow paper draft 4 (*TickJEPA: Two Cliffs Decide How
+  a Computer Flies a Learned-Model Controller*).
 
 - Licence: MIT instead of Apache-2.0, so the code is as easy to reuse as possible.
 - Layout: the device scripts, the smoke test and the plan-age analysis are in `scripts/`; the
@@ -28,7 +44,8 @@ All notable changes to this project are listed here. The format follows
 
 - In-loop trace capture: `python -m latmpc.timing.from_live` builds a REPLAY trace from the planner
   calls that flown LIVE episodes log, so a computer's latency is measured as the loop sees it.
-- The draft amendment A7 (`configs/PREREG-A7-draft.md`): replay predictions committed before the
+- Amendment A7 (`configs/PREREG.md` section 10; a draft, `configs/PREREG-A7-draft.md`, until every
+  flight was scored on 2026-11-27): replay predictions committed before the
   flights they predict, with their frozen grids, the per-cell and Brier scoring rule, and the
   robustness runs R1 to R5.
 - Exploratory simulation grids for the two thresholds (`configs/exploratory/cliff_*.yaml`): the

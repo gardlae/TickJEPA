@@ -197,7 +197,7 @@ def export_checkpoint(ckpt: str | Path, Us, out_dir: str | Path, *, name: str | 
     temp dir in ``out_dir`` and moved into place only if it passes, so a failure leaves any
     existing file untouched (earlier U values that passed are kept). Returns one dict per U."""
     from latmpc.train import load_model
-    blob = torch.load(ckpt, map_location="cpu", weights_only=False)
+    blob = torch.load(ckpt, map_location="cpu", weights_only=True)
     opts = blob.get("prober_opts") or {}
     model = load_model(ckpt)
     name = name or Path(ckpt).stem

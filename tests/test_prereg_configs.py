@@ -33,7 +33,8 @@ from tests._release import needs, needs_run_log  # noqa: E402
 
 LM = Path(__file__).resolve().parents[1]
 PREREG = LM / "configs" / "PREREG.md"
-DRAFTS = sorted((LM / "configs").glob("PREREG-A*-draft.md"))   # L-27: amendment drafts carry their own hash table
+DRAFTS = sorted((LM / "configs").glob("PREREG-A*-draft.md"))   # L-27: an amendment draft carries its own hash table until it
+                                                               # moves into PREREG.md section 10 (A4, A6, A7 did; none open)
 FROZEN = LM / "configs" / "prereg"
 BASE = FROZEN / "base_episode.yaml"
 ROW_RE = re.compile(r"^\| `configs/prereg/([A-Za-z0-9_.-]+\.yaml)` \| `([0-9a-f]{12})` \| `([0-9a-f]{64})` \| (\d+|—) \|")

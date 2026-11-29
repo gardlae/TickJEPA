@@ -93,7 +93,7 @@ def load_jepa(ckpt: str | Path) -> tuple[JEPA, TrainConfig, dict]:
     """(JEPA, its TrainConfig, the raw checkpoint) via ``load_model``, as ``latmpc.eval`` loads it."""
     if str(ckpt) == "nominal":
         raise ValueError("latent_diag needs a jepa checkpoint, not 'nominal'")
-    blob = torch.load(ckpt, map_location="cpu", weights_only=False)
+    blob = torch.load(ckpt, map_location="cpu", weights_only=True)
     if blob.get("model") != "jepa":
         raise ValueError(f"{ckpt}: model {blob.get('model')!r}; latent_diag needs a jepa checkpoint")
     model = load_model(ckpt, "cpu")

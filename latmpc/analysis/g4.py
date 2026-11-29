@@ -11,15 +11,17 @@ by hand under D-057 (the Orin sweep grids; sweep_pi5 on Nov 21); its cloud grids
   (the set ``prereg.coverage(.., "pilot")`` reports);
 * ``A4``: ``prereg.ESC_GRID_JOBS``; ``A5``: ``prereg.ESC2_GRID_JOBS``;
 * ``A6``: the laptop grids of ``sealed_any.A6_GRIDS`` and ``sealed_any.ESC2_A6_GRIDS`` (``pilot_laptop_*``,
-  ``esc2_pilot_laptop_*``). ``esc2_pilot_rtx5080`` is registered in ``ESC2_A6_GRIDS`` but is an A7 grid
-  (``configs/PREREG-A7-draft.md``, a draft amendment frozen on commit but not yet in PREREG section 10; its 5080
-  rows are exploratory because the clocks were scaling, PREREG-A7-draft.md:77), so it is listed with A7 ``[reading]``.
+  ``esc2_pilot_laptop_*``). ``esc2_pilot_rtx5080`` is registered in ``ESC2_A6_GRIDS`` but is an A7 grid (its 5080
+  rows are exploratory because the clocks were scaling, PREREG.md section 10, A7's 5080 dated line), so it is
+  listed with A7 ``[reading]``.
 
 The v1 sweep stage (``prereg.GRIDS`` ``sweep_*``, ``replay_rtx5080``, ``replay_lenovo_cpu``) is reported per grid
 (complete / partial / not run) with what PREREG section 8's cut order says about each missing grid, but it is not
-part of the pass rule ``[reading]``. A7 / A7-R grids are listed as not gated, with key completeness. FINAL-WEEK.md:104
-puts "A7 moved into PREREG section 10" before G4; this G4 covers only the gated stages and must be rerun once A7 is in
-section 10.
+part of the pass rule ``[reading]``. A7 / A7-R grids (PREREG section 10, ``### A7``, moved from its draft on
+2026-11-27 after every flight was scored) are listed with their key completeness but not gated: A7 is scored per cell
+against committed replay predictions (``replay_vs_live.py``), not by coverage, and its grids are not key-complete by
+design (the straddle stopped at 24 of 36, the withdrawn R6 and the unflown R6' have no row, R3 shares two keys with
+R3a). FINAL-WEEK.md:104 put the move before G4; this is the rerun after it.
 
 Per grid: expected run keys from the frozen grid file (``sweep.load_grid``; its hash must equal the frozen hash,
 else "hash mismatch"), present confirmatory keys (``sweep_key=`` in notes; a sweep grid also counts its pilot's
@@ -77,11 +79,12 @@ CUT_RULE = {
 READINGS = [
     "[reading] G4 gates the confirmatory stages actually defined (v1 pilot, A4, A5, A6), not the v1 sweep grid "
     "(FINAL-WEEK.md; WORKPLAN 2026-11-23 23:00). The v1 sweep-stage table is reported but not in the pass rule.",
-    "[reading] A7 is a draft amendment (configs/PREREG-A7-draft.md), frozen on commit but not yet in PREREG "
-    "section 10, so its grids are not gated. esc2_pilot_rtx5080 is in sealed_any.ESC2_A6_GRIDS but is an A7 grid; "
-    "its rows are exploratory because the clocks were scaling (PREREG-A7-draft.md:77). FINAL-WEEK.md:104 puts "
-    "'A7 moved into PREREG section 10' before G4: this G4 covers only the gated stages and must be rerun once A7 "
-    "is in section 10.",
+    "[reading] A7 (PREREG section 10, '### A7', drafted 2026-11-25 and moved in on 2026-11-27 after every flight "
+    "was scored) is reported, not gated: its rows are scored per cell against replay predictions committed before "
+    "each flight (replay_vs_live.py), and its grids are not key-complete by design (the straddle stopped at 24 of 36 "
+    "as designed, the withdrawn R6 and the unflown R6' have no row, R3 shares two keys with R3a). esc2_pilot_rtx5080 "
+    "is in sealed_any.ESC2_A6_GRIDS but is an A7 grid; its rows are exploratory because the clocks were scaling "
+    "(A7's 5080 dated line). FINAL-WEEK.md:104 put the move before G4; this is the rerun after it.",
     "[reading] A dirty confirmatory row is explained when a clean confirmatory row carries its key (the key was "
     "re-flown); otherwise it is unexplained and fails G4.",
     "[reading] Rows set aside by D-067 (results/prereg/a6_outside_protocol.json) are not counted as present and "
@@ -99,7 +102,7 @@ READINGS = [
 @dataclass
 class GridSpec:
     name: str
-    stage: str                       # "v1 pilot", "A4", "A5", "A6", "v1 sweep", "A7 (exploratory)"
+    stage: str                       # "v1 pilot", "A4", "A5", "A6", "v1 sweep", "A7 (reported, not gated)"
     hash: str                        # frozen hash (sweep_grid=)
     jobs: int | None                 # registered job count
     expected: dict | None = None     # run key -> (cell, (ref, seed)); None = unavailable
@@ -158,10 +161,11 @@ def sweep_names() -> list[tuple[str, str, int]]:
 
 
 def exploratory_specs(prereg_dir: Path = PREREG_DIR, loader: Callable | None = None) -> list[GridSpec]:
-    """Specs of :func:`exploratory_names`; the frozen hash is the file's own (A7 hashes are in the draft only)."""
+    """Specs of :func:`exploratory_names`; the frozen hash is the file's own (its PREREG section 10 hash row equals it,
+    checked by tests/test_prereg_configs.py)."""
     out = []
     for n, h in exploratory_names(prereg_dir):
-        s = load_spec(n, "A7 (not gated)", h, None, prereg_dir, loader)
+        s = load_spec(n, "A7 (reported, not gated)", h, None, prereg_dir, loader)
         s.jobs = len(s.expected) if s.expected is not None else None
         out.append(s)
     return out
@@ -544,11 +548,15 @@ def to_markdown(res: Mapping, meta: Mapping) -> str:
     for c in sw_notes:
         L.append(f"- {c['name']}: note '{c['note']}'; dirty {len(c['dirty'])}; impossible {len(c['impossible'])}; "
                  f"dup keys {len(c['duplicates'])}.")
-    L += ["", "## Not gated: A7 / A7-R (draft amendment, configs/PREREG-A7-draft.md)", "",
-          "A7 is frozen on commit but not yet in PREREG section 10; FINAL-WEEK.md:104 puts that move before G4, so "
-          "this G4 covers only the gated stages above and must be rerun once A7 is in section 10. The 5080 rows "
-          "(esc2_pilot_rtx5080) are exploratory because its clocks were scaling (PREREG-A7-draft.md:77). Hash = "
-          "the file's own config hash; jobs = load_grid's expected keys.", "",
+    L += ["", "## Reported, not gated: A7 / A7-R (PREREG section 10, `### A7`, in since 2026-11-27)", "",
+          "A7 was a draft amendment (configs/PREREG-A7-draft.md, frozen on commit 2026-11-25) until every flight was "
+          "scored; it moved into PREREG section 10 on 2026-11-27 and this G4 is the rerun FINAL-WEEK.md:104 asks for. "
+          "Its grids are reported with their key completeness but stay outside the pass rule: A7 is scored per cell "
+          "against committed replay predictions (replay_vs_live.py), not by coverage, and its grids are not "
+          "key-complete by design (the straddle stopped at 24 of 36 as designed; the withdrawn R6 grids and the "
+          "unflown R6' grids have no row; R3 shares two keys with R3a). The 5080 rows (esc2_pilot_rtx5080) are "
+          "exploratory because its clocks were scaling (A7's 5080 dated line). Hash = the file's own config hash "
+          "(equal to its PREREG hash row, checked by tests/test_prereg_configs.py); jobs = load_grid's expected keys.", "",
           "| Grid | Hash | Jobs | Present keys | Missing | Dirty | Rows: run IDs |", "|" + " --- |" * 7]
     for e in res["exploratory"]:
         sp = e["rows"]

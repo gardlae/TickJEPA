@@ -247,8 +247,9 @@ def _str_list(x: Any, where: str) -> list[str]:
 
 def grid_hashes(prereg_md_path: str | Path) -> dict[str, str]:
     """``{stem: config hash}`` from the table rows ``| `configs/prereg/<stem>.yaml` | `<12 hex>` | ...`` of
-    PREREG.md (bullet mentions are not rows; the first row of a stem wins), then of the amendment drafts
-    ``PREREG-A*-draft.md`` beside it, as night.sh's hash_row reads them (00b6e5cf; A7, 2026-11-25)."""
+    PREREG.md (bullet mentions are not rows; the first row of a stem wins), then of any open amendment draft
+    ``PREREG-A*-draft.md`` beside it, as night.sh's hash_row reads them (00b6e5cf; A7 was such a draft from 2026-11-25
+    until it moved into PREREG.md section 10 on 2026-11-27)."""
     p = Path(prereg_md_path)
     out: dict[str, str] = {}
     for path in [p, *sorted(p.parent.glob("PREREG-A*-draft.md"))]:

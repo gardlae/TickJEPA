@@ -821,10 +821,10 @@ def sim_cliff_all_crash_lambda(rows, rid):
 
 
 def sim_cliff_large_s_rows(rows, rid):
-    """Exploratory: jepa_p2 rows at S >= 128 and Lambda <= 4 in the constant-latency sweep, none crashed."""
+    """Exploratory: jepa_p2 rows at S >= 128 and 0 < Lambda <= 5 (the replan period included) in the constant-latency sweep, none crashed."""
     s, ids = _sim_cliff(rows, rid)
     cs = [c for S, bl in s["tracks"]["esc2"]["deadline"].items() if int(S) >= 128
-          for l, c in bl.items() if l != "_summary" and 0 < float(l) <= 4]
+          for l, c in bl.items() if l != "_summary" and 0 < float(l) <= 5]
     return f"{sum(c['crashed'] for c in cs)} of {sum(c['n'] for c in cs)}", ids
 
 
@@ -1038,8 +1038,16 @@ def replay_skill_esc2_per_s(rows, rid):
 
 
 def _pred_5080(s, S_min, S_max):
-    cs = [p for p in s["predictions_before_live"] if p["unit"] == "rtx5080" and p["track"] == "esc2" and S_min <= p["S"] <= S_max]
-    return f"{sum(p['REPLAY']['crashed'] for p in cs)} of {sum(p['REPLAY']['n'] for p in cs)}"
+    """The 5080's committed replay rows (grid esc2_replay_rtx5080, eb5b3791). Before the flight the comparison lists them
+    under predictions_before_live; once the unit has flown it files them as the cells' REPLAY part (draft 4 fix: the
+    old predictions_before_live-only read rendered '0 of 0')."""
+    cs = [c for c in s["cells"] if c["unit"] == "rtx5080" and c["track"] == "esc2" and S_min <= c["S"] <= S_max and "REPLAY" in c]
+    if not cs:
+        cs = [p for p in s["predictions_before_live"] if p["unit"] == "rtx5080" and p["track"] == "esc2" and S_min <= p["S"] <= S_max]
+    n = sum(c["REPLAY"]["n"] for c in cs)
+    if not n:
+        raise ValueError(f"no rtx5080 replay rows for S {S_min}-{S_max} in the comparison")
+    return f"{sum(c['REPLAY']['crashed'] for c in cs)} of {n}"
 
 
 def replay_5080_s64(rows, rid):
@@ -1110,48 +1118,143 @@ def replay_5080_surv_ratio(rows, rid):
 
 # --------------------------------------------------------------------------- A7: the Orin past the cliff (2026-11-25 night)
 
-def _orin_cliff_cells(s):
-    cs = [c for c in s["cells"] if c["unit"] == "orin-nano" and c["track"] == "esc2" and c["mode"] == "MAXN_SUPER-jc"]
+A7_GRIDS = {   # config hash -> grid name of the A7 flights and the replay grids committed before them (configs/prereg,
+    "6612bb38b121": "esc2_cliff_orin_gpu",            # configs/exploratory); tests recompute these from the files
+    "0254bd51f2a0": "esc2_replay_orin_eager",
+    "88dc109fe33e": "esc2_cliff_orin_15w_vit30",
+    "c0dff9e1bb0c": "esc2_replay_orin_15w_vit30",
+    "4fe501d15bd4": "esc2_r2_orin_graphs_big",
+    "9a43aec226d4": "esc2_replay_orin_r2_s768",
+    "d53391ada987": "esc2_replay_orin_r2",
+    "903eba868730": "esc2_pilot_rtx5080",
+    "5aa865fb2ea3": "esc2_replay_rtx5080",
+}
+
+
+def _grid_rows(rows, grids, clock, S, contention):
+    """Clean jepa_p2 fixed-policy episode rows of one clock, S and contention whose sweep grid is one of ``grids``."""
+    out = []
+    for r in _episodes(rows):
+        n = P.notes_of(r)
+        if (r.get("clock") != clock or A7_GRIDS.get(n.get("sweep_grid", "")) not in grids
+                or (r.get("dirty") or "").lower() == "true" or r.get("model") != "jepa_p2"
+                or not (r.get("policy") or "").startswith("fixed") or (r.get("contention") or "") != contention):
+            continue
+        try:
+            if int(float(r["S"])) != S:
+                continue
+        except (KeyError, ValueError):
+            continue
+        out.append(r)
+    return out
+
+
+def _night_cell(rows, rid, jcell, live_grid, replay_grids):
+    """Narrow a pooled replay_vs_live cell to one night: the LIVE rows of ``live_grid`` and the replay rows of the grid(s)
+    committed before that flight. The comparison JSON is regenerated on the whole manifest, so a cell flown again later
+    (R1 re-flew the straddle cells, R2 the eager cells) pools both nights; the paper's per-flight ids must not. Counts
+    are recomputed from the manifest rows; every row must be in the committed cell (so its clean-tree and real-time
+    plant rules still hold), else ValueError. CONSTANT is kept from the cell (one committed grid)."""
+    S, cont = jcell["S"], jcell["contention"]
+    live = _grid_rows(rows, {live_grid}, "LIVE", S, cont)
+    rep = _grid_rows(rows, set(replay_grids), "REPLAY", S, cont)
+    if not live or not rep:
+        raise ValueError(f"{rid}: no {live_grid} LIVE rows or no {sorted(replay_grids)} REPLAY rows at S {S}")
+    for part, rr in (("live", live), ("REPLAY", rep)):
+        extra = sorted({r["run_id"] for r in rr} - set(jcell[part]["run_ids"]))
+        if extra:
+            raise ValueError(f"{rid}: {part} rows {extra[:3]} are not in the committed comparison's cell at S {S}")
+
+    def blk(rr):
+        return {"n": len(rr), "crashed": sum(P.notes_of(r).get("crashed") == "1" for r in rr),
+                "lambda_med": st.median(float(r["lambda"]) for r in rr), "run_ids": sorted(r["run_id"] for r in rr)}
+    c = {k: jcell[k] for k in ("track", "unit", "mode", "contention", "S")}
+    c["live"], c["REPLAY"] = blk(live), blk(rep)
+    c["REPLAY"]["fisher_p"] = _fisher_two_sided(c["live"]["crashed"], c["live"]["n"] - c["live"]["crashed"],
+                                                c["REPLAY"]["crashed"], c["REPLAY"]["n"] - c["REPLAY"]["crashed"])
+    if "CONSTANT" in jcell:
+        c["CONSTANT"] = jcell["CONSTANT"]
+    return c
+
+
+def _cell_ids(cs, parts=("live", "REPLAY")) -> list[str]:
+    return sorted({i for c in cs for p in parts if p in c for i in c[p]["run_ids"]})
+
+
+def _orin_cliff_cells(rows, rid, s):
+    """The first Orin cliff flight (esc2_cliff_orin_gpu, 098b81bd): eager cells S 64-512 against the card-trace replay
+    committed before it (esc2_replay_orin_eager, b276489e). The pooled JSON also holds R2's eager rows and the CUDA-graphs
+    control cells at S 768 / 1024 under the same mode label; both are left out here (draft 4 fix)."""
+    cs = [c for c in s["cells"] if c["unit"] == "orin-nano" and c["track"] == "esc2" and c["mode"] == "MAXN_SUPER-jc"
+          and 64 <= c["S"] <= 512 and "REPLAY" in c]
     if not cs:
-        raise ValueError("no orin-nano MAXN_SUPER-jc cells on the in-between track yet")
-    return cs
+        raise ValueError("no orin-nano MAXN_SUPER-jc eager cells on the in-between track yet")
+    return [_night_cell(rows, rid, c, "esc2_cliff_orin_gpu", ("esc2_replay_orin_eager",)) for c in cs]
+
+
+def _orin_cliff_control_cells(rows, rid, s):
+    """The CUDA-graphs control beside the eager cliff (esc2_r2_orin_graphs_big, S 768 / 1024, Lambda about 1) against
+    its card-trace replay (esc2_replay_orin_r2_s768, esc2_replay_orin_r2). The same rows as r2_control_live / _pred."""
+    cs = [c for c in s["cells"] if c["unit"] == "orin-nano" and c["track"] == "esc2" and c["mode"] == "MAXN_SUPER-jc"
+          and c["S"] >= 768 and "REPLAY" in c]
+    if not cs:
+        raise ValueError("no orin-nano MAXN_SUPER-jc graphs control cells on the in-between track yet")
+    return [_night_cell(rows, rid, c, "esc2_r2_orin_graphs_big", ("esc2_replay_orin_r2_s768", "esc2_replay_orin_r2")) for c in cs]
 
 
 def replay_orin_cliff_live(rows, rid):
-    """A7 flight: jepa_p2 crashes of the Orin GPU eager at MAXN_SUPER-jc on the in-between track (fixed S cells paired with replay)."""
-    s, ids = _rvl(rows, rid)
-    cs = _orin_cliff_cells(s)
-    return f"{sum(c['live']['crashed'] for c in cs)} of {sum(c['live']['n'] for c in cs)}", ids
+    """A7 flight: jepa_p2 crashes of the Orin GPU eager at MAXN_SUPER-jc on the in-between track (fixed S 64-512 cells of the
+    first flight, paired with the replay; the six anytime rows of that night have no replay cell)."""
+    s, _ = _rvl(rows, rid)
+    cs = _orin_cliff_cells(rows, rid, s)
+    return f"{sum(c['live']['crashed'] for c in cs)} of {sum(c['live']['n'] for c in cs)}", _cell_ids(cs)
 
 
 def replay_orin_cliff_pred(rows, rid):
     """A7 prediction by replay, committed before the flight: jepa_p2 crashes of the Orin GPU eager at MAXN_SUPER-jc."""
-    s, ids = _rvl(rows, rid)
-    cs = _orin_cliff_cells(s)
-    return f"{sum(c['REPLAY']['crashed'] for c in cs)} of {sum(c['REPLAY']['n'] for c in cs)}", ids
+    s, _ = _rvl(rows, rid)
+    cs = _orin_cliff_cells(rows, rid, s)
+    return f"{sum(c['REPLAY']['crashed'] for c in cs)} of {sum(c['REPLAY']['n'] for c in cs)}", _cell_ids(cs)
 
 
 def replay_orin_cliff_lambda(rows, rid):
     """A7 flight: the Orin GPU eager's median Lambda over the paired cells (its plans about seven deadlines late)."""
-    s, ids = _rvl(rows, rid)
-    cs = _orin_cliff_cells(s)
-    return f"{st.median(c['live']['lambda_med'] for c in cs):.1f}", ids
+    s, _ = _rvl(rows, rid)
+    cs = _orin_cliff_cells(rows, rid, s)
+    return f"{st.median(c['live']['lambda_med'] for c in cs):.1f}", _cell_ids(cs)
+
+
+def replay_orin_cliff_control_live(rows, rid):
+    """A7 / R2: crashes of the CUDA-graphs control cells (MAXN_SUPER-jc, S 768 and 1024, no neighbour), LIVE."""
+    s, _ = _rvl(rows, rid)
+    cs = _orin_cliff_control_cells(rows, rid, s)
+    return f"{sum(c['live']['crashed'] for c in cs)} of {sum(c['live']['n'] for c in cs)}", _cell_ids(cs)
+
+
+def replay_orin_cliff_control_pred(rows, rid):
+    """A7 / R2: the card-trace replay prediction for the graphs control cells."""
+    s, _ = _rvl(rows, rid)
+    cs = _orin_cliff_control_cells(rows, rid, s)
+    return f"{sum(c['REPLAY']['crashed'] for c in cs)} of {sum(c['REPLAY']['n'] for c in cs)}", _cell_ids(cs)
 
 
 # --------------------------------------------------------------------------- A7: the Orin straddling the cliff (2026-11-25 night)
 
-def _straddle_cells(s, S):
+def _straddle_cells(rows, rid, s, S):
+    """The straddle flight (esc2_cliff_orin_15w_vit30, aab2f14c) at one S against the card-trace replay committed before it
+    (esc2_replay_orin_15w_vit30, 592579e2). R1 re-flew these cells on new pairs and the pooled JSON holds both nights;
+    only the first night's rows are the straddle (draft 4 fix)."""
     cs = [c for c in s["cells"] if c["unit"] == "orin-nano" and c["track"] == "esc2" and c["mode"] == "15W-jc"
-          and c["contention"] == "vit30" and c["S"] == S]
+          and c["contention"] == "vit30" and c["S"] == S and "REPLAY" in c]
     if not cs:
         raise ValueError(f"no orin-nano 15W-jc vit30 S {S} LIVE cell on the in-between track yet")
-    return cs[0]
+    return _night_cell(rows, rid, cs[0], "esc2_cliff_orin_15w_vit30", ("esc2_replay_orin_15w_vit30",))
 
 
 def _straddle_count(rows, rid, S, part):
-    s, ids = _rvl(rows, rid)
-    c = _straddle_cells(s, S)
-    return f"{c[part]['crashed']} of {c[part]['n']}", ids
+    s, _ = _rvl(rows, rid)
+    c = _straddle_cells(rows, rid, s, S)
+    return f"{c[part]['crashed']} of {c[part]['n']}", _cell_ids([c], ("live", "REPLAY", part))
 
 
 def replay_orin_straddle_live_768(rows, rid):
@@ -1181,8 +1284,9 @@ def replay_orin_straddle_const_1024(rows, rid):
 
 def replay_orin_straddle_lambda_1024(rows, rid):
     """A7 straddle: the LIVE median Lambda of the S 1024 neighbour cell."""
-    s, ids = _rvl(rows, rid)
-    return f"{_straddle_cells(s, 1024)['live']['lambda_med']:.1f}", ids
+    s, _ = _rvl(rows, rid)
+    c = _straddle_cells(rows, rid, s, 1024)
+    return f"{c['live']['lambda_med']:.1f}", _cell_ids([c])
 
 
 # --------------------------------------------------------------------------- A7-R run R1: in-loop traces, new pairs (2026-11-25 night)
@@ -1516,6 +1620,25 @@ def r3_cells_fisher(rows, rid):
     return str(sum(1 for c in _r3_cells(s) if (c["REPLAY"]["fisher_p"] or 1.0) < 0.05)), ids
 
 
+def r3_const_cells_fisher(rows, rid):
+    """A7-R R3: how many of the four paired cells differ from the mean-latency (CONSTANT) clock's crash count at p < 0.05
+    (uncorrected), scored the same way as the replay (critic, draft 4)."""
+    s, ids = _rvl_r3(rows, rid)
+    n = sum(1 for c in _r3_cells(s) if _fisher_two_sided(c["live"]["crashed"], c["live"]["n"] - c["live"]["crashed"],
+                                                          c["CONSTANT"]["crashed"], c["CONSTANT"]["n"] - c["CONSTANT"]["crashed"]) < 0.05)
+    return str(n), ids
+
+
+def r3_brier_replay(rows, rid):
+    """A7-R R3: Brier score of the in-loop replay's crash fraction on the fresh boot's flights (lower is better)."""
+    return _brier(rows, rid, "replay_vs_live_r3", "brier_replay")
+
+
+def r3_brier_constant(rows, rid):
+    """A7-R R3: Brier score of the mean-latency clock's crash fraction on the same rows."""
+    return _brier(rows, rid, "replay_vs_live_r3", "brier_constant")
+
+
 def _drift(rows, rid):
     f = PKG / "results" / "exploratory" / "replay_vs_live_r3" / "drift.json"
     if not f.is_file():
@@ -1590,3 +1713,393 @@ def card_brier_replay(rows, rid):
 def card_brier_constant(rows, rid):
     """A7, card traces, every paired cell on the in-between track: Brier of the mean-latency clock's crash fraction."""
     return _brier(rows, rid, "replay_vs_live", "brier_constant")
+
+
+# --------------------------------------------------------------------------- A7-R run R10b: the Pi 5 on and past the cliff (draft 4)
+
+def _rvl_r10(rows, rid):
+    f = PKG / "results" / "exploratory" / "replay_vs_live_r10" / "replay_vs_live.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f} not committed")
+    s = json.loads(f.read_text())
+    ids = sorted({i for c in s["cells"] for part in ("live", "REPLAY") if part in c for i in c[part]["run_ids"]}
+                 | {i for p in s["predictions_before_live"] for i in p["REPLAY"]["run_ids"]})
+    have = {r.get("run_id") for r in rows}
+    if not ids or any(i not in have for i in ids):
+        raise ValueError(f"{rid}: the R10 comparison's runs are not all in these rows")
+    return s, ids
+
+
+def _r10_cells(s):
+    cs = sorted([c for c in s["cells"] if c["unit"] == "pi5" and c["track"] == "esc2" and c["mode"] == "default"
+                 and c["contention"] == "" and "REPLAY" in c], key=lambda c: c["S"])
+    if not cs:
+        raise ValueError("no R10 LIVE cells yet")
+    return cs
+
+
+def r10_live_by_s(rows, rid):
+    """A7-R R10b: crashes per budget on the Pi 5, S 640 / 768 / 896 / 1024, LIVE (6 pairs each)."""
+    s, ids = _rvl_r10(rows, rid)
+    return ", ".join(f"{c['live']['crashed']} of {c['live']['n']}" for c in _r10_cells(s)), ids
+
+
+def r10_pred_by_s(rows, rid):
+    """A7-R R10b: the in-loop replay prediction per budget, committed before the flight."""
+    s, ids = _rvl_r10(rows, rid)
+    return ", ".join(f"{c['REPLAY']['crashed']} of {c['REPLAY']['n']}" for c in _r10_cells(s)), ids
+
+
+def r10_const_by_s(rows, rid):
+    """A7-R R10b: the mean-latency clock's prediction per budget."""
+    s, ids = _rvl_r10(rows, rid)
+    return ", ".join(f"{c['CONSTANT']['crashed']} of {c['CONSTANT']['n']}" for c in _r10_cells(s)), ids
+
+
+def r10_cells_fisher(rows, rid):
+    """A7-R R10b: how many of the four paired cells differ from the in-loop replay at p < 0.05."""
+    s, ids = _rvl_r10(rows, rid)
+    return str(sum(1 for c in _r10_cells(s) if (c["REPLAY"]["fisher_p"] or 1.0) < 0.05)), ids
+
+
+def r10_lambda_range(rows, rid):
+    """A7-R R10b: the LIVE median Lambda over the four cells, smallest to largest (an en dash between)."""
+    s, ids = _rvl_r10(rows, rid)
+    lams = [c["live"]["lambda_med"] for c in _r10_cells(s)]
+    return f"{min(lams):.2f}--{max(lams):.2f}", ids
+
+
+def r10_n_pairs(rows, rid):
+    """A7-R R10b: LIVE rows pooled over the four cells."""
+    s, ids = _rvl_r10(rows, rid)
+    return str(sum(c["live"]["n"] for c in _r10_cells(s))), ids
+
+
+# --------------------------------------------------------------------------- draft 4: every committed replay prediction in one table
+
+def _pred_row(cs, board, load, side, trace, clock):
+    """One table row from the cells it pools: REPLAY and LIVE crash counts summed, p < 0.05 cells counted, ids collected."""
+    S = sorted(c["S"] for c in cs)
+    s_txt = f"{S[0]}--{S[-1]}" if len(S) > 2 else ", ".join(str(x) for x in S)
+    pred = f"{sum(c['REPLAY']['crashed'] for c in cs)}/{sum(c['REPLAY']['n'] for c in cs)}"
+    live = f"{sum(c['live']['crashed'] for c in cs)}/{sum(c['live']['n'] for c in cs)}"
+    diff = sum(1 for c in cs if (c["REPLAY"]["fisher_p"] or 1.0) < 0.05)
+    ids = {i for c in cs for part in ("live", "REPLAY") for i in c[part]["run_ids"]}
+    return f"{board} & {load} & {side} & {trace} & {s_txt} & {pred} & {live} & {diff} & {clock} \\\\", ids
+
+
+def _cells_of(s, unit, mode, contention, S_lo, S_hi):
+    cs = [c for c in s["cells"] if c["unit"] == unit and c["track"] == "esc2" and c["mode"] == mode
+          and c["contention"] == contention and S_lo <= c["S"] <= S_hi and "REPLAY" in c]
+    if not cs:
+        raise ValueError(f"no {unit} {mode} {contention or 'idle'} S {S_lo}-{S_hi} cell with a replay yet")
+    return cs
+
+
+def replay_predictions_table(rows, rid, out_tex_path):
+    """``tab_replay_predictions``: every replay prediction committed before a flight on the in-between track, with the
+    flown count beside it. Predicted and flown counts are REPLAY and LIVE crashes summed over the row's S cells; the
+    p column counts cells whose LIVE and REPLAY counts differ at Fisher p < 0.05. Sources: results/exploratory/
+    replay_vs_live (card traces: the 5080, the Orin past the cliff, the straddle), _r1, _r2, _r3 and _r10. The cliff and
+    straddle rows use the per-flight selection of replay_orin_cliff_* and replay_orin_straddle_* (first night only)."""
+    base, _ = _rvl(rows, rid)
+    r1, _ = _rvl_r1(rows, rid)
+    r2, _ = _rvl_r2(rows, rid)
+    r3, _ = _rvl_r3(rows, rid)
+    r10, _ = _rvl_r10(rows, rid)
+    O, V = "Orin Nano", "15\\,W-jc + vit30"
+    spec = [  # (cells, board, mode / load, side of the cliff, trace source, clock)
+        (_cells_of(base, "rtx5080", "default", "", 64, 512), "RTX 5080", "eager", "below", "bench", "scaling"),   # replay_5080_*
+        (_orin_cliff_cells(rows, rid, base), O, "MAXN-jc eager", "past", "bench", "fixed"),
+        (_cells_of(r2, "orin-nano", "MAXN_SUPER-jc", "", 64, 512), f"{O} (R2)", "MAXN-jc eager", "past", "in-loop", "fixed"),
+        (_cells_of(r2, "orin-nano", "MAXN_SUPER-jc", "", 768, 1024), f"{O} (R2 ctrl)", "MAXN-jc graphs", "below", "bench", "fixed"),
+        ([_straddle_cells(rows, rid, base, S) for S in (768, 1024)], O, V, "on", "bench", "fixed"),
+        (_cells_of(r1, "orin-nano", "15W-jc", "vit30", 768, 1024), f"{O} (R1)", V, "on", "in-loop", "fixed"),
+        (_cells_of(r1, "orin-nano", "15W-jc", "", 768, 1024), f"{O} (R1 ctrl)", "15\\,W-jc idle", "below", "in-loop", "fixed"),
+        (_cells_of(r3, "orin-nano", "15W-jc", "vit30", 640, 1024), f"{O} (R3)", V, "on", "in-loop", "fixed"),
+        (_cells_of(r10, "pi5", "default", "", 640, 1024), "Pi 5 (R10b)", "default", "on, past", "in-loop", "fixed"),
+    ]
+    L = ["% GENERATED by latmpc.analysis.paper_prereg.replay_predictions_table; do not edit.",
+         "\\footnotesize\\setlength{\\tabcolsep}{3pt}",
+         "\\begin{tabular}{@{}lllllrrcl@{}}", "\\toprule",
+         "Board & Mode / load & Cliff & Trace & $S$ & Pred. & Flown & $p<.05$ & Clock \\\\", "\\midrule"]
+    used: set = set()
+    for cs, board, load, side, trace, clock in spec:
+        line, ids = _pred_row(cs, board, load, side, trace, clock)
+        L.append(line)
+        used |= ids
+    L += ["\\bottomrule", "\\end{tabular}"]
+    _write_tex(out_tex_path, L)
+    return sorted(used)
+
+
+# ---- Draft 4 (2026-11-28, PL21): what triggers the crashes at the lateness cliff, and how far the survivors stray.
+# Manifest rows of the constant-latency sweep on the in-between track at the default replan period
+# (notes "exploratory=sim-cliff; track=esc2; cause=deadline"), jepa_p2, fixed/shift, S >= 128.
+
+def _cliff_rows(rows, rid):
+    sel = [r for r in rows if r.get("kind") == "episode" and r.get("model") == "jepa_p2"
+           and r.get("policy") == "fixed/shift" and r.get("clock") == "CONSTANT"
+           and "exploratory=sim-cliff; track=esc2; cause=deadline" in (r.get("notes") or "")
+           and float(r.get("S") or 0) >= 128]
+    if not sel:
+        raise ValueError(f"{rid}: no constant-latency cliff rows in the manifest")
+    out = []
+    for r in sel:
+        n = r.get("notes") or ""
+        crashed = re.search(r"(?:^|; )crashed=([^;]+)", n)
+        reason = re.search(r"(?:^|; )fail_reason=([^;]+)", n)
+        out.append((round(float(r["lambda"])), crashed is not None and crashed.group(1) not in ("0", "0.0", "False", "false"),
+                    reason.group(1) if reason else "", float(r["rmse_pos"]), r["run_id"]))
+    return out
+
+
+def _a_of_b(a, b):
+    return f"{a} of {b}"
+
+
+def cliff_pos_share_at_cliff(rows, rid):
+    """Crashes at Lambda 5-6 that are the position rule (pos_err), of all crashes there."""
+    c = [x for x in _cliff_rows(rows, rid) if x[0] in (5, 6) and x[1]]
+    return _a_of_b(sum(x[2] == "pos_err" for x in c), len(c)), sorted(x[4] for x in c)
+
+
+def cliff_tilt_share_past(rows, rid):
+    """Crashes at Lambda >= 12 that are the tilt rule, of all crashes there."""
+    c = [x for x in _cliff_rows(rows, rid) if x[0] >= 12 and x[1]]
+    return _a_of_b(sum(x[2] == "tilt" for x in c), len(c)), sorted(x[4] for x in c)
+
+
+def cliff_surv_rmse_inside(rows, rid):
+    """Median position RMSE (m) of the surviving runs at Lambda 2-4."""
+    s = [x for x in _cliff_rows(rows, rid) if 2 <= x[0] <= 4 and not x[1]]
+    return f"{st.median(x[3] for x in s):.2f}", sorted(x[4] for x in s)
+
+
+def cliff_surv_rmse_max_inside(rows, rid):
+    """Largest position RMSE (m) of any surviving run at Lambda 2-4."""
+    s = [x for x in _cliff_rows(rows, rid) if 2 <= x[0] <= 4 and not x[1]]
+    return f"{max(x[3] for x in s):.2f}", sorted(x[4] for x in s)
+
+
+def cliff_surv_rmse_at_cliff(rows, rid):
+    """Median position RMSE (m) of the surviving runs at Lambda 6."""
+    s = [x for x in _cliff_rows(rows, rid) if x[0] == 6 and not x[1]]
+    return f"{st.median(x[3] for x in s):.2f}", sorted(x[4] for x in s)
+
+
+def cliff_surv_rmse_max_at_cliff(rows, rid):
+    """Largest position RMSE (m) of any surviving run at Lambda 5-6."""
+    s = [x for x in _cliff_rows(rows, rid) if x[0] in (5, 6) and not x[1]]
+    return f"{max(x[3] for x in s):.2f}", sorted(x[4] for x in s)
+
+
+# ---- Draft 4 results figures (2026-11-28): fig_two_cliffs, fig_replay_cells.
+
+def _plan_age_of(lam: float, replan_ticks: int = 5) -> int:
+    """Oldest executed plan (ms) under a constant latency of ``lam`` ticks, as results/exploratory/sim-cliff/plan_age.py."""
+    lt = math.ceil(round(lam, 3) - 1e-9)
+    return 10 * (replan_ticks * max(1, math.ceil(lt / replan_ticks)) + lt)
+
+
+def fig_two_cliffs(rows, rid, out_pdf):
+    """Draft 4 figure: (a) the sample cliff at zero latency (sim_cliff.json), (b) crash fraction against plan age
+    (plan_age.json), (c) the surviving runs' position RMSE against plan age (manifest rows of the constant-latency sweep
+    at the default replan period, JEPA, in-between track, S >= 128, plus its zero-latency rows)."""
+    from latmpc.analysis import figures as fg
+    from latmpc.analysis.paper import _place
+    sc = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "sim_cliff.json").read_text())
+    smp = sc["tracks"]["esc2"]["sample"]
+    sample = {m: [(int(k.split(".S")[1]), c["crashed"], c["n"]) for k, c in smp.items() if k.startswith(m + ".")]
+              for m in ("jepa_p2", "exact")}
+    ids = {i for c in smp.values() for i in c["run_ids"]}
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())
+    ids |= {i for c in pa["by_age"]["jepa_p2/esc/shift"]["by_age"].values() for i in c["run_ids"]}
+    ids |= {i for key, *_ in fg.REPLAN_SERIES for v in pa["groups"][key].values() for i in v["pooled_128_512"]["run_ids"]}
+    surv = []
+    for r in rows:
+        n = r.get("notes") or ""
+        if not (r.get("kind") == "episode" and r.get("model") == "jepa_p2" and r.get("policy") == "fixed/shift"
+                and r.get("clock") == "CONSTANT" and float(r.get("S") or 0) >= 128
+                and ("exploratory=sim-cliff; track=esc2; cause=deadline" in n
+                     or "exploratory=sim-cliff; track=esc2; cause=sample" in n)):
+            continue
+        if P.notes_of(r).get("crashed") == "1":
+            continue
+        surv.append((_plan_age_of(float(r["lambda"])), float(r["rmse_pos"])))
+        ids.add(r["run_id"])
+    if not surv:
+        raise ValueError(f"{rid}: no surviving constant-latency rows")
+    ids = sorted(ids)
+    _expl_json(rows, rid, "sim-cliff/plan_age.json", ids)
+    _place(fg.fig_two_cliffs(sample, pa["groups"], pa["by_age"], surv, Path(out_pdf).parent, ("pdf",)), out_pdf)
+    return ids
+
+
+def _flight_spec(rows, rid):
+    """Every flight with a replay prediction committed before it, on the in-between track:
+    [(flight, board, trace, on_cliff, cells), ...] (board "gpu", "orin" or "pi", trace "bench" or "in-loop")."""
+    base, _ = _rvl(rows, rid)
+    r1, _ = _rvl_r1(rows, rid)
+    r2, _ = _rvl_r2(rows, rid)
+    r3, _ = _rvl_r3(rows, rid)
+    r10, _ = _rvl_r10(rows, rid)
+    return [
+        ("desktop GPU, below the cliff", "gpu", "bench", False, _cells_of(base, "rtx5080", "default", "", 64, 512)),
+        ("Orin, past the cliff", "orin", "bench", False, _orin_cliff_cells(rows, rid, base)),
+        ("Orin, past the cliff, new pairs", "orin", "in-loop", False, _cells_of(r2, "orin-nano", "MAXN_SUPER-jc", "", 64, 512)),
+        ("Orin, control below the cliff", "orin", "bench", False, _cells_of(r2, "orin-nano", "MAXN_SUPER-jc", "", 768, 1024)),
+        ("Orin, on the cliff", "orin", "bench", True, [_straddle_cells(rows, rid, base, S) for S in (768, 1024)]),
+        ("Orin, on the cliff, new pairs", "orin", "in-loop", True, _cells_of(r1, "orin-nano", "15W-jc", "vit30", 768, 1024)),
+        ("Orin, idle control", "orin", "in-loop", False, _cells_of(r1, "orin-nano", "15W-jc", "", 768, 1024)),
+        ("Orin, on the cliff, fresh boot", "orin", "in-loop", True, _cells_of(r3, "orin-nano", "15W-jc", "vit30", 640, 1024)),
+        ("Raspberry Pi 5, on and past", "pi", "in-loop", True, _cells_of(r10, "pi5", "default", "", 640, 1024)),
+    ]
+
+
+def _flight_ids(rows, spec):
+    have = {r.get("run_id") for r in rows}
+    cs = [c for *_, cells in spec for c in cells]
+    if not all(i in have for i in _cell_ids(cs)):
+        raise ValueError("the flights' runs are not all in these rows")
+    return sorted(set(_cell_ids(cs)) | {i for c in cs for i in c["CONSTANT"].get("run_ids", []) if i in have})
+
+
+def _cliff_inloop_cells(spec):
+    return [c for _, _, trace, on, cells in spec if on and trace == "in-loop" for c in cells]
+
+
+def cliff_brier_replay(rows, rid):
+    """Brier score of the in-loop replay over the in-loop flights on the cliff (the Orin's new pairs and fresh boot, the Pi)."""
+    spec = _flight_spec(rows, rid)
+    return f"{_brier_cells(_cliff_inloop_cells(spec), 'REPLAY'):.2f}", _flight_ids(rows, spec)
+
+
+def cliff_brier_mean(rows, rid):
+    """Brier score of the same flights' trace mean (CONSTANT clock)."""
+    spec = _flight_spec(rows, rid)
+    return f"{_brier_cells(_cliff_inloop_cells(spec), 'CONSTANT'):.2f}", _flight_ids(rows, spec)
+
+
+
+
+def _orin_inloop_cells(rows, rid):
+    """The Orin at 15 W with in-loop traces: (no-neighbour controls, budgets beside the vision network)."""
+    r1, _ = _rvl_r1(rows, rid)
+    r3, _ = _rvl_r3(rows, rid)
+    idle = _cells_of(r1, "orin-nano", "15W-jc", "", 768, 1024)
+    vit = _cells_of(r1, "orin-nano", "15W-jc", "vit30", 768, 1024) + _cells_of(r3, "orin-nano", "15W-jc", "vit30", 640, 1024)
+    return idle, vit
+
+
+def orin_cliff_brier_replay(rows, rid):
+    """Brier score of the replayed in-loop trace over the Orin's in-loop flights beside the vision network."""
+    idle, vit = _orin_inloop_cells(rows, rid)
+    return f"{_brier_cells(vit, 'REPLAY'):.2f}", _cell_ids(idle + vit)
+
+
+def orin_cliff_brier_mean(rows, rid):
+    """Brier score of the trace's mean (CONSTANT) over the same flights."""
+    idle, vit = _orin_inloop_cells(rows, rid)
+    return f"{_brier_cells(vit, 'CONSTANT'):.2f}", _cell_ids(idle + vit)
+
+
+FIG5_FLIGHTS = (  # (flight in _flight_spec, budgets drawn, side of the cliff, label as drawn)
+    # S 64 is left out: it crashes on the planner's sample cliff at zero latency too (Fig. 4a)
+    ("desktop GPU, below the cliff", (128, 512), "below", "desktop\nGPU"),
+    ("Orin, idle control", (768, 1024), "below", "Orin,\nno ViT"),
+    ("Orin, on the cliff", (768, 1024), "on", "Orin,\nbench"),
+    ("Orin, on the cliff, new pairs", (768, 1024), "on", "Orin,\nin-loop"),
+    ("Orin, on the cliff, fresh boot", (640, 1024), "on", "Orin,\nreboot"),
+    ("Orin, past the cliff", (128, 512), "past", "Orin,\neager"),
+    ("Orin, past the cliff, new pairs", (128, 512), "past", "Orin,\nrepeat"),
+    ("Raspberry Pi 5, on and past", (768, 1024), "past", "Pi"),
+)
+
+
+def fig_replay_cells(rows, rid, out_pdf):
+    """Draft 4 figure: every flight with a prediction committed before it (_flight_spec, the full-power CUDA-graphs
+    control left out as a second below-cliff control), each flight's budgets above S 64 pooled, and the Pi only past the
+    cliff (its one on-cliff budget, S 640, crashed in no flown run): crash fraction flown and predicted by the replayed trace and by the trace's mean, grouped below, on and past
+    the lateness cliff."""
+    from latmpc.analysis import figures as fg
+    from latmpc.analysis.paper import _place
+    spec = {f: cs for f, _, _, _, cs in _flight_spec(rows, rid)}
+    cells = [[c for c in spec[f] if lo <= c["S"] <= hi] for f, (lo, hi), _, _ in FIG5_FLIGHTS]
+    kn = lambda cs, part: (sum(c[part]["crashed"] for c in cs), sum(c[part]["n"] for c in cs))
+    flights = [(side, label, kn(cs, "live"), kn(cs, "REPLAY"), kn(cs, "CONSTANT"))
+               for cs, (_, _, side, label) in zip(cells, FIG5_FLIGHTS)]
+    used = [(None, None, None, None, cs) for cs in cells]
+    _place(fg.fig_replay_cells(flights, Path(out_pdf).parent, ("pdf",)), out_pdf)
+    return _flight_ids(rows, used)
+
+
+def fig_tracks(rows, rid, out_pdf):
+    """Draft 4 figure: the references the flights follow, in plan view (results/exploratory/tracks/tracks.json, computed
+    by tracks.py from latmpc.sim.refgen). The run ids are the simulation-sweep rows flown on the drawn references."""
+    from latmpc.analysis import figures as fg
+    from latmpc.analysis.paper import _place
+    f = PKG / "results" / "exploratory" / "tracks" / "tracks.json"
+    if not f.is_file():
+        raise ValueError(f"{rid}: {f.name} not committed")
+    tr = json.loads(f.read_text())["tracks"]
+    want = {("esc2", "lem0"), ("esc", "lem0")}
+    ids = sorted(r["run_id"] for r in rows if r.get("kind") == "episode" and "exploratory=sim-cliff" in (r.get("notes") or "")
+                 and (P.notes_of(r).get("track"), r.get("ref_id")) in want)
+    if not ids:
+        raise ValueError(f"{rid}: no simulation rows on the drawn references")
+    _place(fg.fig_tracks(tr, Path(out_pdf).parent, ("pdf",)), out_pdf)
+    return ids
+
+
+TAB_PLAN_AGE_ROWS = (  # (series in plan_age.json, condition as printed)
+    ("jepa_p2/esc2/shift", "JEPA, late plan shifted"),
+    ("jepa_p2/esc2/hold", "JEPA, last action held"),
+    ("exact/esc2/shift", "Exact model"),
+    ("jepa_p2/v1/shift", "JEPA, slower track (2\\,m/s)"),
+    ("jepa_p2/esc/shift", "JEPA, fast track (7\\,m/s)"),
+)
+
+
+def tab_plan_age(rows, rid, out_tex_path):
+    """Draft 4 table (replaces the hand-written Table II): per condition, the oldest plan age with no crash, the runs
+    crashed at 150-160 ms and at 180 ms and older (plan_age.json, S 128-512 pooled, same call schedule counted once).
+    The in-between track unless the condition names another."""
+    pa = json.loads((PKG / "results" / "exploratory" / "sim-cliff" / "plan_age.json").read_text())["by_age"]
+    L = ["% GENERATED by latmpc.analysis.paper_prereg.tab_plan_age; do not edit.",
+         "\\footnotesize\\setlength{\\tabcolsep}{4pt}",
+         "\\begin{tabular}{@{}lrrr@{}}", "\\toprule",
+         " & No crash & \\multicolumn{2}{c}{Runs crashed} \\\\ \\cmidrule(l){3-4}",
+         "Condition & up to & at 150--160\\,ms & from 180\\,ms \\\\", "\\midrule"]
+    ids: set = set()
+    for series, label in TAB_PLAN_AGE_ROWS:
+        safe = pa[series]["max_age_no_crash_ms"]
+        mid = _plan_age(rows, rid, series, lo=150, hi=160)
+        far = _plan_age(rows, rid, series, lo=180)
+        ids |= set(mid[2]) | set(far[2])
+        if safe is not None:
+            ids |= set(pa[series]["by_age"][str(safe)]["run_ids"])
+        safe_txt = f"{safe:g}\\,ms" if safe is not None else "none"
+        L.append(f"{label} & {safe_txt} & {mid[0]} of {mid[1]} & {far[0]} of {far[1]} \\\\")
+    L += ["\\bottomrule", "\\end{tabular}"]
+    _write_tex(out_tex_path, L)
+    return sorted(ids)
+
+
+def _brier_cells(cs, part):
+    """Brier score of ``part``'s crash fraction (per cell) as the crash probability of every flown run in ``cs``."""
+    num = den = 0.0
+    for c in cs:
+        p = c[part]["crashed"] / c[part]["n"]
+        k, n = c["live"]["crashed"], c["live"]["n"]
+        num += k * (1 - p) ** 2 + (n - k) * p ** 2
+        den += n
+    return num / den
+
+
+def _differ(cs, part):
+    """Cells of ``cs`` whose flown and ``part`` crash counts differ by a two-sided Fisher test at p < 0.05."""
+    return sum(1 for c in cs if _fisher_two_sided(c["live"]["crashed"], c["live"]["n"] - c["live"]["crashed"],
+                                                  c[part]["crashed"], c[part]["n"] - c[part]["crashed"]) < 0.05)
+
+
